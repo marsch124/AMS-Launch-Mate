@@ -411,7 +411,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         statusItem.length = NSStatusItem.variableLength
         statusItem.button?.imagePosition = .imageLeft
-        if shaker == nil {   // the rocket shakes and its flame flickers while a timer runs
+        if shaker == nil {   // the flame stretches and shrinks while a timer runs
             var step = 0
             shaker = Timer.scheduledTimer(withTimeInterval: 0.09, repeats: true) { [weak self] _ in
                 step += 1
