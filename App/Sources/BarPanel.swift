@@ -42,6 +42,8 @@ final class BarState: ObservableObject {
     @Published var opened = 0
     /// The snippet picker: only snippets are found.
     @Published var snippetsOnly = false
+    /// The bar shows this app's last files.
+    @Published var lastFilesOf: AppEntry?
 }
 
 @MainActor
@@ -57,6 +59,10 @@ final class BarController: NSObject, NSWindowDelegate {
     var onRun: ((Candidate, Bool) -> Void)?
     /// For pictures: the bar stays open when another window is clicked.
     var staysOpen = false
+    /// "Look at it": the Mac's Quick Look window.
+    private let looker = Looker()
+    /// The app that was in front before a look, so it gets the keyboard back.
+    private var frontBefore: NSRunningApplication?
 
     private var watching: [AnyCancellable] = []
 
@@ -65,10 +71,16 @@ final class BarController: NSObject, NSWindowDelegate {
         super.init()
         // Battery levels and the speed test arrive later: the lines follow while the bar is open.
         let later = model.$batteries.map { _ in () }.merge(with: model.$speedRunning.map { _ in () })
+            .merge(with: model.files.$result.map { _ in () }).merge(with: model.$collection.map { _ in () })
+        looker.onEnd = { [weak self] in
+            guard let self, self.isOpen else { return }
+            self.panel?.makeKeyAndOrderFront(nil)
+            self.state.opened += 1
+        }
         watching.append(later.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] in
             guard let self, self.isOpen else { return }
             let keep = self.state.selected
-            self.typed(self.state.typed)
+            self.refresh()
             self.state.selected = min(keep, max(0, self.state.lines.count - 1))
         })
     }
@@ -83,6 +95,7 @@ final class BarController: NSObject, NSWindowDelegate {
         model.refreshApps()
         model.readBatteries()
         state.snippetsOnly = snippetsOnly
+        state.lastFilesOf = nil
         if panel == nil {
             let p = FloatingPanel.make()
             p.delegate = self
@@ -106,8 +119,22 @@ final class BarController: NSObject, NSWindowDelegate {
         panel?.makeKeyAndOrderFront(nil)
         if keys == nil {
             keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-                guard let self, self.isOpen, event.window === self.panel, event.modifierFlags.contains(.command) else { return event }
-                if Int(event.keyCode) == kVK_Return { self.run(self.state.selected, alt: true); return nil }
+                guard let self, self.isOpen, event.window === self.panel else { return event }
+                let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
+                let key = Int(event.keyCode)
+                if mods.isEmpty {
+                    if key == kVK_Tab, self.tab() { return nil }
+                    if key == kVK_Delete, self.state.typed.isEmpty, self.state.lastFilesOf != nil { self.showLastFiles(of: nil); return nil }
+                    return event
+                }
+                if mods == .option {
+                    if key == kVK_Return, let path = self.chosenFile { self.copyPath(path); return nil }
+                    if key == kVK_UpArrow, let path = self.chosenFile { self.collect(path); return nil }
+                    return event
+                }
+                guard mods == .command else { return event }
+                if key == kVK_Return { self.run(self.state.selected, alt: true); return nil }
+                if key == kVK_ANSI_Y, let path = self.chosenFile { self.look(at: path); return nil }
                 if let n = Int(event.charactersIgnoringModifiers ?? ""), n >= 1, n <= 9 { self.run(n - 1, alt: false); return nil }
                 return event
             }
@@ -122,12 +149,76 @@ final class BarController: NSObject, NSWindowDelegate {
 
     func close() {
         guard isOpen else { return }
+        looker.end()
         panel?.orderOut(nil)
         state.typed = ""
         state.lines = []
+        state.lastFilesOf = nil
+        model.files.stop()
+        // After a look this app was in front: the app the user came from gets the keyboard back.
+        if let app = frontBefore { frontBefore = nil; app.activate() }
     }
 
-    func windowDidResignKey(_ notification: Notification) { if !staysOpen { close() } }
+    func windowDidResignKey(_ notification: Notification) { if !staysOpen && !looker.isLooking { close() } }
+
+    // MARK: Files
+
+    private var chosen: Candidate? { state.lines.indices.contains(state.selected) ? state.lines[state.selected] : nil }
+    /// The file or folder of the chosen line.
+    private var chosenFile: String? { chosen.flatMap(model.filePath(for:)) }
+
+    /// ⇥ on a folder goes inside; on an app it shows the app's last files. False = ⇥ moves down as usual.
+    private func tab() -> Bool {
+        guard let line = chosen else { return false }
+        if let path = model.filePath(for: line), model.isFolder(line) {
+            state.lastFilesOf = nil
+            retype(FilePlace.short(path, home: AppModel.isDemo ? "/Users/alex" : NSHomeDirectory()) + "/")
+            return true
+        }
+        if line.kind == .app, let app = model.app(for: line) { showLastFiles(of: app); return true }
+        return false
+    }
+
+    func showLastFiles(of app: AppEntry?) {
+        state.lastFilesOf = app
+        retype("")
+    }
+
+    private func copyPath(_ path: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(path, forType: .string)
+        flash("Path copied")
+    }
+
+    private func collect(_ path: String) {
+        let isIn = model.collection.toggle(path)
+        state.note = isIn ? "Collected" : "Taken out"
+    }
+
+    private func look(at path: String) {
+        guard FileManager.default.fileExists(atPath: path) else { state.note = "Not on this Mac"; return }
+        if frontBefore == nil, !NSApp.isActive { frontBefore = NSWorkspace.shared.frontmostApplication }
+        looker.look(at: path)
+    }
+
+    /// For checks: what a key does, without the key.
+    func press(_ name: String) {
+        switch name {
+        case "tab": _ = tab()
+        case "look": if let path = chosenFile { look(at: path) }
+        case "collect": if let path = chosenFile { collect(path) }
+        case "back": showLastFiles(of: nil)
+        case "down": move(1)
+        default: break
+        }
+    }
+
+    /// The same question again (an answer arrived, the collection changed).
+    private func refresh() {
+        let note = state.note
+        typed(state.typed)
+        state.note = note
+    }
 
     /// The look changed in Settings while the bar is open.
     func lookChanged() {
@@ -139,7 +230,10 @@ final class BarController: NSObject, NSWindowDelegate {
 
     private func typed(_ text: String) {
         state.typed = text
-        state.lines = ordered(model.results(for: text, snippetsOnly: state.snippetsOnly))
+        if state.snippetsOnly { model.files.search(nil) }
+        else if let app = state.lastFilesOf { model.files.search(.init(typed: text, app: app.path)) }
+        else { model.files.search(FileQuery.parse(text) == nil ? nil : .init(typed: text, app: nil)) }
+        state.lines = ordered(model.results(for: text, snippetsOnly: state.snippetsOnly, lastFilesOf: state.lastFilesOf))
         state.selected = 0
         state.note = nil
     }
@@ -260,8 +354,18 @@ struct BarView: View {
                     Image(systemName: "text.cursor").font(.title2).foregroundStyle(Palette.snippets)
                         .help("Snippets only")
                 }
+                if let app = state.lastFilesOf {
+                    Label("\(app.name) › last files", systemImage: "clock.arrow.circlepath")
+                        .font(.callout).lineLimit(1).fixedSize()
+                        .padding(.horizontal, 7).padding(.vertical, 2)
+                        .foregroundStyle(Palette.files)
+                        .background(Palette.files.opacity(0.15), in: Capsule())
+                        .accessibilityIdentifier("lastFilesOf")
+                }
                 BarField(text: Binding(get: { state.typed }, set: { onType($0) }), opened: state.opened,
-                         placeholder: state.snippetsOnly ? "Snippets only — type a name or keyword" : "Type a name, a sum, a web address or a snippet",
+                         placeholder: state.snippetsOnly ? "Snippets only — type a name or keyword"
+                            : state.lastFilesOf != nil ? "Type to narrow — ⌫ goes back"
+                            : "Type a name, a sum or a web address — a space first finds files",
                          onMove: onMove, onReturn: { onRun(state.selected, false) }, onEscape: onClose)
                 if let note = state.note {
                     Label(note, systemImage: "checkmark.circle").font(.callout).foregroundStyle(.green)
@@ -281,6 +385,14 @@ struct BarView: View {
                     .padding(.horizontal, 14).padding(.bottom, 6)
             }
 
+            if !model.collection.isEmpty {
+                Label(model.collection.summary, systemImage: "tray.full")
+                    .font(.caption).foregroundStyle(Palette.files).lineLimit(1).truncationMode(.middle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14).padding(.bottom, 6)
+                    .accessibilityIdentifier("collected")
+            }
+
             if !state.lines.isEmpty {
                 Divider()
                 switch state.snippetsOnly && look == .groups ? .slim : look {
@@ -292,11 +404,14 @@ struct BarView: View {
                         Divider()
                         PreviewPane(line: chosen, model: model).frame(width: 300)
                     }
-                    Divider()
-                    Text(chosen.map(Self.keyLine) ?? "").font(.caption).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 14).padding(.vertical, 5)
                 }
+                // What the keys do with the chosen line — always in sight.
+                Divider()
+                Text(chosen.map { Self.keyLine(for: $0, folder: model.isFolder($0)) } ?? "").font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14).padding(.vertical, 5)
+                    .accessibilityIdentifier("keyLine")
             }
         }
         .frame(width: look == .preview ? 780 : 640)
@@ -339,10 +454,13 @@ struct BarView: View {
             LineIcon(line: line, model: model, tinted: tinted).frame(width: 20, height: 20)
             Text(line.title).lineLimit(1).layoutPriority(2)
             if !line.keyword.isEmpty { KeyWord(text: line.keyword) }
+            if let path = model.filePath(for: line), model.collection.paths.contains(path) {
+                Image(systemName: "tray.full").font(.caption).foregroundStyle(Palette.files).help("In the collection")
+            }
             Text(line.detail).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).layoutPriority(0)
             Spacer(minLength: 6)
             // The chosen line says what Return does; the others show their own key.
-            Text(isChosen ? "↩ " + Self.verb(for: line) : (kindWord ? line.kind.word + " · " : "") + "⌘\(index + 1)")
+            Text(isChosen ? (Self.verb(for: line).isEmpty ? "" : "↩ " + Self.verb(for: line)) : (kindWord ? line.kind.word + " · " : "") + "⌘\(index + 1)")
                 .font(.caption).foregroundStyle(isChosen ? .primary : .secondary).lineLimit(1).layoutPriority(1)
         }
         .padding(.horizontal, 8).padding(.vertical, 4)
@@ -358,9 +476,11 @@ struct BarView: View {
     static func verb(for line: Candidate) -> String {
         if line.id.hasPrefix("searchhint:") { return "Start" }
         if line.id.hasPrefix("search:") { return "Search" }
-        if line.id == "battery:reading" || line.id == "speed:running" { return "Wait" }
+        if line.id == "battery:reading" || line.id == "speed:running" || line.id == "file:searching" { return "Wait" }
+        if line.id == "file:hint" || line.id == "file:none" { return "" }
+        if line.id.hasPrefix("collect:") { return "Do it" }
         switch line.kind {
-        case .app, .link: return "Open"
+        case .app, .link, .file: return "Open"
         case .snippet: return "Type it"
         case .command: return "Run"
         case .answer: return "Copy"
@@ -368,9 +488,12 @@ struct BarView: View {
     }
 
     /// The keys for a line, for the strip under the preview.
-    static func keyLine(for line: Candidate) -> String {
+    static func keyLine(for line: Candidate, folder: Bool = false) -> String {
         switch line.kind {
-        case .app: return "↩ Open  ·  ⌘↩ Show in Finder  ·  ↑ ↓ Move  ·  Esc Close"
+        case .file where line.id.hasPrefix("collect:"): return "↩ Do it with all collected files  ·  ↑ ↓ Move  ·  Esc Close"
+        case .file where !line.id.hasPrefix("file:/"): return "Space first: a file's name  ·  in + words: inside files  ·  ~ or /: walk through folders"
+        case .file: return "↩ Open  ·  ⌘↩ Show in Finder  ·  ⌥↩ Copy path  ·  ⌘Y Look at it  ·  ⌥↑ Collect" + (folder ? "  ·  ⇥ Go inside" : "")
+        case .app: return "↩ Open  ·  ⌘↩ Show in Finder  ·  ⇥ Its last files  ·  ↑ ↓ Move  ·  Esc Close"
         case .link where line.id.hasPrefix("searchhint:"): return "↩ Start the search  ·  ↑ ↓ Move  ·  Esc Close"
         case .link: return "↩ Open  ·  ⌘↩ Copy the address  ·  ↑ ↓ Move  ·  Esc Close"
         case .snippet: return "↩ Type it where the cursor was  ·  ⌘↩ Copy the text  ·  Esc Close"
@@ -400,6 +523,8 @@ struct LineIcon: View {
     var body: some View {
         if line.kind == .app, let app = model.app(for: line) {
             Image(nsImage: Icons.icon(forFile: app.path)).resizable().interpolation(.high)
+        } else if let path = model.filePath(for: line) {
+            Image(nsImage: Icons.fileIcon(path, isFolder: model.isFolder(line))).resizable().interpolation(.high)
         } else {
             Image(systemName: symbol).resizable().scaledToFit().padding(2)
                 .foregroundStyle(tinted ? AnyShapeStyle(Palette.colour(for: line.kind)) : AnyShapeStyle(.secondary))
@@ -420,6 +545,10 @@ struct LineIcon: View {
             return Command(rawValue: String(line.id.dropFirst("command:".count)))?.symbol ?? line.kind.symbol
         case .answer where line.id.hasPrefix("battery:"): return "battery.75percent"
         case .answer where line.id.hasPrefix("speed:"): return "speedometer"
+        case .file where line.id.hasPrefix("collect:"):
+            return FileCollection.Action(rawValue: String(line.id.dropFirst("collect:".count)))?.symbol ?? "tray.full"
+        case .file where line.id == "file:searching": return "hourglass"
+        case .file: return "doc.text.magnifyingglass"
         default: return line.kind.symbol
         }
     }
@@ -463,6 +592,8 @@ struct PreviewPane: View {
                     }
                 case .command, .answer:
                     grey(line.detail)
+                case .file:
+                    grey(model.filePath(for: line) ?? line.detail)
                 }
                 if !line.keyword.isEmpty {
                     HStack(spacing: 4) { Text("You type").font(.caption).foregroundStyle(.secondary); KeyWord(text: line.keyword) }

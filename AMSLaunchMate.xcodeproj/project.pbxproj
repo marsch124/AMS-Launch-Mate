@@ -14,20 +14,26 @@
 		37A8196992BF70C9202175B1 /* guide-links-day.png in Resources */ = {isa = PBXBuildFile; fileRef = BEC3E35EF79424FCA2595A14 /* guide-links-day.png */; };
 		3A17B90AA39A65B6B088068D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C171DB55E757A788FD0DA2DB /* SettingsView.swift */; };
 		3D6DEB9DA73A1373FCFC0D6B /* Keeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E9C7490847C31C37F2EEB1 /* Keeper.swift */; };
+		4A32F3C9C42D7ADBA202AFE2 /* FileSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 683CF891ECA8136E7C0CE142 /* FileSearch.swift */; };
+		4E613D81C903836D167EF6B4 /* guide-files-night.png in Resources */ = {isa = PBXBuildFile; fileRef = AFD7FBC4F0A5F7169F943EEE /* guide-files-night.png */; };
 		5D96F70A998A1A78DF6B81F8 /* guide-snippets-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 4697DD121A78964E4FE9F772 /* guide-snippets-day.png */; };
 		5EAE5B8F7280CB92E02F398C /* guide-looks-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 291E10D49D83419DD6EAD8C0 /* guide-looks-day.png */; };
+		61CA941EC263125F8BA051DF /* CloudSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3F193E21C9CD6B62EF93535 /* CloudSync.swift */; };
 		638C1A6813F0F590B3EBDFA3 /* guide-picker-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 088D9C624867EB5A7F98E1AC /* guide-picker-day.png */; };
 		63B50A6A89FF131270C53E0B /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC86EF3EE8053C90360B8EE7 /* AppDelegate.swift */; };
+		673D4183E5173D6B4F8A9643 /* guide-collect-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 7BA2AD0C383DCE586FB10E35 /* guide-collect-day.png */; };
 		6C50BF0CA81E6B246CDC39DE /* guide-permissions-night.png in Resources */ = {isa = PBXBuildFile; fileRef = B730ADA29D0A127D5F02409B /* guide-permissions-night.png */; };
 		6E5329BFB5B12E7AFDC413BB /* MacExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41D3B378187A767088E496D8 /* MacExtras.swift */; };
 		70162961C947147BC85C2AB2 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 8FCC353E6800D91530ADD515 /* AppIcon.icns */; };
 		72F43F30865F5B4559C34DC1 /* guide-fillin-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 0B6176B8D4C6F0E6F74C48FD /* guide-fillin-day.png */; };
+		7517662C9AB90CF6A7505FDE /* guide-collect-night.png in Resources */ = {isa = PBXBuildFile; fileRef = BAB4E6A14E9646EEBA343188 /* guide-collect-night.png */; };
 		8325D881494A89FD1E20F434 /* guide-permissions-day.png in Resources */ = {isa = PBXBuildFile; fileRef = C589D9BBFFF1C82A9CCE404C /* guide-permissions-day.png */; };
 		85C4645E51E18C58EB819106 /* guide-sums-night.png in Resources */ = {isa = PBXBuildFile; fileRef = FEC3F044241A137D182CDBCF /* guide-sums-night.png */; };
 		86ED7254EAFFFC7337AD1BF0 /* guide-alfred-day.png in Resources */ = {isa = PBXBuildFile; fileRef = AB7049E7F048F907112A8CD7 /* guide-alfred-day.png */; };
 		87DB09D1B239E294FD3C4CE5 /* guide-web-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 93B790F1C0545C7867518B23 /* guide-web-night.png */; };
 		89DD8592A67CFF72C9C2D034 /* guide-bar-night.png in Resources */ = {isa = PBXBuildFile; fileRef = D5FC6761D279D1FF5D0F8345 /* guide-bar-night.png */; };
 		8E917858AA1D27190DA71F3B /* LaunchCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9B5DAF54D99D366EC5712AD5 /* LaunchCore */; };
+		8F91E65E21F493F1B2CF01D2 /* guide-icloud-night.png in Resources */ = {isa = PBXBuildFile; fileRef = D61E3EAF5C36DA450401FB73 /* guide-icloud-night.png */; };
 		A1865F5E7507D1092DCFD584 /* KeyTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = B758377BB452D0F81BE91C17 /* KeyTap.swift */; };
 		B46FD5957F2C042013ED3F2E /* guide-sums-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 153C58895FE8540D90F97CD3 /* guide-sums-day.png */; };
 		B7CB020633C260B340755E12 /* guide-actions-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 7357605B920018336BCB138C /* guide-actions-night.png */; };
@@ -36,13 +42,16 @@
 		BF3B3BEE0814B569DC380891 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02028A136C6342D93F68ABC4 /* AppModel.swift */; };
 		C4F93D342014C56F9EE6F7C8 /* guide-alfred-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 7168FB922D5769673B726F4C /* guide-alfred-night.png */; };
 		CD5E9B347C8529BA763EBCC5 /* guide-web-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 0E01C7E125BD284D7C89A56C /* guide-web-day.png */; };
+		D3F39E43AAC382EFB120DEFF /* guide-icloud-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 00F7F02BF054FB9580469F05 /* guide-icloud-day.png */; };
 		D6C6D1EDA91A60290CBF2183 /* guide-links-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 0814AD12B109C287C48B6F23 /* guide-links-night.png */; };
+		D89FC6BC7565036211C353D8 /* guide-files-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 809D3E6EEFF0295FF572E817 /* guide-files-day.png */; };
 		EF35A236B3FC77621C9E6572 /* Guide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D3109DC48E6DC3A2EF7912E /* Guide.swift */; };
 		F0A4E06F5533901CD5B3B8D9 /* guide-snippets-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 148D5BAF370FCFCEA61A753D /* guide-snippets-night.png */; };
 		FBD8942618ED9D58CE263936 /* guide-looks-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 3CCB02A5D20944EF1B1527DD /* guide-looks-night.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		00F7F02BF054FB9580469F05 /* guide-icloud-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-icloud-day.png"; sourceTree = "<group>"; };
 		02028A136C6342D93F68ABC4 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		03BD53636A819F909FD0C259 /* AMSLaunchMate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AMSLaunchMate.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0814AD12B109C287C48B6F23 /* guide-links-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-links-night.png"; sourceTree = "<group>"; };
@@ -59,22 +68,29 @@
 		409EB82EAB44049C33B6EE84 /* BarPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarPanel.swift; sourceTree = "<group>"; };
 		41D3B378187A767088E496D8 /* MacExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacExtras.swift; sourceTree = "<group>"; };
 		4697DD121A78964E4FE9F772 /* guide-snippets-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-snippets-day.png"; sourceTree = "<group>"; };
+		683CF891ECA8136E7C0CE142 /* FileSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSearch.swift; sourceTree = "<group>"; };
 		6EBBFC7B3DA4EE560C7A2BA4 /* guide-bar-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-bar-day.png"; sourceTree = "<group>"; };
 		7168FB922D5769673B726F4C /* guide-alfred-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-alfred-night.png"; sourceTree = "<group>"; };
 		7357605B920018336BCB138C /* guide-actions-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-actions-night.png"; sourceTree = "<group>"; };
+		7BA2AD0C383DCE586FB10E35 /* guide-collect-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-collect-day.png"; sourceTree = "<group>"; };
+		809D3E6EEFF0295FF572E817 /* guide-files-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-files-day.png"; sourceTree = "<group>"; };
 		8FCC353E6800D91530ADD515 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		93B790F1C0545C7867518B23 /* guide-web-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-web-night.png"; sourceTree = "<group>"; };
 		A209E70BE3946FA015242FB4 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
 		A4515B15BA44527755B9B316 /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Core; path = Core; sourceTree = SOURCE_ROOT; };
 		AB7049E7F048F907112A8CD7 /* guide-alfred-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-alfred-day.png"; sourceTree = "<group>"; };
+		AFD7FBC4F0A5F7169F943EEE /* guide-files-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-files-night.png"; sourceTree = "<group>"; };
 		B730ADA29D0A127D5F02409B /* guide-permissions-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-permissions-night.png"; sourceTree = "<group>"; };
 		B758377BB452D0F81BE91C17 /* KeyTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyTap.swift; sourceTree = "<group>"; };
 		B7E9C7490847C31C37F2EEB1 /* Keeper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keeper.swift; sourceTree = "<group>"; };
+		BAB4E6A14E9646EEBA343188 /* guide-collect-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-collect-night.png"; sourceTree = "<group>"; };
 		BEC3E35EF79424FCA2595A14 /* guide-links-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-links-day.png"; sourceTree = "<group>"; };
 		C171DB55E757A788FD0DA2DB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		C589D9BBFFF1C82A9CCE404C /* guide-permissions-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-permissions-day.png"; sourceTree = "<group>"; };
 		CC86EF3EE8053C90360B8EE7 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		D5FC6761D279D1FF5D0F8345 /* guide-bar-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-bar-night.png"; sourceTree = "<group>"; };
+		D61E3EAF5C36DA450401FB73 /* guide-icloud-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-icloud-night.png"; sourceTree = "<group>"; };
+		E3F193E21C9CD6B62EF93535 /* CloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSync.swift; sourceTree = "<group>"; };
 		EE483DEB361F7FB27CEFCB29 /* guide-fillin-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-fillin-night.png"; sourceTree = "<group>"; };
 		FEC3F044241A137D182CDBCF /* guide-sums-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-sums-night.png"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -122,6 +138,8 @@
 				CC86EF3EE8053C90360B8EE7 /* AppDelegate.swift */,
 				02028A136C6342D93F68ABC4 /* AppModel.swift */,
 				409EB82EAB44049C33B6EE84 /* BarPanel.swift */,
+				E3F193E21C9CD6B62EF93535 /* CloudSync.swift */,
+				683CF891ECA8136E7C0CE142 /* FileSearch.swift */,
 				1D3109DC48E6DC3A2EF7912E /* Guide.swift */,
 				B7E9C7490847C31C37F2EEB1 /* Keeper.swift */,
 				B758377BB452D0F81BE91C17 /* KeyTap.swift */,
@@ -150,8 +168,14 @@
 				7168FB922D5769673B726F4C /* guide-alfred-night.png */,
 				6EBBFC7B3DA4EE560C7A2BA4 /* guide-bar-day.png */,
 				D5FC6761D279D1FF5D0F8345 /* guide-bar-night.png */,
+				7BA2AD0C383DCE586FB10E35 /* guide-collect-day.png */,
+				BAB4E6A14E9646EEBA343188 /* guide-collect-night.png */,
+				809D3E6EEFF0295FF572E817 /* guide-files-day.png */,
+				AFD7FBC4F0A5F7169F943EEE /* guide-files-night.png */,
 				0B6176B8D4C6F0E6F74C48FD /* guide-fillin-day.png */,
 				EE483DEB361F7FB27CEFCB29 /* guide-fillin-night.png */,
+				00F7F02BF054FB9580469F05 /* guide-icloud-day.png */,
+				D61E3EAF5C36DA450401FB73 /* guide-icloud-night.png */,
 				BEC3E35EF79424FCA2595A14 /* guide-links-day.png */,
 				0814AD12B109C287C48B6F23 /* guide-links-night.png */,
 				291E10D49D83419DD6EAD8C0 /* guide-looks-day.png */,
@@ -251,8 +275,14 @@
 				C4F93D342014C56F9EE6F7C8 /* guide-alfred-night.png in Resources */,
 				BC53EE24F4F7F2803DCC4FAC /* guide-bar-day.png in Resources */,
 				89DD8592A67CFF72C9C2D034 /* guide-bar-night.png in Resources */,
+				673D4183E5173D6B4F8A9643 /* guide-collect-day.png in Resources */,
+				7517662C9AB90CF6A7505FDE /* guide-collect-night.png in Resources */,
+				D89FC6BC7565036211C353D8 /* guide-files-day.png in Resources */,
+				4E613D81C903836D167EF6B4 /* guide-files-night.png in Resources */,
 				72F43F30865F5B4559C34DC1 /* guide-fillin-day.png in Resources */,
 				169FAD0440335B806E8A8CE0 /* guide-fillin-night.png in Resources */,
+				D3F39E43AAC382EFB120DEFF /* guide-icloud-day.png in Resources */,
+				8F91E65E21F493F1B2CF01D2 /* guide-icloud-night.png in Resources */,
 				37A8196992BF70C9202175B1 /* guide-links-day.png in Resources */,
 				D6C6D1EDA91A60290CBF2183 /* guide-links-night.png in Resources */,
 				5EAE5B8F7280CB92E02F398C /* guide-looks-day.png in Resources */,
@@ -280,6 +310,8 @@
 				63B50A6A89FF131270C53E0B /* AppDelegate.swift in Sources */,
 				BF3B3BEE0814B569DC380891 /* AppModel.swift in Sources */,
 				0EA00C57851581CF83C38BBE /* BarPanel.swift in Sources */,
+				61CA941EC263125F8BA051DF /* CloudSync.swift in Sources */,
+				4A32F3C9C42D7ADBA202AFE2 /* FileSearch.swift in Sources */,
 				EF35A236B3FC77621C9E6572 /* Guide.swift in Sources */,
 				3D6DEB9DA73A1373FCFC0D6B /* Keeper.swift in Sources */,
 				A1865F5E7507D1092DCFD584 /* KeyTap.swift in Sources */,
@@ -418,7 +450,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -426,7 +458,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.2;
+				MARKETING_VERSION = 0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate;
 				PRODUCT_NAME = "AMS Launch Mate";
 				SDKROOT = macosx;
@@ -441,7 +473,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -449,7 +481,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.2;
+				MARKETING_VERSION = 0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate;
 				PRODUCT_NAME = "AMS Launch Mate";
 				SDKROOT = macosx;

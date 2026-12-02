@@ -1,10 +1,10 @@
 # AMS Launch Mate — specification
 
-Version 0.2 (build 3), 2 December 2026 (0.1 was build 1; 0.1.1 build 2). Sections marked (0.2) are new in this version. Native Mac app, macOS 15 or newer. Written from the code; every number below is the number in the code.
+Version 0.3 (build 4), 2 December 2026 (0.1 was build 1; 0.1.1 build 2; 0.2 build 3). Sections marked (0.3) are new in this version; (0.2) marks what 0.2 added. Native Mac app, macOS 15 or newer. Written from the code; every number below is the number in the code.
 
 ## 1. Purpose
 
-A launcher that lives in the menu bar. Two quick taps on ⌘ open a bar. Typing in the bar finds apps (the owner's own "AMS …" apps first), links (web pages, pages inside apps, folders), snippets, Mac commands and Launch Mate's settings, and answers sums, units, currency and time zones. Since 0.2 it also opens web addresses, searches the web by a short word, opens CleanShot X and System Settings pages, switches day and night look, shows battery levels, tests the internet speed, and types a snippet from its own key. Separately, typing a snippet's keyword in any app replaces it with the snippet's text.
+A launcher that lives in the menu bar. Two quick taps on ⌘ open a bar. Typing in the bar finds apps (the owner's own "AMS …" apps first), links (web pages, pages inside apps, folders), snippets, Mac commands and Launch Mate's settings, and answers sums, units, currency and time zones. Since 0.2 it also opens web addresses, searches the web by a short word, opens CleanShot X and System Settings pages, switches day and night look, shows battery levels, tests the internet speed, and types a snippet from its own key. Since 0.3 it also finds files and folders on the Mac (a space first, `in ` for words inside, `~` or `/` to walk folders), collects several files to open or copy together, and keeps the owner's things in one file in iCloud (Documents) so a second Mac gets the same snippets, links, short names and searches. Separately, typing a snippet's keyword in any app replaces it with the snippet's text.
 
 A personal app. It is installed straight on the Mac, not through TestFlight.
 
@@ -36,6 +36,7 @@ A personal app. It is installed straight on the Mac, not through TestFlight.
 - Password fields: the Mac lets no app read or type keys there, so snippets rest.
 - (0.2) A third permission, asked by the Mac only when needed: **Automation › System Events**, for "Switch day and night look". The Mac asks once ("AMS Launch Mate wants to control System Events"). If the owner says no, the command shows an amber line "Allow AMS Launch Mate to control System Events in System Settings › Privacy & Security › Automation" and changes nothing.
 - (0.2) Accessibility is also used to read the text marked in the app in front (9, New snippet from marked text).
+- (0.3) File access, asked by the Mac only when needed: the first time the app writes to the Documents folder (the iCloud file, 11.1) the Mac asks once whether AMS Launch Mate may use the Documents folder; the owner says yes. File search may also make the Mac ask once for Desktop, Documents and Downloads (4.14).
 
 ## 4. The bar
 
@@ -44,7 +45,7 @@ A personal app. It is installed straight on the Mac, not through TestFlight.
 - Two clean taps on ⌘ (either ⌘ key): press, let go, press, let go. A tap may be held at most 0.3 s; the pause between the taps at most 0.35 s. Any other key, mouse click or modifier (⇧ ⌃ ⌥) in between starts again. The same gesture closes the bar.
 - Also from the menu bar menu ("Open the bar") and `amslaunch://bar`.
 - A floating panel that takes the keyboard without bringing the app to the front, so the app the owner was in stays in front. It sits on the screen where the mouse is, centred, its top edge 20% of the visible height below the top. Width 640 pt (780 pt in the preview look). It closes when it loses the keyboard, on Esc, or after a pick.
-- The field says "Type a name, a sum or a snippet". At the right: "⌘ ⌘" in grey, or a green "Copied" with a tick for 0.7 s before the bar closes.
+- The field says "Type a name, a sum or a web address — a space first finds files" (0.3; before: "Type a name, a sum or a snippet"). At the right: "⌘ ⌘" in grey, or a green "Copied" with a tick for 0.7 s before the bar closes.
 - Apps are rescanned when the bar opens, if the last scan is more than 60 seconds old.
 
 ### 4.2 Keys
@@ -75,6 +76,7 @@ Up to 9 lines show. The chosen line shows "↩ " and its verb; the others show "
 | CleanShot X (0.2) | indigo (a Command line) | camera.viewfinder | what it does | Open CleanShot's own link | Open CleanShot's own link |
 | System Settings page (0.2) | indigo (a Command line) | gearshape | grey words "System Settings page" | Open that page | Open that page |
 | Battery (0.2) | blue (an Answer line) | battery | "Magic Keyboard — 82 %" | Copy the line | Copy the line |
+| File (0.3) | olive (`Palette.files`), heading "Files" | the file's own icon from the Mac (for a file that is not there, the icon of its kind); a collected file also carries a small tray mark (`tray.full`) in the files colour | the folder the file sits in, home folder written `~`; iCloud Drive's long place reads "iCloud Drive" | Open | Show in Finder (see 4.14) |
 
 - A short name or a snippet's typed keyword shows as a grey capsule after the title ("what you type").
 - Colour of a kind shows in the Coloured groups look (headings, tinted icons) and in the preview look (tinted icons, kind word in the panel). In the Slim list the icons are grey and each line names its kind instead ("App · ⌘2").
@@ -184,6 +186,45 @@ Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as
 - Then the bar shows blue Answer lines: "Download 245 Mbit/s", "Upload 38 Mbit/s", "Responsiveness: High" (the tool's own word: Low, Medium, High). ↩ on a line copies it.
 - If the bar was closed while the test ran, a small window shows the same three lines when it ends, with a Close button (Esc closes it).
 - The last result is kept in memory (and in the picks-style file `speed.json`). Typing "speed" shows it as three answer lines with the time of the test as grey words ("Tested 14:32"), above the command line. If the test fails (no network, the tool missing), a red line says "The speed test could not run".
+
+### 4.14 File search (0.3)
+
+Kind "File", colour olive (`Palette.files`), heading "Files" in the Coloured groups look. Nothing is sent anywhere: the bar only reads Spotlight's list (the Mac's own file index). For Desktop, Documents and Downloads the Mac may ask once whether Launch Mate may read them.
+
+**Modes**
+
+| Typed | Shows |
+|---|---|
+| a space, then part of a name (" invoice") | files and folders from the whole Mac whose name fits (Spotlight's list), up to 9. Order: best name fit first, then last opened first |
+| `in ` and words ("in tax return 2026") | files that have those words inside (Spotlight's content search), up to 9 |
+| `~` or `/` first ("~/Doc") | walking through folders. `~/Doc` lists what in the home folder starts with Doc. After a `/` (for example `~/Documents/`) the content of that folder is listed, and typing after it narrows the list. `~` stands for the home folder |
+| ⇥ on an app line | that app's last files (see below) |
+
+- Files do not mix with the other lines: while the typed text asks for files (a space first, `in `, `~` or `/`), only file lines are shown (or one grey hint line, "Searching…" while the search runs, or "No file found").
+- Folders are shown beside files (a folder found by Spotlight must not be an app or other package). Hidden things (a name starting with `.`) are never shown, except when walking through folders and a `.` is typed first. Never shown either (`FilePlace.isNoise`): what is inside an app, a Photos library or an Xcode project, `node_modules` and `DerivedData` folders, and the Mac's own Library (but not `Mobile Documents`, i.e. iCloud Drive, and `CloudStorage`). Spotlight is asked over the whole Mac (the local computer scope), sorted by last use; at most the first 1,500 finds are looked at, a search still running after 3 seconds is cut and what was found by then is used, and a short pause of 0.12 s after typing keeps each letter from starting its own search.
+
+**Keys on a file line**
+
+| Key | Does |
+|---|---|
+| ↩ | Open |
+| ⌘↩ | Show in Finder |
+| ⌥↩ | Copy the path (the bar shows "Copied") |
+| ⌘Y | Look at it: Quick Look, a preview without opening the file (the Mac's own Quick Look panel, shown above the bar; it closes with Esc or its close button, and then the bar has the keyboard again; a file that is not on this Mac shows the note "Not on this Mac"; when the bar closes, the app the owner came from gets the keyboard back) |
+| ⇥ | Go inside (folders only): the folder's content is listed |
+| ⌥↑ | Collect (see 4.15) |
+
+A strip under the lines shows the keys of the chosen line, in all three looks and for every kind of line (not only files). For a file it reads "↩ Open · ⌘↩ Show in Finder · ⌥↩ Copy path · ⌘Y Look at it · ⌥↑ Collect", with "· ⇥ Go inside" added for a folder.
+
+**An app's last files.** On an app line, ⇥ shows the last files that app opened, read from the Mac's own list of recent files: `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/<bundle id>.sfl*` (the ending differs between macOS versions: `.sfl4`, `.sfl3` and `.sfl2` are tried in that order, the first one that can be read is used; the file name is the bundle id in lower case). The app's name stands in a capsule left of the field; typing narrows the list; Backspace in the empty field goes back to the apps. Nothing is written to that list. Only files that still exist are listed, newest first, at most 9. When the list cannot be read or is empty, one line says "No last files known for <app>".
+
+### 4.15 Collecting files (0.3)
+
+- ⌥↑ on a file line puts that file in the collection. Pressing it again on a file already collected takes it out again. The note in the bar says "Collected" or "Taken out"; a collected file's row carries a small tray mark in the files colour (help text "In the collection").
+- A line under the field says "2 collected: a.pdf, b.pdf" (the count and the first three file names; a longer list ends with ", …"; the line has the tray mark and the files colour).
+- With the field empty, and while the collection is not empty, the bar offers five lines: **Open all 2**, **Show all 2 in Finder**, **Copy the 2 files** (the files themselves go on the clipboard, to be pasted into Finder or a mail), **Copy the 2 paths**, **Empty the collection**. The number is the number collected.
+- The collection is emptied after one of these is used. It lives only in memory: it stays until one of the five lines is used or the app quits; it is not kept across a quit.
+- Needs no extra permission.
 
 ## 5. Answers: sums, units, currency, time zones (`Calc.swift`)
 
@@ -317,16 +358,17 @@ Settings › Bring over from Alfred. Copies; Alfred is never changed.
 
 ## 10. Settings pages
 
-Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "Version 0.2 (3)" under it. Pages, each with its own colour: Snippets (magenta), Links (orange), Web searches (0.2, coral — a warm red-orange, never the signal red), Short names (violet), The bar (blue), Bring over from Alfred (indigo), Permissions (green), Removed (brown), How it works (amber), What's new (pink). Web searches stands after Links.
+Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "Version 0.3 (4)" under it. Pages, each with its own colour: Snippets (magenta), Links (orange), Web searches (0.2, coral — a warm red-orange, never the signal red), Short names (violet), The bar (blue), Bring over from Alfred (indigo), iCloud (0.3, symbol `icloud`, colour `Palette.cloud`), Permissions (green), Removed (brown), How it works (amber), What's new (pink). Web searches stands after Links. iCloud stands after The bar and before Bring over from Alfred; its content is in 11.1.
 
 - Sheets all have Cancel and Save (Done on lists); ⌘↩ saves a snippet; Esc cancels.
 - **Removed**: groups, snippets, links and short names that were removed, newest first, each with "Bring back". Nothing is deleted: Remove sets a "removed" date. A removed group hides its snippets (they are not marked; bringing the group back returns them).
 - **The bar**: three looks as buttons, a line about the two taps and Esc, the switch Open at login, and (0.2) the Snippet picker key (6.7) with "Change…", "Off" and the amber line when the key is taken.
 - **Web searches** (0.2): the list of searches (name, short word as a grey capsule, the address). Buttons: New search; click a line to edit it. The editor has Name, Short word, Address (with a note "Put {query} where the words go"; the editor refuses an address without `{query}` or without `http://` or `https://`), "Try it" (opens the address with the word "test"), Remove, Cancel and Save (⌘↩ saves; Esc cancels). "Remove" hides the search and it goes to Removed, where "Bring back" returns it; nothing is deleted. (The five ready-made ones can be edited and removed like the others; a removed one comes back through Removed.)
+- **Removed** (0.3): a thing removed on the other Mac also appears here once it has joined in (11.1).
 - **Removed** (0.2) also holds removed web searches, each with "Bring back". A bring-back that would give two searches the same short word is refused with a line naming the other one.
 - Red line on top: "Could not save your things. Nothing is lost while the app stays open." (the next change tries again; also tried every 2 seconds while the app waits for the Mac's permission). Amber line on top: the file could not be read and a safety copy is in use.
 
-The menu bar menu: Open the bar (tip "Or tap ⌘ twice"), New snippet…, How it works, "Version 0.1 (1)", Settings… (⌘,), Quit AMS Launch Mate (⌘Q); above them, when needed, a red "Could not save your things", an amber "Allow keys and typing…" and (0.2) the red Alfred line (6.9). (0.2) "New snippet from marked text" stands under "New snippet…", and the version reads "Version 0.2 (3)".
+The menu bar menu: Open the bar (tip "Or tap ⌘ twice"), New snippet…, How it works, "Version 0.1 (1)", Settings… (⌘,), Quit AMS Launch Mate (⌘Q); above them, when needed, a red "Could not save your things", an amber "Allow keys and typing…" and (0.2) the red Alfred line (6.9). (0.2) "New snippet from marked text" stands under "New snippet…", and the version reads "Version 0.3 (4)" (0.3).
 
 ## 11. Data
 
@@ -342,16 +384,67 @@ Folder: `~/Library/Application Support/AMS Launch Mate` (never in the repository
 | `picks.json` | how often and when each line was picked (kept apart: losing it harms nothing) |
 | `rates.json` | the last currency rates fetched |
 | `speed.json` (0.2) | the last internet speed test: time, download, upload, responsiveness |
+| `~/Documents/03 Home/02 IT/01 SW/AMS Launch Mate/launch-mate.json` (0.3) | the shared file in iCloud, see 11.1 (not in this folder) |
 
 **File format 1**: `format`, `groups` (id, name, colour, prefix, suffix, isOn, removedAt), `snippets` (id, groupID, name, keyword, text, auto, removedAt), `links` (id, name, keyword, target, removedAt), `shortNames` (id, short, appPath, removedAt), `offApps` (bundle names), and (0.2) `searches` (id, name, short, address, removedAt). The format number stays 1: a file from 0.1 has no `searches`, and gets the five ready-made ones (4.8) when it is read; they are saved with the next change. A 0.1 copy of the app reading a 0.2 file ignores `searches`. Dates as text with thousandths of a second (`2026-12-02T07:53:10.123Z`); whole-second dates are read too. A missing value gets its default; a value of the wrong kind is an error, so a damaged file is noticed and never read as empty.
+
+**File format 2 (0.3).** The shared file and this Mac's own file use format 2: the same lists as format 1 (groups, snippets, links, shortNames, offApps, searches), and every thing (group, snippet, link, short name, search) carries `changedAt`, the time of its last change (dated text as above). A file in format 1 is still read; a thing without `changedAt` counts as the oldest possible time (it loses against any dated one). A file from a newer format is never written by an older version.
 
 **Loading**: the file; if it cannot be read or has no groups, it is put aside and the safety copy is tried, then the dated copies, newest first; if none is good, a first start (one empty group "My snippets", magenta). An amber line says which copy is in use.
 
 **Saving**: a good file is first copied to the safety copy and, once a day, to the dated copy; then the new file is written in one piece. A library with no groups never replaces a good file. Everything the owner changes saves at once. The first start writes the file at once.
 
+## 11.1 Your things in iCloud (0.3)
+
+Settings › iCloud (symbol `icloud`, colour `Palette.cloud`).
+
+**What is shared.** Snippets, groups, links, short names, web searches and the list of apps where snippets stay off (`offApps`) also live in one file in the owner's Documents folder, which iCloud carries to his other Mac:
+
+`~/Documents/03 Home/02 IT/01 SW/AMS Launch Mate/launch-mate.json`
+
+Each Mac also keeps its own copy in its own folder (section 11, as before) with its own dated safety copies (30 days); the safety copies were not moved to iCloud, each Mac keeps its own in Application Support as before. The app works without iCloud; changes travel when iCloud is back.
+
+**What stays on each Mac.** What was picked in the bar (`picks.json`), the look of the bar, the picker key, the permissions, and the safety copies. Other local things also stay on the Mac: Open at login (the launch agent file), the currency rates and the speed test result, and the notice that Alfred also expands snippets.
+
+**A second Mac.** A second Mac with Launch Mate gets the same things by itself, with no button to press. A change on one Mac shows on the other within moments of iCloud bringing the file. The app watches the shared folder (a file presenter) and joins in at once when the shared file changes or appears; a change made here is written 0.4 s after it. It also looks again by itself: every 5 minutes when all is in step, every 5 seconds while waiting for iCloud to bring the file, every 10 seconds while looking for a first file, every 30 seconds after a failure or when the folder cannot be reached.
+
+**The merge rule.** Things are joined thing by thing, never the file as a whole:
+- of two versions of the same thing, the one with the newer `changedAt` wins;
+- when the times are equal, both Macs settle it the same way, so both end with the same result (the rule: the record whose canonical text, its fields as JSON with sorted keys, is the greater wins);
+- a thing that exists on only one Mac is kept; a change on the other Mac to another snippet is kept;
+- nothing is deleted: Remove sets the `removedAt` date, and that is a change like any other, so Remove on one Mac removes on the other too; the thing then waits on the Removed page (10);
+- the order follows the shared file.
+
+**Joining iCloud's set-aside copy.** If two Macs write in the same moment, iCloud sets one copy aside. Launch Mate joins that copy in by the same rule. Each set-aside copy is read and joined in, then marked resolved and removed.
+
+**Rules that keep it safe.**
+- The app never writes over a shared file it cannot read.
+- If iCloud has not brought the file to this Mac yet, the app waits and writes nothing.
+- A Mac with nothing of its own never writes an empty file.
+- A file with no groups never replaces a good one (as in section 11).
+- A file from a newer format is never written by an older version.
+
+**The page.** A status line; the folder with a "Show in Finder" button; a "Sync now" button; and two short lists: "Shared between your Macs" and "Stays on this Mac".
+
+**Status lines (exact words).**
+
+| Sign | Words | Meaning |
+|---|---|---|
+| green tick | "In step with iCloud", with grey "Last written 10:42" | this Mac and the shared file agree |
+| amber clock | "Waiting for iCloud to bring the file to this Mac" | the file is in iCloud but not on this Mac yet |
+| amber clock | "Looking for your things in iCloud — this Mac has none of its own yet" | a Mac with nothing of its own is looking for the file |
+| amber triangle | "The folder cannot be reached — allow Documents for AMS Launch Mate in System Settings › Privacy & Security › Files and Folders" | the folder cannot be made or reached (the Mac guards Documents); looked at again every 30 seconds |
+| amber triangle | "A newer AMS Launch Mate wrote the shared file. Install it on this Mac too; until then this Mac writes nothing to iCloud." | the shared file is in a newer format |
+| amber triangle | "Documents is not in iCloud on this Mac — the file is kept here but does not travel" | Documents is not switched on in iCloud |
+| red triangle | "The shared file cannot be read. This Mac goes on with its own copy and writes nothing to iCloud." with a button "Use this Mac's copy" | the shared file is unreadable |
+
+**Use this Mac's copy.** Asks first. The unreadable file is kept under Safety copies (its name: `unreadable-shared-<mark>.json`, the mark being a short code of its bytes, so the same file is kept once). Then this Mac's copy is written to the shared file.
+
+**First use.** The first time, the Mac asks once whether AMS Launch Mate may use the Documents folder. The owner says yes. When he says no, the folder cannot be made or reached and the amber triangle "The folder cannot be reached — allow Documents for AMS Launch Mate in System Settings › Privacy & Security › Files and Folders" shows; the app looks again every 30 seconds, and the Mac's own copy keeps working.
+
 ## 12. Check links and test mode
 
-`amslaunch://…` (for checks and pictures): `bar?q=text` (opens the bar with that text), `snippets` (0.2: opens the bar in Snippets only), `new-snippet?text=…` (0.2: the snippet editor with that text), `close`, `settings`, `page/<name>` (snippets, links, shortNames, searches, bar, alfred, permissions, removed, guide, news), `look/<slim|groups|preview>`, `day`, `night`, `system`, `fillin` (shows the fill-in window of the first fill-in snippet), `windows` (writes the window numbers of the bar, the fill-in window and the settings window to `~/Library/Caches/com.schabbauer.AMSLaunchMate/windows.txt`).
+`amslaunch://…` (for checks and pictures): `bar?q=text` (opens the bar with that text), `snippets` (0.2: opens the bar in Snippets only), `new-snippet?text=…` (0.2: the snippet editor with that text), `close`, `settings`, `page/<name>` (snippets, links, shortNames, searches, bar, cloud, alfred, permissions, removed, guide, news; 0.3 adds `cloud` for the iCloud page), `lastfiles?q=<start of an app's name>` (opens the bar with that app's last files), `collect?path=<path>` (puts a file in the collection, or takes it out again), `key/<tab|look|collect|back|down>` (what the key does on the chosen line: ⇥, ⌘Y, ⌥↑, Backspace to the apps, one line down), `look/<slim|groups|preview>`, `day`, `night`, `system`, `fillin` (shows the fill-in window of the first fill-in snippet), `windows` (writes the window numbers of the bar, the fill-in window and the settings window to `~/Library/Caches/com.schabbauer.AMSLaunchMate/windows.txt`).
 
 Environment:
 - `AMS_LAUNCH_FOLDER=<folder>`: all data in that folder instead of the real one; the app then shows a Dock icon, never watches the keyboard, never uses the keeper, never fetches rates, and the bar stays open when another window is clicked.
@@ -359,7 +452,7 @@ Environment:
 
 ## 13. Tests
 
-`swift test --package-path Core` runs the data tests of the Core package (0.2 adds: web address and search recognition, `{query}` filling, the ready-made searches added to an old file, battery and `networkQuality` text reading, the more-than-2-deletions rule): answers (Calc), ranking, double tap, keywords, placeholders, typing plan, safety copies and loading (Rules), and Alfred reading and merging. Screens are checked by hand with test mode.
+`swift test --package-path Core` runs the data tests of the Core package (0.3 adds 24 tests: `FilesTests` 7 (what the typed text asks, short places, noise, ranking, walking a folder, the collection, an app's recent-files list), `SharedFileTests` 8 (the shared file's rules: nothing written by an empty Mac, the join of two Macs, newer wins, an unreadable file, no groups, a newer format, a file iCloud has not brought, an empty file) and `SyncTests` 9 (stamping, newer wins both ways, removed beats older live, order, ties, off-apps, merge with itself, holds nothing, an old file still decodes); 0.2 adds: web address and search recognition, `{query}` filling, the ready-made searches added to an old file, battery and `networkQuality` text reading, the more-than-2-deletions rule): answers (Calc), ranking, double tap, keywords, placeholders, typing plan, safety copies and loading (Rules), and Alfred reading and merging. Screens are checked by hand with test mode.
 
 ## 14. Signs
 
@@ -380,6 +473,13 @@ Environment:
 | indigo line with grey "System Settings page" (0.2) | that page of System Settings |
 | blue line with a battery or speed figure (0.2) | a reading, ↩ copies it |
 | red line "Alfred is expanding snippets too" (0.2) | another app types snippets too; fix it in Alfred, then "I fixed it" |
+| olive line, heading or icon (0.3) | a file or a folder |
+| cloud colour, symbol `icloud` (0.3) | the iCloud page |
+| green tick "In step with iCloud" (0.3) | this Mac and the shared file agree (the green tick keeps its one meaning: fine, done) |
+| amber clock (0.3) | waiting for iCloud (amber keeps its one meaning: needs attention; the clock says what for) |
+| red triangle (0.3) | the shared file cannot be read; nothing is written to iCloud |
+| capsule with an app's name left of the field (0.3) | that app's last files are shown |
+| "2 collected: …" under the field (0.3) | the files in the collection |
 
 ## 15. Known limits (0.1)
 
@@ -398,10 +498,12 @@ Environment:
 - (0.2) The Alfred warning is a guess from key deletions; a fast app that deletes by itself may set it off, and "I fixed it" clears it.
 - (0.2) System Settings pages depend on the macOS version; an unknown page opens System Settings at its start.
 - (0.2) The snippet picker key is one fixed key; another app that wins the key (Alfred) leaves it dead.
+- (0.3) File search shows only what Spotlight knows: a folder in Spotlight's privacy list, or a disk it does not index, finds nothing. Content search (`in `) works on files Spotlight has read.
+- (0.3) An app's last files come from the Mac's own list; an app that does not write to it shows nothing, and the list's format may differ between macOS versions.
+- (0.3) The iCloud file travels only as fast as iCloud. Two changes to the same thing on two Macs: the newer wins and the other is lost (its older version stays in the safety copies).
+- (0.3) The clocks of the two Macs decide which change is newer; a Mac with a wrong clock may win wrongly.
 
 ## 16. What later versions will add
 
-- File search.
 - The Hyper key, keys of their own for apps, Apple Shortcuts.
-- Where the file lives: a shared place so a second Mac gets the same snippets and links (0.1 keeps it on this Mac).
 - Currency extras.

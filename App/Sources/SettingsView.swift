@@ -7,7 +7,7 @@ import LaunchCore
 // SwiftUI has a `Link` too; in this file `Link` means the user's link.
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case snippets, links, searches, shortNames, bar, alfred, permissions, removed, guide, news
+    case snippets, links, searches, shortNames, bar, cloud, alfred, permissions, removed, guide, news
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -16,6 +16,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .searches: return "Web searches"
         case .shortNames: return "Short names"
         case .bar: return "The bar"
+        case .cloud: return "iCloud"
         case .alfred: return "Bring over from Alfred"
         case .permissions: return "Permissions"
         case .removed: return "Removed"
@@ -30,6 +31,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .searches: return "magnifyingglass.circle"
         case .shortNames: return "abc"
         case .bar: return "magnifyingglass"
+        case .cloud: return "icloud"
         case .alfred: return "square.and.arrow.down"
         case .permissions: return "lock.shield"
         case .removed: return "archivebox"
@@ -44,6 +46,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .searches: return Palette.searches
         case .shortNames: return Palette.shortNames
         case .bar: return Palette.bar
+        case .cloud: return Palette.cloud
         case .alfred: return Palette.alfred
         case .permissions: return Palette.permissions
         case .removed: return Palette.removed
@@ -96,6 +99,7 @@ struct SettingsView: View {
         case .searches: SearchesPage(model: model)
         case .shortNames: ShortNamesPage(model: model)
         case .bar: BarPage(model: model)
+        case .cloud: CloudPage(model: model, cloud: model.cloud)
         case .alfred: AlfredPage(model: model)
         case .permissions: PermissionsPage()
         case .removed: RemovedPage(model: model)

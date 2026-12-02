@@ -39,12 +39,14 @@ public struct WebSearch: Codable, Identifiable, Equatable {
     /// The address with {query} where the words go.
     public var address: String
     public var removedAt: Date?
+    public var changedAt: Date?
 
-    public init(id: String = UUID().uuidString, name: String, keyword: String, address: String, removedAt: Date? = nil) {
+    public init(id: String = UUID().uuidString, name: String, keyword: String, address: String, removedAt: Date? = nil, changedAt: Date? = nil) {
         self.id = id; self.name = name; self.keyword = keyword; self.address = address; self.removedAt = removedAt
+        self.changedAt = changedAt
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, keyword, address, removedAt }
+    enum CodingKeys: String, CodingKey { case id, name, keyword, address, removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -52,6 +54,7 @@ public struct WebSearch: Codable, Identifiable, Equatable {
         keyword = try c.get(.keyword, "")
         address = try c.get(.address, "")
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
+        changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
     }
 
     /// The five a new file (or a file from 0.1) starts with.

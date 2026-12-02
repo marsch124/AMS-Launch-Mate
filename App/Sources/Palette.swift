@@ -26,6 +26,8 @@ enum Palette {
         case "pink": return dynamic(day: 0xD63A72, night: 0xFF8DB4)
         case "brown": return dynamic(day: 0x8A5A2B, night: 0xD0A06A)
         case "coral": return dynamic(day: 0xC8553D, night: 0xFF8A70)
+        case "olive": return dynamic(day: 0x6E7A0C, night: 0xC6D45A)
+        case "steel": return dynamic(day: 0x3A6A9E, night: 0x93BDEA)
         default: return .secondary
         }
     }
@@ -38,6 +40,7 @@ enum Palette {
         case .snippet: return colour(named: "magenta")
         case .command: return colour(named: "indigo")
         case .answer: return colour(named: "blue")
+        case .file: return colour(named: "olive")
         }
     }
 
@@ -52,6 +55,8 @@ enum Palette {
     static let removed = colour(named: "brown")
     static let guide = colour(named: "amber")
     static let news = colour(named: "pink")
+    static let files = colour(named: "olive")
+    static let cloud = colour(named: "steel")
 }
 
 extension Candidate.Kind {
@@ -63,6 +68,7 @@ extension Candidate.Kind {
         case .link: return "Link"
         case .snippet: return "Snippet"
         case .command: return "Command"
+        case .file: return "File"
         }
     }
     var heading: String { self == .answer ? "Answer" : word + "s" }
@@ -74,6 +80,7 @@ extension Candidate.Kind {
         case .link: return "link"
         case .snippet: return "text.cursor"
         case .command: return "command"
+        case .file: return "doc"
         }
     }
 }

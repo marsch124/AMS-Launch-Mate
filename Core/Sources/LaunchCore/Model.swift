@@ -22,14 +22,16 @@ public struct SnippetGroup: Codable, Identifiable, Equatable {
     /// Off = none of its snippets expands while typing (they can still be found in the bar).
     public var isOn: Bool
     public var removedAt: Date?
+    /// When it last changed (for merging two Macs' files). nil = from before 0.3.
+    public var changedAt: Date?
 
     public init(id: String = UUID().uuidString, name: String, colour: String, prefix: String = "", suffix: String = "",
-                isOn: Bool = true, removedAt: Date? = nil) {
+                isOn: Bool = true, removedAt: Date? = nil, changedAt: Date? = nil) {
         self.id = id; self.name = name; self.colour = colour; self.prefix = prefix; self.suffix = suffix
-        self.isOn = isOn; self.removedAt = removedAt
+        self.isOn = isOn; self.removedAt = removedAt; self.changedAt = changedAt
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, colour, prefix, suffix, isOn, removedAt }
+    enum CodingKeys: String, CodingKey { case id, name, colour, prefix, suffix, isOn, removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -39,6 +41,7 @@ public struct SnippetGroup: Codable, Identifiable, Equatable {
         suffix = try c.get(.suffix, "")
         isOn = try c.get(.isOn, true)
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
+        changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
     }
 }
 
@@ -53,14 +56,15 @@ public struct Snippet: Codable, Identifiable, Equatable {
     /// False = never expands while typing, only from the bar.
     public var auto: Bool
     public var removedAt: Date?
+    public var changedAt: Date?
 
     public init(id: String = UUID().uuidString, groupID: String, name: String, keyword: String, text: String,
-                auto: Bool = true, removedAt: Date? = nil) {
+                auto: Bool = true, removedAt: Date? = nil, changedAt: Date? = nil) {
         self.id = id; self.groupID = groupID; self.name = name; self.keyword = keyword; self.text = text
-        self.auto = auto; self.removedAt = removedAt
+        self.auto = auto; self.removedAt = removedAt; self.changedAt = changedAt
     }
 
-    enum CodingKeys: String, CodingKey { case id, groupID, name, keyword, text, auto, removedAt }
+    enum CodingKeys: String, CodingKey { case id, groupID, name, keyword, text, auto, removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -70,6 +74,7 @@ public struct Snippet: Codable, Identifiable, Equatable {
         text = try c.get(.text, "")
         auto = try c.get(.auto, true)
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
+        changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
     }
 }
 
@@ -82,9 +87,11 @@ public struct Link: Codable, Identifiable, Equatable {
     /// "https://…", "amspara://capture" or "/Users/…/Folder".
     public var target: String
     public var removedAt: Date?
+    public var changedAt: Date?
 
-    public init(id: String = UUID().uuidString, name: String, keyword: String = "", target: String, removedAt: Date? = nil) {
+    public init(id: String = UUID().uuidString, name: String, keyword: String = "", target: String, removedAt: Date? = nil, changedAt: Date? = nil) {
         self.id = id; self.name = name; self.keyword = keyword; self.target = target; self.removedAt = removedAt
+        self.changedAt = changedAt
     }
 
     public enum Kind: Equatable { case web, appPage, folderOrFile }
@@ -94,7 +101,7 @@ public struct Link: Codable, Identifiable, Equatable {
         return lower.hasPrefix("http://") || lower.hasPrefix("https://") ? .web : .appPage
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, keyword, target, removedAt }
+    enum CodingKeys: String, CodingKey { case id, name, keyword, target, removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -102,6 +109,7 @@ public struct Link: Codable, Identifiable, Equatable {
         keyword = try c.get(.keyword, "")
         target = try c.get(.target, "")
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
+        changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
     }
 }
 
@@ -112,23 +120,25 @@ public struct ShortName: Codable, Identifiable, Equatable {
     /// The app's place on the Mac ("/Applications/Safari.app").
     public var appPath: String
     public var removedAt: Date?
+    public var changedAt: Date?
 
-    public init(id: String = UUID().uuidString, short: String, appPath: String, removedAt: Date? = nil) {
-        self.id = id; self.short = short; self.appPath = appPath; self.removedAt = removedAt
+    public init(id: String = UUID().uuidString, short: String, appPath: String, removedAt: Date? = nil, changedAt: Date? = nil) {
+        self.id = id; self.short = short; self.appPath = appPath; self.removedAt = removedAt; self.changedAt = changedAt
     }
 
-    enum CodingKeys: String, CodingKey { case id, short, appPath, removedAt }
+    enum CodingKeys: String, CodingKey { case id, short, appPath, removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         short = try c.get(.short, "")
         appPath = try c.get(.appPath, "")
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
+        changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
     }
 }
 
 public struct Library: Codable, Equatable {
-    public static let currentFormat = 1
+    public static let currentFormat = 2
     public var format: Int
     public var groups: [SnippetGroup]
     public var snippets: [Snippet]
@@ -138,15 +148,18 @@ public struct Library: Codable, Equatable {
     public var offApps: [String]
     /// Web searches ("g cats"). A file from 0.1 has none: it gets the five ready-made ones.
     public var searches: [WebSearch]
+    /// When the list of apps last changed (for merging).
+    public var offAppsChangedAt: Date?
 
     public init(format: Int = Library.currentFormat, groups: [SnippetGroup] = [], snippets: [Snippet] = [],
                 links: [Link] = [], shortNames: [ShortName] = [], offApps: [String] = [],
-                searches: [WebSearch] = WebSearch.starters) {
+                searches: [WebSearch] = WebSearch.starters, offAppsChangedAt: Date? = nil) {
         self.format = format; self.groups = groups; self.snippets = snippets; self.links = links
         self.shortNames = shortNames; self.offApps = offApps; self.searches = searches
+        self.offAppsChangedAt = offAppsChangedAt
     }
 
-    enum CodingKeys: String, CodingKey { case format, groups, snippets, links, shortNames, offApps, searches }
+    enum CodingKeys: String, CodingKey { case format, groups, snippets, links, shortNames, offApps, searches, offAppsChangedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         format = try c.get(.format, 1)
@@ -156,6 +169,7 @@ public struct Library: Codable, Equatable {
         shortNames = try c.get(.shortNames, [])
         offApps = try c.get(.offApps, [])
         searches = try c.get(.searches, WebSearch.starters)
+        offAppsChangedAt = try c.decodeIfPresent(Date.self, forKey: .offAppsChangedAt)
     }
 
     /// A first start: one empty group, so there is a place for the first snippet.

@@ -2,7 +2,7 @@ import Foundation
 
 /// One line the bar can show.
 public struct Candidate: Equatable, Identifiable {
-    public enum Kind: String, CaseIterable, Codable { case answer, app, link, snippet, command }
+    public enum Kind: String, CaseIterable, Codable { case answer, app, link, snippet, command, file }
 
     /// Also the key under which picks are counted: "app:/Applications/Safari.app", "link:<id>", "snippet:<id>", "command:sleep".
     public var id: String

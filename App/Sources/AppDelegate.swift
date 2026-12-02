@@ -170,6 +170,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(warn)
             menu.addItem(.separator())
         }
+        if model.cloud.state == .damaged {
+            let warn = item("The shared file in iCloud cannot be read", #selector(openCloud), symbol: "exclamationmark.triangle")
+            warn.attributedTitle = NSAttributedString(string: "The shared file in iCloud cannot be read", attributes: [.foregroundColor: NSColor.systemRed])
+            menu.addItem(warn)
+            menu.addItem(.separator())
+        }
         if model.alfredDoubles {
             let warn = item("Alfred is expanding snippets too", #selector(newSnippet), symbol: "exclamationmark.triangle")
             warn.attributedTitle = NSAttributedString(string: "Alfred is expanding snippets too", attributes: [.foregroundColor: NSColor.systemRed])
@@ -209,6 +215,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func openSettingsFromMenu() { openSettings(page: nil) }
     @objc private func openPermissions() { openSettings(page: "permissions") }
     @objc private func openGuide() { openSettings(page: "guide") }
+    @objc private func openCloud() { openSettings(page: "cloud") }
     @objc private func newSnippet() { openSettings(page: "snippets") }
     @objc private func quit() { NSApp.terminate(nil) }
     @objc private func pickSnippetFromMenu() { bar.open(snippetsOnly: true) }
@@ -292,11 +299,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .command:
             bar.close()
             if let command = Command(rawValue: String(line.id.dropFirst("command:".count))) { perform(command) }
+        case .file where line.id.hasPrefix("collect:"):
+            guard let action = FileCollection.Action(rawValue: String(line.id.dropFirst("collect:".count))) else { return }
+            perform(action)
+        case .file:
+            guard let path = model.filePath(for: line) else { return }
+            let url = URL(fileURLWithPath: path)
+            guard FileManager.default.fileExists(atPath: path) else { return }
+            bar.close()
+            if alt { NSWorkspace.shared.activateFileViewerSelecting([url]) } else { NSWorkspace.shared.open(url) }
         case .answer where line.id == "battery:reading" || line.id == "speed:running" || line.id == "battery:none":
             return
         case .answer:
             copy(line.title)
             bar.flash("Copied")
+        }
+    }
+
+    /// One thing with all collected files; the collection is empty afterwards.
+    private func perform(_ action: FileCollection.Action) {
+        let urls = model.collection.paths.map { URL(fileURLWithPath: $0) }
+        model.collection.empty()
+        switch action {
+        case .open:
+            bar.close()
+            urls.forEach { NSWorkspace.shared.open($0) }
+        case .show:
+            bar.close()
+            NSWorkspace.shared.activateFileViewerSelecting(urls)
+        case .copyFiles:
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.writeObjects(urls as [NSURL])
+            bar.flash("Copied")
+        case .copyPaths:
+            copy(urls.map(\.path).joined(separator: "\n"))
+            bar.flash("Copied")
+        case .empty:
+            bar.flash("Emptied")
         }
     }
 
@@ -461,6 +500,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "new-snippet":   // from PopClip or AMS Text Mate: amslaunch://new-snippet?text=…
             openNewSnippet(text: url.queryItems?.first { $0.name == "text" }?.value ?? "")
         case "snippets": bar.open(snippetsOnly: true)
+        case "lastfiles":   // for pictures: the last files of the first app that fits ?q=
+            let q = Match.plain(url.queryItems?.first { $0.name == "q" }?.value ?? "")
+            bar.open()
+            if let app = model.apps.first(where: { Match.plain($0.name).hasPrefix(q) }) { bar.showLastFiles(of: app) }
+        case "collect":   // for pictures and checks: puts a file in the collection
+            if let path = url.queryItems?.first(where: { $0.name == "path" })?.value { model.collection.toggle(path) }
+        case "key":   // for checks: the chosen line's keys — key/tab | key/look | key/collect | key/back
+            bar.press(part ?? "")
         case "fillin":   // for pictures: the fill-in window of the first fill-in snippet
             if let s = model.library.activeSnippets.first(where: { !Placeholders.fields(in: $0.text).isEmpty }) {
                 fillIn.ask(title: s.name, fields: Placeholders.fields(in: s.text)) { _ in }

@@ -66,6 +66,7 @@ enum GuideData {
             GuideLine("Type a few letters: apps, links, snippets and Mac commands appear."),
             GuideLine("↩ does what the chosen line says, ⌘1 to ⌘9 take a line at once, Esc closes."),
             GuideLine("Your own AMS apps come first, and what you pick often rises."),
+            GuideLine("Type a space first to find files and folders on the Mac."),
         ]),
         GuidePart(title: "Sums and conversions", symbol: "equal.circle", colour: Palette.colour(named: "pink"), picture: "guide-sums", lines: [
             GuideLine("Type a sum, such as 15% of 240, and the answer appears on top."),
@@ -85,6 +86,20 @@ enum GuideData {
             GuideLine("Switch day and night look turns the whole Mac light or dark."),
             GuideLine("Type battery for the levels of the Mac, keyboard, mouse and AirPods."),
             GuideLine("Internet speed test measures in about 20 seconds."),
+        ]),
+        GuidePart(title: "Files", symbol: "doc", colour: Palette.files, picture: "guide-files", lines: [
+            GuideLine("Type a space, then part of a name: files and folders from the whole Mac appear."),
+            GuideLine("Type in and some words to find files that have those words inside."),
+            GuideLine("Type ~ or / first to walk through folders; ⇥ goes inside a folder."),
+            GuideLine("↩ opens, ⌘↩ shows in Finder, ⌥↩ copies the path, ⌘Y looks at it."),
+            GuideLine("On an app line, ⇥ shows the last files that app opened."),
+        ]),
+        GuidePart(title: "Collecting files", symbol: "tray.full", colour: Palette.files, picture: "guide-collect", lines: [
+            GuideLine("⌥↑ puts the chosen file in your collection."),
+            GuideLine("⌥↑ on a collected file takes it out again."),
+            GuideLine("A line under the field says what is collected; a small tray mark sits on each collected file."),
+            GuideLine("With the field empty, the bar offers to open all, show all in Finder or copy them."),
+            GuideLine("The collection stays until you use one of the five lines, or quit the app."),
         ]),
         GuidePart(title: "Snippets", symbol: "text.cursor", colour: Palette.snippets, picture: "guide-snippets", lines: [
             GuideLine("Type a keyword in any app and it turns into your text."),
@@ -123,6 +138,13 @@ enum GuideData {
             GuideLine("A group with plain-letter keywords starts switched off, so ordinary words never set it off."),
             GuideLine("Give such a group a sign to type first (Edit group), then switch it on."),
         ]),
+        GuidePart(title: "iCloud", symbol: "icloud", colour: Palette.cloud, picture: "guide-icloud", lines: [
+            GuideLine("Your snippets, links, short names and searches also live in one file in iCloud."),
+            GuideLine("A second Mac with Launch Mate gets the same things by itself."),
+            GuideLine("If both Macs change one thing, the newer change wins; nothing is deleted."),
+            GuideLine("The page shows if you are in step, and has Show in Finder and Sync now."),
+            GuideLine("What you pick often and the look of the bar stay on each Mac."),
+        ]),
         GuidePart(title: "Permissions", symbol: "lock.shield", colour: Palette.permissions, picture: "guide-permissions", lines: [
             GuideLine("Input Monitoring lets the app notice two taps on ⌘ and your keywords."),
             GuideLine("Accessibility lets it type a snippet where your cursor is."),
@@ -146,14 +168,57 @@ enum GuideData {
         GuideSign(sample: .words("⌘ ⌘", .secondary), meaning: "Two taps on ⌘ open and close the bar."),
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
-        GuideSign(sample: .symbol("checkmark.circle", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied or done."),
-        GuideSign(sample: .symbol("exclamationmark.triangle", Palette.colour(named: "amber")), meaning: "Amber triangle or amber words: needs your attention."),
-        GuideSign(sample: .words("Red words", Palette.colour(named: "red")), meaning: "Something went wrong, such as Alfred expanding the same snippets."),
+        GuideSign(sample: .symbol("checkmark.circle", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, done or in step with iCloud."),
+        GuideSign(sample: .symbol("exclamationmark.triangle", Palette.colour(named: "amber")), meaning: "Amber triangle or amber words: needs your attention, such as a folder that cannot be reached or a newer app that wrote the shared file."),
+        GuideSign(sample: .symbol("clock", Palette.colour(named: "amber")), meaning: "Amber clock: waiting for iCloud to bring the file to this Mac."),
+        GuideSign(sample: .words("Red words", Palette.colour(named: "red")), meaning: "Something went wrong, such as Alfred expanding the same snippets or a shared file that cannot be read (a red triangle)."),
+        GuideSign(sample: .symbol("doc", Palette.files), meaning: "Olive: a file or a folder."),
+        GuideSign(sample: .symbol("icloud", Palette.cloud), meaning: "Cloud colour: the iCloud page."),
+        GuideSign(sample: .symbol("tray.full", Palette.files), meaning: "A small tray: the file is in the collection."),
         GuideSign(sample: .symbol("sparkle.magnifyingglass", .primary), meaning: "The menu bar icon: click it for the menu."),
     ]
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.3", date: "2 December 2026", sections: [
+            ("Your things in iCloud", [
+                "New Settings page iCloud. Your snippets, groups, links, short names, web searches and the list of apps where snippets stay off now also live in one file in your Documents folder, which iCloud carries to your other Mac: Documents/03 Home/02 IT/01 SW/AMS Launch Mate/launch-mate.json.",
+                "A second Mac with Launch Mate gets the same things by itself. A change on one Mac shows on the other within moments of iCloud bringing the file. There is no button to press.",
+                "Changes are joined thing by thing: the newer change of one snippet wins, and a change made on the other Mac to a different snippet is kept. Nothing is deleted. Remove on one Mac removes on the other too, and the thing waits on the Removed page.",
+                "Each Mac keeps its own copy as before, and its own dated safety copies for 30 days; the safety copies stay on each Mac, in Application Support, and are not moved to iCloud. The app works without iCloud; the changes travel when iCloud is back.",
+                "Stays on each Mac: what you pick often, the look of the bar, the picker key, the permissions and the safety copies.",
+                "The app never writes over a shared file it cannot read. If iCloud has not brought the file yet, it waits. A Mac with nothing of its own never writes an empty file.",
+                "If two Macs write in the same moment, iCloud sets one copy aside, and that copy is joined in too.",
+                "The page shows a status line, the folder with a Show in Finder button, a Sync now button, and two short lists: Shared between your Macs and Stays on this Mac.",
+                "Status lines: green tick In step with iCloud (with the time it was last written); amber clock Waiting for iCloud to bring the file to this Mac; amber clock Looking for your things in iCloud — this Mac has none of its own yet; amber triangle The folder cannot be reached — allow Documents for AMS Launch Mate in System Settings › Privacy & Security › Files and Folders (looked at again every 30 seconds); amber triangle A newer AMS Launch Mate wrote the shared file, install it on this Mac too; amber triangle Documents is not in iCloud on this Mac — the file is kept here but does not travel; red triangle The shared file cannot be read, with a button Use this Mac's copy.",
+                "Use this Mac's copy asks first. The unreadable file is kept under Safety copies.",
+                "The first time, the Mac asks once whether AMS Launch Mate may use the Documents folder. Say yes. If you say no, an amber triangle tells you where to allow it in System Settings, and the app looks again every 30 seconds.",
+                "Every thing now carries the time of its last change (file format 2). A file written by a newer version is never written over by an older one.",
+            ]),
+            ("File search", [
+                "Type a space first, then part of a name: files and folders from the whole Mac appear (the list Spotlight keeps), up to 9. The best fit of the name comes first, then the one opened last.",
+                "Type in and some words (in invoice 2026): files that have those words inside.",
+                "Type ~ or / first to walk through folders. ~/Doc lists what in your home folder starts with Doc. After a / the content of that folder is listed, and typing narrows it.",
+                "On a file line: ↩ opens it, ⌘↩ shows it in Finder, ⌥↩ copies its path, ⌘Y looks at it without opening it (Quick Look; Esc or its close button closes it and the bar has the keyboard again), ⇥ goes inside a folder, ⌥↑ collects it, and ⌥↑ again takes it out.",
+                "A strip of keys under the lines shows the keys of the chosen line, in all three looks, for every kind of line.",
+                "On an app line, ⇥ shows that app's last files, from the Mac's own list of recent files. The app's name stands in a capsule left of the field; typing narrows the list, and Backspace in the empty field goes back.",
+                "File lines have their own colour (olive) and heading, Files.",
+                "The whole Mac is searched through Spotlight's list: at most the first 1,500 finds are looked at, a search is cut after 3 seconds, and hidden things, the inside of apps and build folders are left out. Nothing is sent anywhere. For Desktop, Documents and Downloads the Mac may ask once.",
+            ]),
+            ("Collecting files", [
+                "⌥↑ puts the chosen file in your collection; ⌥↑ on a collected file takes it out again (the bar says Taken out). A line under the field says, for example, 2 collected: a.pdf, b.pdf, and each collected file carries a small tray mark in the olive colour.",
+                "With the field empty, the bar then offers: Open all 2, Show all 2 in Finder, Copy the 2 files (paste them into Finder or a mail), Copy the 2 paths and Empty the collection.",
+                "The collection stays until you use one of these lines or quit the app.",
+            ]),
+            ("How it works and signs", [
+                "How it works: three new parts, Files, Collecting files and iCloud, each with a picture by day and night. The part The bar mentions files.",
+                "Signs in this app: the olive colour for a file or folder, the small tray mark for a file in the collection, the cloud colour for the iCloud page, the green tick also means in step with iCloud, a new amber clock for waiting for iCloud, and the red triangle for a shared file that cannot be read.",
+            ]),
+            ("Changed", [
+                "The grey words in the field now read: Type a name, a sum or a web address — a space first finds files.",
+                "Nothing of 0.2 was removed.",
+            ]),
+        ], closing: "Coming next: the Hyper key and Apple Shortcuts."),
         Release(version: "0.2", date: "2 December 2026", sections: [
             ("New in the bar", [
                 "Web addresses: type example.com (or any address) and ↩ opens it in your browser; ⌘↩ copies it.",

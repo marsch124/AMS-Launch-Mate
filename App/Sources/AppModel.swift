@@ -82,11 +82,19 @@ final class AppModel: ObservableObject {
 
     private var appsScanned = Date.distantPast
 
+    /// Keeps the user's things in step with their other Mac (Settings › iCloud).
+    private(set) lazy var cloud = CloudSync(model: self)
+    /// File search in the bar.
+    let files = FileSearch()
+    /// Several files collected in the bar.
+    @Published var collection = FileCollection()
+
     private init() {
         store = LibraryStore(folder: AppModel.dataFolder)
         let loaded = store.load()
         var lib = loaded.library
         if lib == nil { lib = AppModel.isDemo ? Demo.library() : Library.starter() }
+        lib!.format = max(lib!.format, Library.currentFormat)
         library = lib!
         uses = AppModel.isDemo ? Demo.uses() : store.loadUses()
         look = BarLook(rawValue: UserDefaults.standard.string(forKey: "barLook") ?? "") ?? .groups
@@ -98,6 +106,7 @@ final class AppModel: ObservableObject {
         if loaded.library == nil { save() }
         refreshApps(force: true)
         loadRates()
+        DispatchQueue.main.async { [weak self] in self?.cloud.start() }
     }
 
     // MARK: Changing and saving
@@ -107,7 +116,19 @@ final class AppModel: ObservableObject {
         var copy = library
         edit(&copy)
         guard copy != library else { return }
-        library = copy
+        // Each changed thing carries the time of its change (to the thousandth of a second, as the file keeps it),
+        // so the newer change wins when two Macs are joined.
+        let now = Stamp.date(Stamp.text(Date())) ?? Date()
+        library = copy.stamped(after: library, now: now)
+        save()
+        onLibraryChange?()
+        cloud.changed()
+    }
+
+    /// The shared file brought changes from another Mac: take them, keep this Mac's copy up to date.
+    func adopt(_ lib: Library) {
+        guard lib != library else { return }
+        library = lib
         save()
         onLibraryChange?()
     }
@@ -312,9 +333,20 @@ final class AppModel: ObservableObject {
 
     /// The lines for what is typed: a sum or conversion, a web address, a web search, battery levels and the
     /// speed test first, then the best names. `snippetsOnly`: the snippet picker.
-    func results(for typed: String, snippetsOnly: Bool = false) -> [Candidate] {
+    func results(for typed: String, snippetsOnly: Bool = false, lastFilesOf app: AppEntry? = nil) -> [Candidate] {
         if snippetsOnly { return snippetResults(for: typed) }
+        if let app { return fileLines(files.answer(for: FileSearch.Ask(typed: typed, app: app.path)), empty: "No last files known for \(app.name)") }
+        if let query = FileQuery.parse(typed) {
+            if case .name("") = query { return [Candidate(id: "file:hint", kind: .file, title: "Type part of a file's name", detail: "Files and folders on this Mac")] }
+            if case .inside("") = query { return [Candidate(id: "file:hint", kind: .file, title: "Type words that are inside the file", detail: "Files on this Mac")] }
+            return fileLines(files.answer(for: FileSearch.Ask(typed: typed, app: nil)), empty: "No file found")
+        }
         var lines: [Candidate] = []
+        if typed.trimmingCharacters(in: .whitespaces).isEmpty, !collection.isEmpty {
+            lines += FileCollection.Action.allCases.map {
+                Candidate(id: "collect:\($0.rawValue)", kind: .file, title: $0.title(collection.count), detail: $0.detail)
+            }
+        }
         if let answer = Calc.answer(typed, rates: rates) {
             lines.append(Candidate(id: "answer:\(answer.text)", kind: .answer, title: answer.text, detail: answer.detail))
         }
@@ -370,6 +402,25 @@ final class AppModel: ObservableObject {
             return Array((picked + rest).prefix(9))
         }
         return Ranking.results(typed: typed, candidates: all, uses: uses, limit: 9)
+    }
+
+    private func fileLines(_ hits: [FileHit]?, empty: String) -> [Candidate] {
+        guard let hits else { return [Candidate(id: "file:searching", kind: .file, title: "Searching…")] }
+        if hits.isEmpty { return [Candidate(id: "file:none", kind: .file, title: empty)] }
+        let home = AppModel.isDemo ? "/Users/alex" : NSHomeDirectory()
+        return hits.map {
+            Candidate(id: "file:\($0.path)", kind: .file, title: $0.name,
+                      detail: FilePlace.friendly(FilePlace.folder(of: $0.path, home: home)))
+        }
+    }
+
+    /// The file or folder of a line; nil for the lines that are only words ("Searching…").
+    func filePath(for candidate: Candidate) -> String? {
+        candidate.id.hasPrefix("file:/") ? String(candidate.id.dropFirst("file:".count)) : nil
+    }
+    func isFolder(_ candidate: Candidate) -> Bool {
+        guard let path = filePath(for: candidate) else { return false }
+        return files.isFolder(path)
     }
 
     func app(for candidate: Candidate) -> AppEntry? { apps.first { $0.key == candidate.id } }
