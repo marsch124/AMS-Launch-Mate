@@ -1,6 +1,6 @@
 # AMS Launch Mate — specification
 
-Version 0.4.2 (build 7), 2 December 2026 (0.1 was build 1; 0.1.1 build 2; 0.2 build 3; 0.3 build 4). Sections marked (0.4) are new in this version; (0.3) and (0.2) mark what those versions added. Native Mac app, macOS 15 or newer. Written from the code; every number below is the number in the code.
+Version 0.4.3 (build 8), 2 December 2026 (0.1 was build 1; 0.1.1 build 2; 0.2 build 3; 0.3 build 4). Sections marked (0.4) are new in this version; (0.3) and (0.2) mark what those versions added. Native Mac app, macOS 15 or newer. Written from the code; every number below is the number in the code.
 
 ## 1. Purpose
 
@@ -11,7 +11,7 @@ A personal app. It is installed straight on the Mac, not through TestFlight.
 ## 2. Installing and keeping it running
 
 - `Tools/install.sh` builds from nothing (needs xcodegen), quits a running copy politely, copies the app to `~/Applications/AMS Launch Mate.app`, opens it and checks that it runs under the keeper.
-- The app has no Dock icon and no window of its own at start (`LSUIElement`). Its place is the menu bar icon (0.4.1: a small rocket taking off; 0.4.2: with two four-pointed stars, upper left and lower right; drawn by the app as a template image in `RocketIcon.swift` — Apple's symbols have no rocket; before: SF Symbol `sparkle.magnifyingglass`), saved at position 310 so it sits right of Tidy Bar's line.
+- The app has no Dock icon and no window of its own at start (`LSUIElement`). Its place is the menu bar icon (0.4.1: a small rocket taking off; 0.4.2: with two four-pointed stars, upper left and lower right; 0.4.3: in colour — yellow stars (systemYellow), blue window (systemBlue), orange flame (systemOrange), the body in the text colour of the menu bar (dark by day, light by night), no longer a template image; drawn by the app as a template image in `RocketIcon.swift` — Apple's symbols have no rocket; before: SF Symbol `sparkle.magnifyingglass`), saved at position 310 so it sits right of Tidy Bar's line.
 - **Open at login** (Settings › The bar) uses the Mac's login list and the keeper. It is switched on at the very first start.
 - **The keeper** is a launch agent, `~/Library/LaunchAgents/com.schabbauer.AMSLaunchMate.keeper.plist`, written by the app: run at load, `KeepAlive` with `SuccessfulExit = false` (opened again after an unexpected stop, not after Quit), interactive, Aqua sessions only. The app opens with `--keeper` when the keeper starts it.
 - A copy opened by hand (or by the login list) hands over to the keeper and quits, but only when Open at login is on and the app sits in an Applications folder, and never when started with `--plain`. If the keeper does not answer within 3 seconds, the copy carries on by itself.
@@ -411,7 +411,7 @@ Settings › Bring over from Alfred. Copies; Alfred is never changed.
 
 ## 10. Settings pages
 
-Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "Version 0.4.2 (7)" under it. Pages, each with its own colour: Snippets (magenta), Links (orange), Web searches (0.2, coral — a warm red-orange, never the signal red), Short names (violet), Keys (0.4, sky, symbol `keyboard`, `Palette.keys`), The bar (blue), Bring over from Alfred (indigo), iCloud (0.3, symbol `icloud`, colour `Palette.cloud`), Permissions (green), Removed (brown), How it works (amber), What's new (pink). Web searches stands after Links. Keys stands between Short names and The bar; its content is in 7.1 to 7.3. iCloud stands after The bar and before Bring over from Alfred; its content is in 11.1.
+Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "Version 0.4.3 (8)" under it. Pages, each with its own colour: Snippets (magenta), Links (orange), Web searches (0.2, coral — a warm red-orange, never the signal red), Short names (violet), Keys (0.4, sky, symbol `keyboard`, `Palette.keys`), The bar (blue), Bring over from Alfred (indigo), iCloud (0.3, symbol `icloud`, colour `Palette.cloud`), Permissions (green), Removed (brown), How it works (amber), What's new (pink). Web searches stands after Links. Keys stands between Short names and The bar; its content is in 7.1 to 7.3. iCloud stands after The bar and before Bring over from Alfred; its content is in 11.1.
 
 - Sheets all have Cancel and Save (Done on lists); ⌘↩ saves a snippet; Esc cancels.
 - **Removed**: groups, snippets, links and short names that were removed, newest first, each with "Bring back". Nothing is deleted: Remove sets a "removed" date. A removed group hides its snippets (they are not marked; bringing the group back returns them).
@@ -527,7 +527,7 @@ Environment:
 | green tick | allowed, copied, done |
 | amber triangle or amber words | needs attention |
 | red words | something went wrong |
-| rocket taking off, with two stars, in the menu bar | the app's menu |
+| rocket taking off in the menu bar (yellow stars, blue window, orange flame) | the app's menu |
 | orange line "Open …" or "Search … for …" (0.2) | a web address or a web search; ↩ opens it in the browser |
 | indigo line with grey "System Settings page" (0.2) | that page of System Settings |
 | blue line with a battery or speed figure (0.2) | a reading, ↩ copies it |

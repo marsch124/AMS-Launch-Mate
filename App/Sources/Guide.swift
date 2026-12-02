@@ -200,11 +200,18 @@ enum GuideData {
         GuideSign(sample: .symbol("tray.full", Palette.files), meaning: "A small tray: the file is in the collection."),
         GuideSign(sample: .symbol("keyboard", Palette.keys), meaning: "Sky: the Keys page. A grey cap with a key on it is the key that opens the thing."),
         GuideSign(sample: .words("Hyper C", Palette.keys), meaning: "Hyper on a cap: Caps Lock held, or ⌃⌥⇧⌘ together, with that key."),
-        GuideSign(sample: .rocket, meaning: "The rocket with two stars in the menu bar: click it for the menu."),
+        GuideSign(sample: .rocket, meaning: "The rocket in the menu bar (yellow stars, blue window, orange flame): click it for the menu."),
     ]
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.4.3", date: "2 December 2026", sections: [
+            ("Changed", [
+                "The menu bar rocket has colour now: the two stars are yellow, its round window is blue and the flame is orange. Before: all in one colour.",
+                "The rocket's body stays dark by day and light by night, like the other icons in the menu bar.",
+                "The round window is a little bigger, so its blue shows at menu bar size.",
+            ]),
+        ]),
         Release(version: "0.4.2", date: "2 December 2026", sections: [
             ("Changed", [
                 "The rocket in the menu bar has two small stars beside it: a bigger one at the upper left, a smaller one at the lower right.",
@@ -382,7 +389,7 @@ enum GuideData {
                 "What you picked in the bar is kept apart, so losing it never harms your things.",
             ]),
             ("On the Mac", [
-                "Lives in the menu bar (a small rocket taking off, with two stars). The menu opens the bar, a new snippet, How it works, Settings and Quit.",
+                "Lives in the menu bar (a small rocket taking off, with yellow stars, a blue window and an orange flame). The menu opens the bar, a new snippet, How it works, Settings and Quit.",
                 "Two permissions, asked once: Input Monitoring to notice keys, Accessibility to type. The Permissions page shows each, with a button to allow it and one to reopen the app.",
                 "Without Accessibility nothing is erased or typed; a snippet chosen in the bar goes to the clipboard instead.",
                 "Open at login is on from the first start. A keeper opens the app again if it stops unexpectedly, and Quit ends it for good.",
@@ -533,7 +540,7 @@ private struct SignsGrid: View {
         case .dot(let colour):
             Circle().fill(colour).frame(width: 10, height: 10)
         case .rocket:
-            Image(nsImage: RocketIcon.image()).renderingMode(.template).foregroundStyle(.primary)
+            Image(nsImage: RocketIcon.image())
         }
     }
 }
