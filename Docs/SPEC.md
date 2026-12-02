@@ -53,7 +53,7 @@ A personal app. It is installed straight on the Mac, not through TestFlight.
 | Key | Does |
 |---|---|
 | ↑ / ⇧Tab | previous line (from the first, goes to the last) |
-| ↓ / Tab | next line (from the last, goes to the first) |
+| ↓ / Tab | next line (from the last, goes to the first); since 0.3, Tab on an app line shows its last files and on a folder goes inside (4.14) |
 | ↩ | the chosen line's action |
 | ⌘↩ | the other action (see the table below) |
 | ⌘1 … ⌘9 | the action of that line, as ↩ does |
@@ -352,7 +352,7 @@ Settings › Keys, second block "Your keys". A key of its own opens one thing fr
 | Web address (`web`) | the address | typed; also pages inside apps such as `amspara://capture` |
 | Apple Shortcut (`shortcut`) | the Shortcut's name | from the Mac's Shortcuts (4.16) |
 
-- Step two, "Record key…": hold ⌘, ⌃ or ⌥ (or Caps Lock when Hyper is on, 7.2) and press a key. A key needs ⌘, ⌃ or ⌥; a key with none of them is not taken. The cap shows the key's own letter, or a word for keys without one (Space, Return, Tab, Esc, arrows, F1 to F20).
+- Step two, under "Its key", "Record key…" (beside it "Try it" opens the thing at once, without saving): hold ⌘, ⌃ or ⌥ (or Caps Lock when Hyper is on, 7.2) and press a key. A key needs ⌘, ⌃ or ⌥; a key with none of them is not taken. The cap shows the key's own letter, or a word for keys without one (Space, Return, Tab, Esc, arrows, F1 to F20).
 - **Refused** with a red line when the same key is already used inside Launch Mate by another key of its own, or by the snippet picker: "Safari has this key already" (the name of the thing, or "The snippet picker").
 - **Amber triangle** on a row: "Another app uses this key already" (the Mac refused the key because another app took it first), or "Its link was removed" (a link key whose link was removed; the key opens nothing and is left off the card).
 - **Pressing the key**: an app opens, or comes to the front when it runs; a link or web address opens in the default way; a folder or file opens in Finder; a Shortcut runs.
@@ -364,7 +364,7 @@ Settings › Keys, second block "Your keys". A key of its own opens one thing fr
 
 Settings › Keys, first block "Hyper key".
 
-- Three switches: "Caps Lock is the Hyper key" (starts **off**; the owner switches it on himself), "A short tap is Escape" (on) and "Holding it shows the card of your keys" (on). The last two work only while the first is on.
+- Three switches: "Caps Lock is the Hyper key" (starts **off**; the owner switches it on himself), "A short tap is Escape" (on) and "Holding it for a second shows the card of your keys" (on). The last two work only while the first is on.
 - **Hyper** is ⌃⌥⇧⌘ held together. While Caps Lock is held, any other key pressed counts as Hyper plus that key, so "Hyper C" is a key like any other.
 - **A short tap** on Caps Lock alone, let go within 0.3 s, sends Escape (when its switch is on).
 - **Holding it alone** for 1 second shows the card of keys (7.3). A press of another key during that time makes it a Hyper press and no card shows.
@@ -423,7 +423,7 @@ Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "V
 - **Removed** (0.2) also holds removed web searches, each with "Bring back". A bring-back that would give two searches the same short word is refused with a line naming the other one.
 - Red line on top: "Could not save your things. Nothing is lost while the app stays open." (the next change tries again; also tried every 2 seconds while the app waits for the Mac's permission). Amber line on top: the file could not be read and a safety copy is in use.
 
-The menu bar menu: Open the bar (tip "Or tap ⌘ twice"), New snippet…, How it works, "Version 0.1 (1)", Settings… (⌘,), Quit AMS Launch Mate (⌘Q); above them, when needed, a red "Could not save your things", an amber "Allow keys and typing…" and (0.2) the red Alfred line (6.9). (0.2) "New snippet from marked text" stands under "New snippet…", and the version reads "Version 0.4.1 (6)" (0.4). The bar, not the menu, has the line "Card of your keys".
+The menu bar menu: Open the bar (tip "Or tap ⌘ twice"), Pick a snippet (0.2, tip with its own key), New snippet…, How it works, "Version 0.1 (1)", Settings… (⌘,), Quit AMS Launch Mate (⌘Q); above them, when needed, a red "Could not save your things", an amber "Allow keys and typing…" and (0.2) the red Alfred line (6.9). (0.2) "New snippet from marked text" stands under "New snippet…", and the version reads "Version 0.4.3 (8)". The bar, not the menu, has the line "Card of your keys".
 
 ## 11. Data
 

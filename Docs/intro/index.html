@@ -1,0 +1,848 @@
+<meta charset="utf-8">
+<title>Launch Mate Tour</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+/* Layout: chapter rail on the left, coach + a pretend Mac on the right. Reusable tour engine: LESSONS + a small simulator.
+   Based on the AMS Fan Menu tour engine. */
+:root {
+  --bg: #F3F6FA; --panel: #FFFFFF; --fg: #17212B; --muted: #5F6C7A; --line: #DCE3EB;
+  --accent: #1F69C2; --accent-soft: #E1ECF9; --good: #2F7D32; --good-soft: #E6F3E6; --warn: #A8431A;
+  --desk-a: #C9D6E2; --desk-b: #E4DCEB; --menubar: rgba(255,255,255,.8); --menubar-fg: #1B1B1D;
+  --win: #FFFFFF; --win-bar: #F1F1F3; --win-fg: #1B1B1D; --win-muted: #6F6F74; --card: rgba(0,0,0,.05); --shadow: 0 18px 40px rgba(23,33,43,.2);
+  --c-mac: #1C7347; --c-macf: #217E4F; --c-fan: #1F69C2; --c-fanf: #2673C7; --c-heat: #B8421C; --c-heatf: #C44D24;
+  --c-warn: #8F5900; --c-danger: #C71A24; --c-power: #07707A; --c-story: #6B4DBC; --c-storyf: #6B4DBC;
+  --f-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --f-body: "Figtree", -apple-system, "Segoe UI", sans-serif;
+  --f-mac: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg:#12171D; --panel:#1B232C; --fg:#EDF2F7; --muted:#9FADBB; --line:#2E3946;
+  --accent:#80BAFA; --accent-soft:#1B2D44; --good:#8FD18F; --good-soft:#1D3320; --warn:#F2A47F;
+  --desk-a:#1C2733; --desk-b:#2E2A3A; --menubar: rgba(28,28,32,.8); --menubar-fg:#F2F2F4;
+  --win:#27272B; --win-bar:#323237; --win-fg:#F2F2F4; --win-muted:#A5A5AD; --card: rgba(255,255,255,.07); --shadow: 0 18px 40px rgba(0,0,0,.55);
+  --c-mac:#66C78F; --c-macf:#298554; --c-fan:#80BAFA; --c-fanf:#2B75CC; --c-heat:#F79470; --c-heatf:#C44D24;
+  --c-warn:#F5C25C; --c-danger:#FF6B6B; --c-power:#5CCCCC; --c-story:#B8A3F5; --c-storyf:#755CC7;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg:#12171D; --panel:#1B232C; --fg:#EDF2F7; --muted:#9FADBB; --line:#2E3946;
+  --accent:#80BAFA; --accent-soft:#1B2D44; --good:#8FD18F; --good-soft:#1D3320; --warn:#F2A47F;
+  --desk-a:#1C2733; --desk-b:#2E2A3A; --menubar: rgba(28,28,32,.8); --menubar-fg:#F2F2F4;
+  --win:#27272B; --win-bar:#323237; --win-fg:#F2F2F4; --win-muted:#A5A5AD; --card: rgba(255,255,255,.07); --shadow: 0 18px 40px rgba(0,0,0,.55);
+  --c-mac:#66C78F; --c-macf:#298554; --c-fan:#80BAFA; --c-fanf:#2B75CC; --c-heat:#F79470; --c-heatf:#C44D24;
+  --c-warn:#F5C25C; --c-danger:#FF6B6B; --c-power:#5CCCCC; --c-story:#B8A3F5; --c-storyf:#755CC7;
+  color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.45; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: 230px minmax(0,1fr); gap: 22px; }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none }
+svg.g { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none }
+
+/* Rail */
+.rail { display: flex; flex-direction: column; gap: 4px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); align-self: start; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.brand h1 { font-family: var(--f-display); font-size: 19px; line-height: 1.1; margin: 0; text-wrap: balance }
+.brand small { color: var(--muted); font-size: 12px }
+.chap { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.chap:hover { background: var(--accent-soft) }
+.chap:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.chap .n { color: var(--muted); font-size: 12px; margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap }
+.chap.cur { background: var(--accent-soft); color: var(--accent); font-weight: 600 }
+.chap.done .n { color: var(--good) }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 10px 2px 2px }
+.bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .4s }
+.railnote { color: var(--muted); font-size: 12px; margin: 4px 2px }
+
+/* Coach */
+.main { display: flex; flex-direction: column; gap: 14px; min-width: 0 }
+.coach { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px 16px; align-items: center; }
+.coach .eyebrow { grid-column: 1 / -1; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); font-weight: 600; display: flex; gap: 8px; align-items: center }
+.coach .eyebrow .kind { color: var(--muted); font-weight: 500 }
+.coach h2 { font-family: var(--f-display); font-size: 23px; line-height: 1.2; margin: 0; text-wrap: balance }
+.coach p { margin: 4px 0 0; color: var(--fg); max-width: 66ch }
+.coach .btns { display: flex; gap: 8px; align-items: center }
+.btn { font: inherit; font-weight: 600; border-radius: 9px; padding: 8px 16px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer }
+.btn.main-b { background: #2673C7; border-color: #2673C7; color: #fff }
+.btn.main-b:disabled { opacity: .45; cursor: default }
+.btn.ghost { border-color: transparent; color: var(--muted) }
+.answers { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px }
+.ans { font: inherit; padding: 8px 14px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer }
+.ans:hover { border-color: var(--accent) }
+.ans.right { border-color: var(--good); background: var(--good-soft); color: var(--good); font-weight: 600 }
+.ans.wrong { border-color: var(--warn); color: var(--warn); text-decoration: line-through }
+.feedback { grid-column: 1 / -1; font-weight: 600; color: var(--good); min-height: 1.4em; margin: 0 }
+.feedback.no { color: var(--warn) }
+
+/* Stage = pretend Mac */
+.stagebox { position: relative; width: 100%; aspect-ratio: 960 / 560; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); max-width: 100% }
+.stage { position: absolute; left: 0; top: 0; width: 960px; height: 560px; transform-origin: 0 0; font-family: var(--f-mac); font-size: 12.5px; color: var(--win-fg);
+  background: radial-gradient(120% 90% at 15% 10%, var(--desk-b), transparent 60%), linear-gradient(160deg, var(--desk-a), var(--desk-b)); }
+.stage button { font-family: inherit }
+/* Every pretend-screen class starts with lm- so it can never clash with the engine's own classes. Written for AMS Launch Mate 0.4.3 (build 8). Update this tour in the release that changes a taught screen. */
+:root {
+  --k-app:#7A3FD1; --k-link:#D9660A; --k-snippet:#C2188F; --k-command:#4B4FD6; --k-answer:#1F6FE0; --k-file:#6E7A0C;
+  --c-amber:#A87400; --c-red:#D12F2F; --c-green:#2E8B2E; --c-sky:#0B7FC2; --c-steel:#3A6A9E; --c-coral:#C8553D; --c-brown:#8A5A2B; --c-pink:#D63A72; --c-violet:#7A3FD1; --c-magenta:#C2188F; --c-orange:#D9660A; --c-blue:#1F6FE0; --c-indigo:#4B4FD6; --c-olive:#6E7A0C;
+  --tile:#8A4B8F; --selrow: rgba(222,190,100,.32); --barbg: #EDEDEF;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --k-app:#B48CFF; --k-link:#FF9F45; --k-snippet:#FF6FD0; --k-command:#9A9DFF; --k-answer:#6BB0FF; --k-file:#C6D45A;
+  --c-amber:#FFC83D; --c-red:#FF7B72; --c-green:#6FD36F; --c-sky:#5CC4FF; --c-steel:#93BDEA; --c-coral:#FF8A70; --c-brown:#D0A06A; --c-pink:#FF8DB4; --c-violet:#B48CFF; --c-magenta:#FF6FD0; --c-orange:#FF9F45; --c-blue:#6BB0FF; --c-indigo:#9A9DFF; --c-olive:#C6D45A;
+  --selrow: rgba(255,200,61,.20); --barbg:#2A2A2F } }
+:root[data-theme="dark"] {
+  --k-app:#B48CFF; --k-link:#FF9F45; --k-snippet:#FF6FD0; --k-command:#9A9DFF; --k-answer:#6BB0FF; --k-file:#C6D45A;
+  --c-amber:#FFC83D; --c-red:#FF7B72; --c-green:#6FD36F; --c-sky:#5CC4FF; --c-steel:#93BDEA; --c-coral:#FF8A70; --c-brown:#D0A06A; --c-pink:#FF8DB4; --c-violet:#B48CFF; --c-magenta:#FF6FD0; --c-orange:#FF9F45; --c-blue:#6BB0FF; --c-indigo:#9A9DFF; --c-olive:#C6D45A;
+  --selrow: rgba(255,200,61,.20); --barbg:#2A2A2F }
+
+.lm-sp { flex: 1 }
+.lm-g { display: block; flex: none; fill: none; stroke: currentColor }
+.lm-tile { display: inline-grid; place-items: center; flex: none; background: var(--tile); color: #fff }
+.lm-mbar { position: absolute; inset: 0 0 auto; height: 26px; background: var(--menubar); backdrop-filter: blur(10px); display: flex; align-items: center; gap: 16px; padding: 0 12px; color: var(--menubar-fg); font-size: 13px; z-index: 60 }
+.lm-mbar b { font-weight: 700 }
+.lm-item { position: relative; height: 22px; display: flex; align-items: center; gap: 5px; padding: 0 6px; border: 0; background: none; color: inherit; font: inherit; border-radius: 5px; cursor: pointer }
+.lm-item:hover, .lm-item.open { background: rgba(127,127,127,.24) }
+.lm-ctx { position: absolute; right: 78px; top: 28px; width: 232px; background: var(--win); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 4px; z-index: 62 }
+.lm-ctx button { display: flex; width: 100%; align-items: center; gap: 7px; border: 0; background: none; color: var(--win-fg); font: inherit; padding: 3px 8px; border-radius: 5px; text-align: left; cursor: pointer }
+.lm-ctx button:hover { background: #2673C7; color: #fff }
+.lm-ctx .gr { color: var(--win-muted); font-size: 11.5px; padding: 3px 8px }
+.lm-ctx hr { border: 0; border-top: 1px solid var(--line); margin: 3px 4px }
+.lm-ctx .ky { margin-left: auto; color: var(--win-muted); font-size: 11px }
+.lm-ctx button:hover .ky { color: #fff }
+
+/* The bar */
+.lm-bar { position: absolute; left: 240px; top: 40px; width: 640px; background: var(--barbg); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); z-index: 25; overflow: hidden }
+.lm-bar.prev { width: 700px; left: 232px }
+.lm-fr { display: flex; align-items: center; gap: 9px; padding: 7px 12px; border-bottom: 1px solid var(--line); color: var(--win-muted) }
+.lm-field { flex: 1; min-width: 0; border: 0; background: transparent; font: 400 17px var(--f-mac); color: var(--win-fg); outline: none; padding: 2px 0 }
+.lm-field::placeholder { color: var(--win-muted); font-size: 14px }
+.lm-capn { border-radius: 10px; padding: 1px 8px; font-size: 12.5px; background: color-mix(in srgb, var(--k-file) 16%, transparent); color: var(--k-file); white-space: nowrap }
+.lm-two { color: var(--win-muted); font-size: 12px; opacity: .8; white-space: nowrap }
+.lm-snipw { color: var(--k-snippet); font-size: 12px; white-space: nowrap }
+.lm-note { color: var(--c-green); font-size: 12.5px; display: flex; gap: 4px; align-items: center; white-space: nowrap }
+.lm-coll { display: flex; align-items: center; gap: 6px; padding: 3px 12px; color: var(--k-file); font-size: 12px; background: color-mix(in srgb, var(--k-file) 10%, transparent) }
+.lm-split { display: flex }
+.lm-list { flex: 1; min-width: 0; padding: 2px 0 }
+.lm-hd { font-size: 11px; font-weight: 700; padding: 5px 14px 1px }
+.lm-line { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; height: 26px; cursor: pointer; margin: 0 5px; border-radius: 6px }
+.lm-line:hover { background: rgba(127,127,127,.12) }
+.lm-line.sel { background: var(--selrow) }
+.lm-ic { display: grid; place-items: center; width: 18px; flex: none }
+.lm-line .tt { font-size: 13.5px; white-space: nowrap }
+.lm-line .dt { color: var(--win-muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
+.lm-line.info { cursor: default; color: var(--win-muted) }
+.lm-kwc { font: 11.5px ui-monospace, "SF Mono", Menlo, monospace; background: rgba(127,127,127,.22); border-radius: 9px; padding: 0 6px; white-space: nowrap }
+.lm-ret { color: var(--win-muted); font-size: 12px; white-space: nowrap }
+.lm-num { border: 0; background: none; color: var(--win-muted); font: 11.5px var(--f-mac); padding: 1px 3px; border-radius: 5px; cursor: pointer; white-space: nowrap }
+.lm-num:hover { background: rgba(127,127,127,.2) }
+.lm-tray { color: var(--k-file) }
+.lm-strip { display: flex; flex-wrap: wrap; gap: 0 2px; align-items: center; padding: 4px 8px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--win-muted) }
+.lm-strip button { border: 0; background: none; color: inherit; font: inherit; padding: 2px 4px; border-radius: 5px; cursor: pointer; white-space: nowrap }
+.lm-strip button:hover { background: rgba(127,127,127,.2); color: var(--win-fg) }
+.lm-strip i { font-style: normal; opacity: .5 }
+.lm-pv { width: 250px; flex: none; border-left: 1px solid var(--line); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 12px }
+.lm-pv b { font-size: 15px } .lm-pv small { color: var(--win-muted); font-size: 11.5px; word-break: break-word }
+
+/* Windows and floating things */
+.lm-win { position: absolute; left: 250px; top: 34px; width: 700px; height: 516px; background: var(--win); border-radius: 11px; box-shadow: var(--shadow); border: 1px solid var(--line); overflow: hidden; z-index: 40; display: flex; flex-direction: column }
+.lm-tb { height: 28px; flex: none; background: var(--win-bar); display: flex; align-items: center; gap: 7px; padding: 0 11px; font-weight: 600 }
+.lm-dots { display: flex; gap: 6px; margin-right: 8px }
+.lm-dots i { width: 11px; height: 11px; border-radius: 50%; background: #E0605A; display: block; cursor: pointer }
+.lm-dots i:nth-child(2) { background: #E2B33F; cursor: default } .lm-dots i:nth-child(3) { background: #5CB85C; cursor: default }
+.lm-ttl { flex: 1; text-align: center; margin-right: 50px; color: var(--win-muted) }
+.lm-wb { flex: 1; display: flex; min-height: 0 }
+.lm-side { width: 158px; flex: none; background: var(--win-bar); padding: 6px 6px; display: flex; flex-direction: column; gap: 1px; font-size: 12px }
+.lm-side button { display: flex; align-items: center; gap: 7px; border: 0; background: none; font: inherit; color: var(--win-fg); padding: 3px 7px; border-radius: 6px; text-align: left; cursor: pointer; height: 24px }
+.lm-side button.on { background: rgba(127,127,127,.24) }
+.lm-side .ver { margin-top: auto; text-align: center; color: var(--win-muted); font-size: 10.5px; padding: 4px }
+.lm-pane { flex: 1; min-width: 0; overflow: auto; padding: 8px 14px 10px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; line-height: 1.35; position: relative }
+.lm-pane h5 { margin: 0; font-size: 13.5px } .lm-pane p { margin: 0 }
+.lm-pane small, .lm-small { display: block; color: var(--win-muted); font-size: 11px; line-height: 1.3 }
+.lm-ph { display: flex; align-items: center; gap: 8px; flex: none }
+.lm-ph b { font-size: 16px }
+.lm-b { font: inherit; font-size: 12px; border: 0; border-radius: 7px; padding: 0 10px; height: 26px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; background: rgba(127,127,127,.18); color: var(--win-fg); white-space: nowrap }
+.lm-b.full { background: var(--bc, var(--c-sky)); color: #fff; font-weight: 600 }
+.lm-b.dim { opacity: .45; cursor: default }
+.lm-row { display: flex; align-items: center; gap: 8px }
+.lm-sw { position: relative; width: 30px; height: 18px; border-radius: 9px; border: 0; background: rgba(127,127,127,.4); cursor: pointer; flex: none; padding: 0 }
+.lm-sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s }
+.lm-sw.on { background: var(--c-amber) } .lm-sw.on::after { left: 14px }
+.lm-sw.off { opacity: .45; cursor: default }
+.lm-cap { font: 11.5px ui-monospace, "SF Mono", Menlo, monospace; background: rgba(127,127,127,.22); border-radius: 9px; padding: 1px 8px; white-space: nowrap; display: inline-block }
+.lm-krow { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); cursor: default }
+.lm-krow .cp { width: 92px; flex: none }
+.lm-krow .nm { font-size: 13px } .lm-krow small { display: inline; margin-left: 4px }
+.lm-warn { color: var(--c-amber) } .lm-red { color: var(--c-red) } .lm-green { color: var(--c-green) }
+.lm-grp { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px }
+.lm-grp.on { background: rgba(127,127,127,.2) }
+.lm-grp i { width: 9px; height: 9px; border-radius: 50%; display: block; flex: none }
+.lm-sn { padding: 4px 0; border-bottom: 1px solid var(--line) }
+.lm-sn b { font-weight: 500; font-size: 13px }
+.lm-looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.lm-look { border: 1.5px solid rgba(127,127,127,.3); background: rgba(127,127,127,.08); border-radius: 9px; padding: 8px; height: 92px; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; cursor: pointer; font: inherit; color: var(--win-fg); font-size: 11px }
+.lm-look b { font-size: 12.5px }
+.lm-look.on { border: 3px solid var(--c-blue) }
+.lm-status { display: flex; align-items: center; gap: 7px; font-weight: 600 }
+.lm-sign { display: flex; align-items: center; gap: 9px; padding: 3px 0 }
+.lm-sign .sm { width: 40px; display: flex; justify-content: center; flex: none }
+.lm-two2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+
+.lm-card { position: absolute; left: 330px; top: 86px; width: 320px; background: var(--win); border: 1.5px solid var(--c-sky); border-radius: 13px; box-shadow: var(--shadow); padding: 10px 14px; z-index: 55; display: flex; flex-direction: column; gap: 5px }
+.lm-card .hh { display: flex; align-items: center; gap: 8px; color: var(--c-sky); font-weight: 700; font-size: 14px }
+.lm-card .hh span { margin-left: auto; color: var(--win-muted); font-weight: 400; font-size: 11px }
+.lm-card .rw { display: flex; align-items: center; gap: 10px; font-size: 13px }
+.lm-card .rw .lm-cap { width: 76px; text-align: left }
+.lm-card .rw .lm-g { color: var(--c-sky) }
+
+.lm-te { position: absolute; left: 12px; top: 38px; width: 216px; height: 176px; background: var(--win); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); z-index: 12; display: flex; flex-direction: column; overflow: hidden }
+.lm-te textarea, .lm-doc { flex: 1; border: 0; resize: none; background: transparent; color: var(--win-fg); font: 12px/1.4 var(--f-mac); padding: 8px 9px; outline: none; min-height: 0 }
+.lm-doc mark { background: rgba(60,140,240,.35); color: inherit; border-radius: 2px }
+.lm-practice { position: absolute; left: 12px; bottom: 12px; width: 216px; background: var(--win); border: 1px dashed var(--win-muted); border-radius: 11px; padding: 8px; z-index: 12; display: flex; flex-direction: column; gap: 4px }
+.lm-practice small { color: var(--win-muted); font-size: 11px; line-height: 1.3; margin-bottom: 2px }
+.lm-practice button { font: inherit; padding: 4px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--win-bar); color: var(--win-fg); cursor: pointer; text-align: left }
+.lm-fi { position: absolute; left: 330px; top: 150px; width: 300px; background: var(--win); border: 1px solid var(--line); border-radius: 11px; box-shadow: var(--shadow); z-index: 58; padding: 12px; display: flex; flex-direction: column; gap: 6px }
+.lm-fi input, .lm-sheet input[type=text] { border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; font: inherit; background: var(--win); color: var(--win-fg); width: 100% }
+.lm-fi .ft, .lm-sheet .ft { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px }
+.lm-sheet { position: absolute; left: 300px; top: 70px; width: 500px; background: var(--win); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); z-index: 58; padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px }
+.lm-sheet h4 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 7px }
+.lm-seg { display: flex; gap: 4px }
+.lm-seg button { flex: 1; font: inherit; font-size: 11.5px; height: 26px; border: 0; border-radius: 7px; background: rgba(127,127,127,.16); color: var(--win-fg); cursor: pointer; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 4px }
+.lm-seg button.on { background: var(--c-sky); color: #fff; font-weight: 600 }
+.lm-pick { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px; overflow: hidden }
+.lm-pick button { display: flex; align-items: center; gap: 8px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--win-fg); padding: 4px 9px; cursor: pointer; text-align: left }
+.lm-pick button:last-child { border-bottom: 0 }
+.lm-pick button.on { background: color-mix(in srgb, var(--c-sky) 16%, transparent) }
+.lm-rec { border: 1px dashed var(--win-muted); border-radius: 8px; padding: 6px 8px; display: flex; align-items: center; gap: 8px; color: var(--win-muted); font-size: 11px }
+.lm-rec button { font: inherit; padding: 3px 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--win-bar); color: var(--win-fg); cursor: pointer }
+.lm-ql { position: absolute; left: 290px; top: 80px; width: 340px; height: 210px; background: var(--win); border: 1px solid var(--line); border-radius: 11px; box-shadow: var(--shadow); z-index: 50; display: flex; flex-direction: column; overflow: hidden }
+.lm-ql .qb { flex: 1; display: grid; place-items: center; color: var(--win-muted); gap: 4px; text-align: center; align-content: center }
+.lm-fic { width: 54px; height: 66px; border-radius: 6px; background: rgba(127,127,127,.2); border: 1px solid var(--line) }
+.lm-toast { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: var(--good); color: #fff; font: 600 13px var(--f-body); padding: 7px 14px; border-radius: 20px; z-index: 70; animation: lmpop .3s; white-space: nowrap; max-width: 90% }
+:root[data-theme="dark"] .lm-toast { color: #10200F }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lm-toast { color: #10200F } }
+@keyframes lmpop { from { transform: translate(-50%, 8px); opacity: .3 } to { transform: translate(-50%, 0); opacity: 1 } }
+
+/* Highlight */
+.target { z-index: 80; animation: fmring 1.6s ease-in-out infinite; border-radius: 7px }
+@keyframes fmring { 0%,100% { box-shadow: 0 0 0 2px #E6B53F, 0 0 0 6px rgba(230,181,63,.35) } 50% { box-shadow: 0 0 0 2px #E6B53F, 0 0 0 11px rgba(230,181,63,0) } }
+@keyframes fmpop { from { transform: translateY(8px); opacity: .3 } to { transform: none; opacity: 1 } }
+@keyframes fmgrow { from { width: 0 } to { width: 100% } }
+:root[data-theme="dark"] @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) 
+/* Finish */
+.finish { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px }
+.finish h3 { font-family: var(--f-display); margin: 0 0 8px; font-size: 19px }
+.finish label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-top: 1px solid var(--line); cursor: pointer }
+.finish input { width: 18px; height: 18px; accent-color: #2673C7; margin-top: 2px; flex: none }
+
+@media (max-width: 820px) {
+  .wrap { grid-template-columns: minmax(0,1fr) }
+  .rail { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px }
+  .brand { width: 100% }
+  .chap .n { display: none }
+  .railnote, .bar { width: 100% }
+  .coach { grid-template-columns: minmax(0,1fr) }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+</style>
+
+<div class="wrap">
+  <nav class="rail" id="rail" aria-label="Chapters"></nav>
+  <main class="main">
+    <section class="coach" id="coach" aria-live="polite"></section>
+    <div class="stagebox" id="stagebox"><div class="stage" id="stage"></div></div>
+    <section class="finish" id="finish" hidden></section>
+  </main>
+</div>
+
+<script>
+/* ---------- Icons: drawn in the style of the app's marks (24-pt grid, 1.9 stroke, round ends, no fill). ---------- */
+const ICON = {
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  equal: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 10h7M8.5 14h7"/>',
+  snip: 'M4.5 18.5l4-12 4 12 M6 14.5h5 M17 5.5v13 M15.5 5.5h3 M15.5 18.5h3',
+  doc: 'M7 3.5h7l4 4v13H7z M14 3.5v4h4',
+  folder: 'M3.5 7.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z',
+  keyboard: '<rect x="3" y="6.5" width="18" height="11" rx="2.5"/><path d="M7 10.5h.01M10 10.5h.01M13 10.5h.01M16 10.5h.01M8 14h8"/>',
+  sign: 'M12 3.5v17 M12 5.5h7l2 2.5-2 2.5h-7 M12 12.5H5l-2 2.5 2 2.5h7',
+  trophy: 'M7.5 3.5h9v5a4.5 4.5 0 0 1-9 0Z M7.5 5H4.5v1.5a3 3 0 0 0 3.3 3 M16.5 5h3v1.5a3 3 0 0 1-3.3 3 M12 13v3.5 M9.5 16.5h5l1 4h-7Z',
+  app: '<rect x="4.5" y="4.5" width="15" height="15" rx="4"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3.2 3.2 3.2 13.8 0 17M12 3.5c-3.2 3.2-3.2 13.8 0 17"/>',
+  appbadge: '<rect x="4.5" y="6.5" width="13" height="13" rx="3.5"/><circle cx="18" cy="6" r="2.4"/>',
+  cmd: 'M9 9h6v6H9z M9 9V7a2 2 0 1 0-2 2h2 M15 9V7a2 2 0 1 1 2 2h-2 M9 15v2a2 2 0 1 1-2-2h2 M15 15v2a2 2 0 1 0 2-2h-2',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.1 2.1M15.9 15.9L18 18M6 18l2.1-2.1M15.9 8.1L18 6"/>',
+  scan: 'M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8 M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8 M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16 M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16 M8 10h8M8 14h5',
+  moon: 'M19.5 14.5A8 8 0 0 1 9.5 4.5 8 8 0 1 0 19.5 14.5z',
+  speed: 'M4.5 17a8.5 8.5 0 1 1 15 0 M12 17l4-6',
+  plustext: 'M5 18l3.5-10 3.5 10 M6.4 14.5h4.2 M17 6.5v6 M14 9.5h6',
+  lock: '<rect x="5.5" y="10.5" width="13" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  shortcut: 'M12 4l8 4.5-8 4.5-8-4.5z M4 12.5l8 4.5 8-4.5 M4 16l8 4.5 8-4.5',
+  eq: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 10h7M8.5 14h7"/>',
+  link: 'M10 14a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1 M14 10a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1',
+  tray: 'M4 13l2-7h12l2 7v5H4z M4 13h5l1 2h4l1-2h5',
+  icloud: 'M7 18a4 4 0 0 1-.6-7.9A5.5 5.5 0 0 1 17 8.7 4.7 4.7 0 0 1 17 18z',
+  shield: 'M12 3.5l7 2.5v5.5c0 4-3 7-7 9-4-2-7-5-7-9V6z',
+  archive: 'M4 5.5h16v4H4z M5.5 9.5v9h13v-9 M10 13h4',
+  help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.4 2.2c-.8.4-1.1.9-1.1 1.8 M12 16.6v.01"/>',
+  spark: 'M12 4l1.6 4.4L18 10l-4.4 1.6L12 16l-1.6-4.4L6 10l4.4-1.6z',
+  download: 'M12 4v10 M8 10l4 4 4-4 M5 19h14',
+  abc: 'M4 17l2.5-8 2.5 8 M5 14.5h3 M12 9v8 M12 9h2a2 2 0 0 1 0 3h-2 M12 12h2.3a2 2 0 0 1 0 3.5H12',
+  ring: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6"/>',
+  tick: '<circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.3l2.6 2.6 4.8-5.4"/>',
+  tri: 'M12 4l9 15.5H3z M12 10v4.5 M12 17.2v.01',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  ban: '<circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/>',
+  pencil: 'M5 19l1-4 9.5-9.5 3 3L9 18z',
+  plus: 'M12 5v14M5 12h14',
+  menu: 'M5 6h14M5 12h14M5 18h14',
+  card: '<rect x="4" y="7" width="12" height="10" rx="2"/><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4H18a2 2 0 0 1 2 2v7a1.5 1.5 0 0 1-1.5 1.5H16"/>',
+};
+const iconBody = n => { const v = ICON[n] || ICON.help; return v[0] === '<' ? v : `<path d="${v}"/>`; };
+const icon = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${iconBody(n)}</svg>`;
+const g = (n, size = 17, sw = 1.9) => `<svg class="lm-g" width="${size}" height="${size}" viewBox="0 0 24 24" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconBody(n)}</svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* The menu bar rocket (yellow stars, blue window, orange flame; 0.4.3), as drawn by the app (RocketIcon.swift), on its 18-point grid. */
+const star4 = (cx, cy, r) => { const w = r * .28; return `M${cx} ${cy + r}L${cx + w} ${cy + w}L${cx + r} ${cy}L${cx + w} ${cy - w}L${cx} ${cy - r}L${cx - w} ${cy - w}L${cx - r} ${cy}L${cx - w} ${cy + w}Z`; };
+const rocket = (size = 18) => `<svg class="lm-g" width="${size}" height="${size}" viewBox="0 0 18 18" fill="currentColor" stroke="none" aria-hidden="true"><g transform="translate(0 18) scale(1 -1)"><path fill="#FFC400" d="${star4(3.6, 14.6, 2.1)}"/><path fill="#FFC400" d="${star4(15, 3.4, 1.5)}"/><g transform="translate(9.6 9.4) rotate(-45) translate(-9 -9)"><path d="M9 17.2C10.9 15.6 11.7 13.2 11.7 10.4L11.3 6.6L6.7 6.6L6.3 10.4C6.3 13.2 7.1 15.6 9 17.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle fill="#0A84FF" cx="9" cy="12" r="1.4"/><path d="M11.5 9.6L13.4 6.6L13.4 5.4L11.3 6.6Z"/><path d="M6.5 9.6L4.6 6.6L4.6 5.4L6.7 6.6Z"/><path fill="#FF9500" d="M7.6 5.6C7.6 3.8 8.4 2.4 9 1C9.6 2.4 10.4 3.8 10.4 5.6Z"/></g></g></svg>`;
+/* The app tile: a flat calm purple with the white bar-and-magnifier mark. */
+const tile = size => `<span class="lm-tile" style="width:${size}px;height:${size}px;border-radius:${size * .26}px" aria-hidden="true">${g('search', size * .62, 2.1)}</span>`;
+
+/* ---------- The pretend app (simulator) ---------- */
+const K = { app: { w: 'App', v: 'Open' }, link: { w: 'Link', v: 'Open' }, snippet: { w: 'Snippet', v: 'Type it' }, command: { w: 'Command', v: 'Run' }, answer: { w: 'Answer', v: 'Copy' }, file: { w: 'File', v: 'Open' } };
+const KH = { app: 'Apps', link: 'Links', snippet: 'Snippets', command: 'Commands', answer: 'Answer', file: 'Files' };
+const APPS = [['Reminders', 'rem', 'App'], ['Calendar', '', 'App'], ['Notes', '', 'App'], ['Pages', '', 'App'], ['AMS Garden Log', '', 'Your app'], ['Safari', '', 'App'], ['Mail', '', 'App'], ['Maps', '', 'App']]
+  .map(([title, kw, detail]) => ({ id: 'app:' + title, kind: 'app', title, kw, detail, glyph: 'app' }));
+const LINKS = [['Reading list', 'rl', 'https://example.com/reading', 'globe'], ['Weather page', 'we', 'https://example.com/weather', 'globe'], ['Recipes folder', '', '~/Documents/Recipes', 'folder'], ['Capture a task', 'cap', 'amspara://capture', 'appbadge']]
+  .map(([title, kw, detail, glyph]) => ({ id: 'link:' + title, kind: 'link', title, kw, detail, glyph }));
+const CMDS = [
+  ['CleanShot: Read text from the screen', 'CleanShot X', 'scan', 'screenshot capture text ocr'], ['CleanShot: Capture window', 'CleanShot X', 'scan', 'screenshot capture'],
+  ['CleanShot: Capture area', 'CleanShot X', 'scan', 'screenshot capture'], ['CleanShot: Record screen', 'CleanShot X', 'scan', 'record video'],
+  ['Bluetooth', 'System Settings page', 'gear', ''], ['Displays', 'System Settings page', 'gear', ''], ['Sharing', 'System Settings page', 'gear', ''], ['Language & Region', 'System Settings page', 'gear', ''],
+  ['Switch day and night look', 'Light or dark for the whole Mac', 'moon', 'dark light night day appearance'], ['Internet speed test', 'About 20 seconds', 'speed', 'speed internet network'],
+  ['New snippet from marked text', 'Uses the text you marked', 'plustext', 'marked selection new snippet'], ['Card of your keys', 'Shows every key of your own', 'keyboard', ''],
+  ['Sleep', 'Puts the Mac to sleep', 'moon', ''], ['Lock the Mac', 'Locks the screen', 'lock', ''],
+  ['Good night', 'Apple Shortcut', 'shortcut', 'shortcut'], ['Morning start', 'Apple Shortcut', 'shortcut', 'shortcut']]
+  .map(([title, detail, glyph, x]) => ({ id: (detail === 'Apple Shortcut' ? 'sc:' : 'cmd:') + title, kind: 'command', title, kw: '', detail, glyph, x }));
+const SNIPS = [
+  { id: 'demo-1', name: 'Kind regards', kw: 'reg', pre: ';', text: 'Kind regards,\nAlex Example' },
+  { id: 'demo-2', name: 'Reply: thank you', kw: 'ty', pre: ';', text: 'Hello {ask:Name},\n\nthank you for your message of {date -1d:long}. {cursor}\n\nKind regards,\nAlex Example' },
+  { id: 'demo-3', name: "Today's date", kw: 'today', pre: ';', text: '{date:long}' },
+  { id: 'demo-4', name: 'Return address', kw: 'addr', pre: ';', text: 'Alex Example\n1 Sample Street\n123 45 Exampletown' },
+  { id: 'demo-5', name: 'Command key', kw: 'cmd', pre: '!!', text: '⌘' },
+  { id: 'demo-6', name: 'Option key', kw: 'opt', pre: '!!', text: '⌥' },
+].map(s => ({ ...s, kind: 'snippet', title: s.name, typed: s.pre + s.kw, detail: s.text.replace(/\n/g, ' ⏎ '), glyph: 'snip' }));
+const PICKS = { 'app:Reminders': 14, 'demo-1': 9, 'link:Reading list': 6 };
+const SEARCHES = { g: 'Google', yt: 'YouTube', w: 'Wikipedia', m: 'Apple Maps', d: 'DuckDuckGo' };
+const FILES = [
+  { n: 'Lisbon trip plan.pages', p: '~/Documents/Travel' }, { n: 'Lisbon tickets.pdf', p: '~/Documents/Travel' }, { n: 'Lisbon', p: '~/Documents/Travel', folder: true },
+  { n: 'Lisbon harbour.jpg', p: '~/Pictures' }, { n: 'Lisbon costs.numbers', p: '~/Documents/Budget' },
+  { n: 'Tax return 2026.pdf', p: '~/Documents/Money', inside: 'tax return 2026' }, { n: 'Tax notes.txt', p: '~/Documents/Money', inside: 'tax return 2026 notes' }, { n: 'Yearly costs.numbers', p: '~/Documents/Budget', inside: 'tax return 2026 costs' },
+];
+const TREE = { '~': ['Desktop', 'Documents', 'Downloads', 'Pictures'], '~/Documents': ['Budget', 'Letters', 'Recipes', 'Travel'], '~/Documents/Travel': ['Lisbon', 'Lisbon tickets.pdf', 'Lisbon trip plan.pages'] };
+const LAST = { Pages: [['Lisbon trip plan.pages', '~/Documents/Travel'], ['Garden notes.pages', '~/Documents/Letters'], ['Letter to the bank.pages', '~/Documents/Letters']] };
+const fileLine = (n, p, folder) => ({ id: 'file:' + p + '/' + n, kind: 'file', title: n, detail: p, folder: !!folder, glyph: folder ? 'folder' : 'doc' });
+const COLL_ACTIONS = n => [['open', `Open all ${n}`, 'doc'], ['show', `Show all ${n} in Finder`, 'folder'], ['files', `Copy the ${n} files`, 'doc'], ['paths', `Copy the ${n} paths`, 'doc'], ['empty', 'Empty the collection', 'ban']];
+
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function fit1(q, t) {
+  t = norm(t); if (t === q) return 100;
+  const tail = Math.min(9, .2 * (t.length - q.length));
+  if (t.startsWith(q)) return 90 - tail;
+  if (t.split(/[^a-z0-9]+/).slice(1).some(w => w.startsWith(q))) return 75 - tail;
+  if (q.length >= 2 && t.split(/[^a-z0-9]+/).filter(Boolean).map(w => w[0]).join('').startsWith(q)) return 70 - tail;
+  if (t.includes(q)) return 55 - tail;
+  if (q.length >= 3) { let at = -1, first = -1; for (const ch of q) { at = t.indexOf(ch, at + 1); if (at < 0) return 0; if (first < 0) first = at; } return Math.max(5, 35 - 3 * (at - first + 1 - q.length)); }
+  return 0;
+}
+function worth(q, c) {
+  let b = fit1(q, c.title); (c.x || '').split(' ').filter(Boolean).forEach(w => { b = Math.max(b, fit1(q, w)); });
+  const byName = b > 0; const k = norm(c.typed || c.kw || '');
+  if (c.kw || c.typed) { const kws = [norm(c.kw || ''), k]; if (kws.includes(q)) b = Math.max(b, 200); else if (kws.some(x => x && x.startsWith(q))) b = Math.max(b, 85); }
+  if (b <= 0) return 0;
+  if (c.title.startsWith('AMS ')) b += 8;
+  if (c.kind === 'snippet' && byName && b < 200 && !(k && k.startsWith(q))) b = Math.max(1, b - 15);
+  const n = PICKS[c.id] || 0; b += Math.min(20, 4 * Math.log2(1 + n)); if (n) b += 5;
+  return b;
+}
+const fmtN = (v, d = 2) => { const s = v.toFixed(d).replace(/\.?0+$/, ''); return s; };
+function answerOf(raw) {
+  const t = raw.trim().toLowerCase(); let m;
+  if (t.length > 100) return null;
+  if ((m = t.match(/^(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)$/))) return { title: fmtN(m[1] / 100 * m[2], 6), detail: raw.trim() };
+  if ((m = t.match(/^(\d+(?:\.\d+)?)\s*km\s*(?:in|to)\s*mi$/))) return { title: fmtN(m[1] * 0.621371, +m[1] * .6 < 1 ? 4 : 2) + ' mi', detail: raw.trim() };
+  if ((m = t.match(/^(\d+(?:\.\d+)?)\s*c\s*(?:in|to)\s*f$/))) return { title: fmtN(m[1] * 9 / 5 + 32) + ' °F', detail: raw.trim() };
+  if ((m = t.match(/^(\d+(?:\.\d+)?)\s*usd\s*(?:in|to)\s*sek$/))) { const v = m[1] / 1.1 * 11; return { title: v.toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ' ') + ' SEK', detail: `${m[1]} USD in SEK` }; }
+  if ((m = t.match(/^(\d{1,2})\s*pm\s*(?:in|to)\s*tokyo$/))) return { title: String((+m[1] + 12 + 8) % 24).padStart(2, '0') + ':00 Tokyo', detail: raw.trim() };
+  if (/^[\d.\s()+\-*\/]+$/.test(t) && /[+\-*\/]/.test(t.replace(/^\s*-/, ''))) { try { const v = Function('"use strict";return (' + t + ')')(); if (isFinite(v)) return { title: fmtN(v, 6), detail: raw.trim() }; } catch {} }
+  return null;
+}
+const isWeb = t => !/\s/.test(t) && !/^\d+(\.\d+)?$/.test(t) && /^(https?:\/\/\S+|[^\s\/]+\.[a-z]{2,}(\/\S*)?)$/i.test(t);
+const READY = ['', 'Open'];
+
+const SW0 = { hyperOn: false, tapEsc: true, holdCard: true };
+const KEYS0 = () => [
+  { cap: 'Hyper C', name: 'Calendar', kind: 'App', ic: 'app' }, { cap: 'Hyper N', name: 'Notes', kind: 'App', ic: 'app' }, { cap: 'Hyper R', name: 'Reading list', kind: 'Link', ic: 'link' },
+  { cap: '⌃⌥F', name: 'Recipes', kind: 'Folder or file', ic: 'folder' }, { cap: 'Hyper G', name: 'Good night', kind: 'Apple Shortcut', ic: 'shortcut' }, { cap: '⌥⌘F5', name: 'example.com', kind: 'Web address', ic: 'globe' }];
+const START = () => ({
+  menu: false, bar: false, q: '', sel: 0, look: 'groups', snip: false, lastFiles: null, collected: [], note: '', ql: null, wantFocus: false,
+  settings: false, spage: 'keys', sheet: null, hyperOn: false, tapEsc: true, holdCard: true, holding: false, keys: KEYS0(),
+  kind: 'app', chosen: null, listening: false, cap: '', te: null, fi: null, card: false, cardHeld: false,
+  removed: [['Weather page', 'Link'], ['Hyper N: Notes', 'Key'], ['Dictionary', 'Web search']], practice: [], toast: '',
+});
+let S = START();
+const set = o => Object.assign(S, o);
+const timers = [];
+const later = (fn, ms) => { const h = setTimeout(fn, ms); timers.push(h); return h; };
+const clearTimers = () => { while (timers.length) clearTimeout(timers.pop()); };
+/* Every step starts from a full reset, then says what it needs. */
+const scene = o => { clearTimers(); S = Object.assign(START(), o); if (S.bar) S.wantFocus = true; };
+
+/* What the bar shows for what is typed. */
+function lines() {
+  const raw = S.q, q = norm(raw.trim());
+  if (S.lastFiles) { const n = norm(raw.trim()); const all = (LAST[S.lastFiles] || []).filter(([f]) => !n || norm(f).includes(n)); return all.length ? all.map(([f, p]) => fileLine(f, p)) : [{ id: 'info', kind: 'file', info: true, title: 'No last files known for ' + S.lastFiles, glyph: 'doc' }]; }
+  if (!q && S.collected.length && !S.snip) return COLL_ACTIONS(S.collected.length).map(([id, title, glyph]) => ({ id: 'collect:' + id, kind: 'file', title, detail: '', glyph }));
+  if (/^\s/.test(raw) && !S.snip) { const n = norm(raw.trim()); if (!n) return [{ id: 'info', kind: 'file', info: true, title: 'Type part of a file name', glyph: 'doc' }];
+    const f = FILES.filter(x => norm(x.n).includes(n)).map(x => fileLine(x.n, x.p, x.folder)); return f.length ? f : [{ id: 'info', kind: 'file', info: true, title: 'No file found', glyph: 'doc' }]; }
+  if (/^in\s/i.test(raw) && !S.snip) { const ws = norm(raw.slice(3).trim()).split(/\s+/).filter(Boolean); if (!ws.length) return [{ id: 'info', kind: 'file', info: true, title: 'Type words that are inside the files', glyph: 'doc' }];
+    const f = FILES.filter(x => x.inside && ws.every(w => x.inside.includes(w))).map(x => fileLine(x.n, x.p)); return f.length ? f : [{ id: 'info', kind: 'file', info: true, title: 'No file found', glyph: 'doc' }]; }
+  if (/^[~\/]/.test(raw) && !S.snip) { const i = raw.lastIndexOf('/'); const dir = i < 0 ? raw : raw.slice(0, i) || '/', part = i < 0 ? '' : raw.slice(i + 1);
+    const names = (TREE[dir] || []).filter(n => norm(n).startsWith(norm(part))); return names.length ? names.map(n => fileLine(n, dir, !n.includes('.'))) : [{ id: 'info', kind: 'file', info: true, title: 'No file found', glyph: 'doc' }]; }
+  const all = [...APPS, ...LINKS, ...CMDS, ...SNIPS]; let out = [];
+  if (!q) { const pool = S.snip ? SNIPS : all; return pool.map(c => [c, PICKS[c.id] || 0]).filter(([c, n]) => n || S.snip).sort((a, b) => b[1] - a[1] || a[0].title.localeCompare(b[0].title)).slice(0, 9).map(([c]) => c); }
+  if (!S.snip) {
+    const a = answerOf(raw); if (a) out.push({ id: 'answer', kind: 'answer', title: a.title, detail: a.detail, glyph: 'equal' });
+    if (isWeb(raw.trim())) out.push({ id: 'web', kind: 'link', title: 'Open ' + raw.trim(), detail: /^https?:/.test(raw.trim()) ? raw.trim() : 'https://' + raw.trim(), glyph: 'globe', web: true });
+    const sm = raw.match(/^(\w+)\s(.+)$/), sh = raw.match(/^(\w+)\s?$/);
+    if (sm && SEARCHES[sm[1].toLowerCase()]) out.push({ id: 'search', kind: 'link', title: `Search ${SEARCHES[sm[1].toLowerCase()]} for ${sm[2]}`, detail: '', glyph: 'search', web: true });
+    else if (sh && SEARCHES[sh[1].toLowerCase()]) out.push({ id: 'searchhint', kind: 'link', title: `Search ${SEARCHES[sh[1].toLowerCase()]} for …`, detail: '', glyph: 'search', hintOnly: sh[1] + ' ' });
+  }
+  const rest = (S.snip ? SNIPS : all).map(c => [c, worth(q, c)]).filter(([c, w]) => w > 0).sort((a, b) => b[1] - a[1] || a[0].title.localeCompare(b[0].title)).slice(0, 9 - out.length).map(([c]) => c);
+  out = out.concat(rest).slice(0, 9);
+  if (S.look === 'groups') { const kinds = []; out.forEach(l => { if (!kinds.includes(l.kind)) kinds.push(l.kind); }); out = kinds.flatMap(k => out.filter(l => l.kind === k)); }
+  return out.map(l => l.kind === 'snippet' ? { ...l, kw: l.typed } : l);
+}
+function hintsOf(l) {
+  const e = [['move', '↑ ↓ Move'], ['esc', 'Esc Close']]; if (!l || l.info) return [['esc', 'Esc Close']];
+  if (l.id.startsWith('collect:')) return [['enter', '↩ Do it with all collected files'], ...e];
+  if (l.kind === 'file') return [['enter', '↩ Open'], ['cmd', '⌘↩ Show in Finder'], ['alt', '⌥↩ Copy path'], ['look', '⌘Y Look at it'], ['collect', '⌥↑ Collect'], ...(l.folder ? [['tab', '⇥ Go inside']] : []), ...e];
+  if (l.kind === 'app') return [['enter', '↩ Open'], ['cmd', '⌘↩ Show in Finder'], ['tab', '⇥ Its last files'], ...e];
+  if (l.hintOnly) return [['enter', '↩ Start the search'], ...e];
+  if (l.kind === 'link') return [['enter', '↩ Open'], ['cmd', '⌘↩ Copy the address'], ...e];
+  if (l.kind === 'snippet') return [['enter', '↩ Type it where the cursor was'], ['cmd', '⌘↩ Copy the text'], ...e];
+  if (l.kind === 'command' && l.id.startsWith('sc:')) return [['enter', '↩ Run'], ['cmd', '⌘↩ Change it in Shortcuts'], ...e];
+  if (l.kind === 'command') return [['enter', '↩ Run'], ...e];
+  return [['enter', '↩ Copy the answer'], ['esc', 'Esc Close']];
+}
+const expandText = (s, ans = '') => s.text.replace(/\{date:long\}/g, '2 December 2026').replace(/\{date -1d:long\}/g, '1 December 2026').replace(/\{ask:Name\}/g, ans).replace(/\{cursor\}/g, '');
+
+/* ---------- Drawing ---------- */
+function barHTML() {
+  const L = lines(); if (S.sel >= L.length) S.sel = Math.max(0, L.length - 1); const sel = L[S.sel];
+  const ph = S.snip ? 'Snippets only — type a name or keyword' : S.lastFiles ? 'Type to narrow — ⌫ goes back' : 'Type a name, a sum or a web address — a space first finds files';
+  const right = S.note ? `<span class="lm-note">${g('tick', 15)}${esc(S.note)}</span>` : S.snip ? `<span class="lm-snipw">Snippets only</span>` : '<span class="lm-two">⌘ ⌘</span>';
+  const fr = `<div class="lm-fr">${g('search', 20)}${S.lastFiles ? `<span class="lm-capn" data-t="lastcap">${esc(S.lastFiles)}</span>` : ''}<input class="lm-field" data-f="field" data-t="field" value="${esc(S.q)}" placeholder="${esc(ph)}" spellcheck="false" autocomplete="off" aria-label="Type a name, a sum or a web address">${right}</div>`;
+  const coll = S.collected.length ? `<div class="lm-coll" data-t="collected">${g('tray', 14)}${S.collected.length} collected: ${esc(S.collected.slice(0, 3).join(', '))}${S.collected.length > 3 ? ', …' : ''}</div>` : '';
+  let body = '', last = '';
+  L.forEach((l, i) => {
+    if (S.look === 'groups' && l.kind !== last && !l.info) { body += `<div class="lm-hd" style="color:var(--k-${l.kind})">${KH[l.kind]}</div>`; last = l.kind; }
+    const on = i === S.sel, tray = S.collected.includes(l.title) && l.kind === 'file' ? `<span class="lm-tray" title="In the collection">${g('tray', 14)}</span>` : '';
+    const verb = l.id.startsWith('collect:') ? 'Do it' : l.hintOnly ? 'Start' : K[l.kind].v;
+    const rt = l.info ? '' : on ? `<span class="lm-ret">↩ ${verb}</span>` : `<button class="lm-num" data-act="num" data-id="${i + 1}" data-t="n-${i + 1}">${S.look === 'slim' ? K[l.kind].w + ' · ' : ''}⌘${i + 1}</button>`;
+    body += `<div class="lm-line ${on ? 'sel' : ''} ${l.info ? 'info' : ''}" ${l.info ? '' : `data-act="line" data-id="${i}"`} data-t="line-${i}"><span class="lm-ic" style="color:${S.look === 'slim' || l.info ? 'var(--win-muted)' : 'var(--k-' + l.kind + ')'}">${g(l.glyph, 17)}</span><span class="tt">${esc(l.title)}</span>${l.kw ? `<span class="lm-kwc">${esc(l.kw)}</span>` : ''}<span class="dt">${esc(l.detail || '')}</span><span class="lm-sp"></span>${tray}${rt}</div>`;
+  });
+  const strip = `<div class="lm-strip" data-t="strip">${hintsOf(sel).map(([k, t], i) => (i ? '<i>·</i>' : '') + `<button data-act="key" data-id="${k}" data-t="k-${k}">${esc(t)}</button>`).join('')}</div>`;
+  const pv = S.look === 'preview' && sel ? `<div class="lm-pv"><span style="color:var(--k-${sel.kind})">${g(sel.glyph, 30)}</span><b>${esc(sel.title)}</b><span style="color:var(--k-${sel.kind});font-weight:600">${K[sel.kind].w}</span><small>${esc(sel.detail || '')}</small>${sel.kw ? `<small>You type <span class="lm-kwc">${esc(sel.kw)}</span></small>` : ''}</div>` : '';
+  return `<div class="lm-bar ${S.look === 'preview' ? 'prev' : ''}" data-t="bar">${fr}${coll}<div class="lm-split"><div class="lm-list" data-t="lines">${body}</div>${pv}</div>${strip}</div>`;
+}
+const SIDE = [['snippets', 'Snippets', 'snip', 'magenta'], ['links', 'Links', 'link', 'orange'], ['searches', 'Web searches', 'ring', 'coral'], ['names', 'Short names', 'abc', 'violet'], ['keys', 'Keys', 'keyboard', 'sky'], ['bar', 'The bar', 'search', 'blue'],
+  ['cloud', 'iCloud', 'icloud', 'steel'], ['alfred', 'Bring over from Alfred', 'download', 'indigo'], ['perm', 'Permissions', 'shield', 'green'], ['removed', 'Removed', 'archive', 'brown'], ['guide', 'How it works', 'help', 'amber'], ['news', "What's new", 'spark', 'pink']];
+const sw = (k, on, extra = '') => `<button class="lm-sw ${on ? 'on' : ''} ${extra}" data-act="sw" data-k="${k}" data-t="sw-${k}" role="switch" aria-checked="${on}"></button>`;
+const PAGES = {
+  snippets: () => `<div class="lm-ph" style="color:var(--c-magenta)">${g('snip', 22)}<b>Snippets</b><span class="lm-sp"></span><span class="lm-b">${g('ban', 14)}Off in apps…</span><span class="lm-b">${g('pencil', 14)}Edit group</span><span class="lm-b full" style="--bc:var(--c-magenta)">${g('plus', 14)}New snippet</span></div>
+    <div class="lm-two2" style="grid-template-columns:150px 1fr;align-items:start"><div data-t="groups"><div class="lm-grp on"><i style="background:var(--c-magenta)"></i><span style="flex:1">Letters</span><small style="display:inline">4</small>${sw('x1', true, 'off')}</div><div class="lm-grp"><i style="background:var(--c-blue)"></i><span style="flex:1">Signs</span><small style="display:inline">2</small>${sw('x2', true, 'off')}</div><div class="lm-b" style="margin-top:8px">${g('plus', 14)}New group</div></div>
+    <div data-t="snip-list">${SNIPS.slice(0, 4).map(s => `<div class="lm-sn"><b>${esc(s.name)}</b> <span class="lm-cap">${esc(s.typed)}</span><small>${esc(s.detail.split(' ⏎ ')[0])}</small></div>`).join('')}</div></div>
+    <small>Letters types ; in front of each keyword; Signs types !! (Edit group). Alfred expanding the same keywords shows a red line here.</small>`,
+  keys: () => `<div class="lm-ph" style="color:var(--c-sky)">${g('keyboard', 22)}<b>Keys</b><span class="lm-sp"></span><button class="lm-b" data-act="show-card" data-t="show-card">${g('card', 14)}Show the card</button><button class="lm-b full" data-act="new-key" data-t="new-key">${g('plus', 14)}New key</button></div>
+    <div data-t="hyper-block"><h5>Hyper key</h5>
+    <div class="lm-row" style="margin:4px 0">Caps Lock is the Hyper key ${sw('hyperOn', S.hyperOn)}</div>
+    <small>Hold Caps Lock and press a key: it counts as ⌃⌥⇧⌘ held together. Caps Lock stops writing capitals while this is on.</small>
+    <div class="lm-row" style="margin:6px 0 4px">A short tap is Escape ${sw('tapEsc', S.tapEsc, S.hyperOn ? '' : 'off')}</div>
+    <div class="lm-row" style="margin:4px 0">Holding it for a second shows the card of your keys ${sw('holdCard', S.holdCard, S.hyperOn ? '' : 'off')}</div></div>
+    <h5 style="margin-top:4px">Your keys</h5><div data-t="keys-list">${S.keys.map((k, i) => `<div class="lm-krow" data-t="krow-${i}"><span class="cp"><span class="lm-cap">${esc(k.cap)}</span></span><span style="color:var(--c-sky)">${g(k.ic, 17)}</span><span class="nm">${esc(k.name)}<small>${esc(k.kind)}</small></span></div>`).join('')}</div>`,
+  bar: () => `<div class="lm-ph" style="color:var(--c-blue)">${g('search', 22)}<b>The bar</b></div><h5>Look of the bar</h5>
+    <div class="lm-looks">${[['slim', 'Slim list', 'list.bullet', 'One list. Every line says in grey what it is.'], ['groups', 'Coloured groups', 'rectangle.3.group', 'Each kind under its own coloured heading.'], ['preview', 'List with a preview', 'sidebar.right', 'A panel shows the line you are on.']].map(([id, t, , d]) => `<button class="lm-look ${S.look === id ? 'on' : ''}" data-act="look-set" data-id="${id}" data-t="look-${id}"><span style="color:var(--c-blue)">${g(id === 'slim' ? 'menu' : id === 'groups' ? 'app' : 'card', 22)}</span><b>${t}</b>${d}</button>`).join('')}</div>
+    <p>Two taps on ⌘ open the bar. Esc closes it.</p><div class="lm-row">Snippet picker key <span class="lm-cap">⌥⌘P</span><span class="lm-b">${g('keyboard', 14)}Change…</span><span class="lm-b">Off</span></div><div class="lm-row">Open at login ${sw('login', true, 'off')}</div>`,
+  cloud: () => `<div class="lm-ph" style="color:var(--c-steel)">${g('icloud', 22)}<b>iCloud</b></div>
+    <div class="lm-status" data-t="cloud-status"><span class="lm-green">${g('tick', 18)}</span>In step with iCloud <small style="display:inline;font-weight:400">${S.synced ? 'Last written 10:42' : 'Last written 10:37'}</small></div>
+    <small>Documents/…/AMS Launch Mate/launch-mate.json</small><div class="lm-row"><span class="lm-b">${g('folder', 14)}Show in Finder</span><button class="lm-b full" style="--bc:var(--c-steel)" data-act="sync" data-t="sync-now">${g('clock', 14)}Sync now</button></div>
+    <div class="lm-two2"><div><h5>Shared between your Macs</h5><small>Snippets and groups · Links · Short names · Web searches · Keys of their own · Apps where snippets stay off</small></div><div><h5>Stays on this Mac</h5><small>What you pick often · The look of the bar · The picker key · The three Hyper switches · Permissions · Safety copies</small></div></div>
+    <small>If both Macs change one thing, the newer change wins. Nothing is deleted.</small>`,
+  removed: () => `<div class="lm-ph" style="color:var(--c-brown)">${g('archive', 22)}<b>Removed</b></div>
+    ${S.removed.length ? S.removed.map(([n, k], i) => `<div class="lm-krow"><span class="nm" style="flex:1">${esc(n)}<small>${esc(k)}</small></span><button class="lm-b" data-act="bring" data-id="${i}" data-t="bring-${i}">${g('plus', 14)}Bring back</button></div>`).join('') : '<p>Nothing has been removed.</p>'}
+    <small>Remove only hides a thing and puts it here. Nothing is deleted.</small>`,
+  guide: () => `<div class="lm-ph" style="color:var(--c-amber)">${g('help', 22)}<b>How it works</b></div><small>One picture and a few short lines per part. The last part:</small><h5>Signs in this app</h5><div data-t="signs">${
+    [['<span style="color:var(--k-app)">' + g('app', 17) + '</span>', 'Violet: an app.'], ['<span style="color:var(--k-link)">' + g('link', 17) + '</span>', 'Orange: a link.'], ['<span style="color:var(--k-snippet)">' + g('snip', 17) + '</span>', 'Magenta: a snippet.'], ['<span style="color:var(--k-command)">' + g('cmd', 17) + '</span>', 'Indigo: a Mac command.'],
+      ['<span style="color:var(--k-answer)">' + g('equal', 17) + '</span>', 'Blue: an answer — a sum, a conversion, a battery level or a speed.'], ['<span class="lm-kwc">rl</span>', 'What you type: a short name or a snippet keyword.'], ['<span class="lm-ret">↩ Open</span>', 'What Return does with the chosen line: Open, Type it, Run or Copy.'],
+      ['<span class="lm-ret">⌘ ⌘</span>', 'Two taps on ⌘ open and close the bar.'], ['<span class="lm-green">' + g('tick', 17) + '</span>', 'Green tick: allowed, copied, done or in step with iCloud.'], ['<span class="lm-warn">' + g('tri', 17) + '</span>', 'Amber triangle or amber words: needs your attention.'],
+      ['<span class="lm-warn">' + g('clock', 17) + '</span>', 'Amber clock: waiting for iCloud to bring the file to this Mac.'], ['<span class="lm-red">Red words</span>', 'Something went wrong.'], ['<span style="color:var(--k-file)">' + g('doc', 17) + '</span>', 'Olive: a file or a folder.'], ['<span class="lm-tray">' + g('tray', 17) + '</span>', 'A small tray: the file is in the collection.'],
+      ['<span style="color:var(--c-sky)">' + g('keyboard', 17) + '</span>', 'Sky: the Keys page. A grey cap with a key on it is the key that opens the thing.'], ['<span class="lm-cap">Hyper C</span>', 'Hyper on a cap: Caps Lock held, or ⌃⌥⇧⌘ together, with that key.'], [rocket(18), 'The rocket with two stars in the menu bar: click it for the menu.']]
+      .map(([s, m]) => `<div class="lm-sign"><span class="sm">${s}</span><span>${m}</span></div>`).join('')}</div>`,
+};
+const stub = n => `<div class="lm-ph"><b>${esc(n)}</b></div><p>This page is not part of the tour.</p>`;
+function winHTML() {
+  const side = SIDE.map(([id, t, ic, c]) => `<button class="${S.spage === id ? 'on' : ''}" data-act="spage" data-id="${id}" data-t="page-${id}"><span style="color:var(--c-${c})">${g(ic, 16)}</span>${t}</button>`).join('');
+  const page = (PAGES[S.spage] || (() => stub((SIDE.find(x => x[0] === S.spage) || [0, 'Settings'])[1])))();
+  return `<div class="lm-win" data-t="win"><div class="lm-tb"><span class="lm-dots"><i data-act="close-settings" data-t="close-settings" title="Close"></i><i></i><i></i></span><span class="lm-ttl">AMS Launch Mate</span></div><div class="lm-wb"><div class="lm-side">${side}<div class="ver">Version 0.4.3 (8)</div></div><div class="lm-pane">${page}</div></div></div>`;
+}
+const KINDS = [['app', 'App', 'app'], ['link', 'Link', 'link'], ['place', 'Folder or file', 'folder'], ['web', 'Web address', 'globe'], ['shortcut', 'Apple Shortcut', 'shortcut']];
+const CHOICES = { app: ['Calendar', 'Notes', 'Reminders'], link: ['Reading list', 'Weather page', 'Capture a task'], shortcut: ['Good night', 'Morning start'] };
+function sheetHTML() {
+  if (S.sheet === 'snip') return `<div class="lm-sheet" data-t="sheet"><h4 style="color:var(--c-magenta)">${g('snip', 20)}New snippet</h4><div><small>Name</small><input type="text" value="" placeholder="Name" aria-label="Name"></div><div><small>Keyword</small><input type="text" value="" placeholder="Keyword" aria-label="Keyword"></div><div><small>Text (the words you marked)</small><input type="text" value="harbour café at nine" aria-label="Text" data-t="snip-text"></div><small>⌘↩ Save · Esc Cancel</small><div class="ft"><button class="lm-b" data-act="sheet-cancel" data-t="sheet-cancel">${g('ban', 14)}Cancel</button><button class="lm-b full dim" style="--bc:var(--c-magenta)">Save</button></div></div>`;
+  const kinds = KINDS.map(([id, t, ic]) => `<button class="${S.kind === id ? 'on' : ''}" data-act="kind" data-id="${id}" data-t="kind-${id}">${g(ic, 14)}${t}</button>`).join('');
+  let pick = '';
+  if (CHOICES[S.kind]) pick = `<div class="lm-pick" data-t="chooser">${CHOICES[S.kind].map(n => `<button class="${S.chosen === n ? 'on' : ''}" data-act="choose" data-id="${esc(n)}" data-t="ch-${n.replace(/\W+/g, '-').toLowerCase()}">${g(KINDS.find(k => k[0] === S.kind)[2], 15)}${esc(n)}${S.chosen === n ? '<span class="lm-sp"></span>' + g('tick', 15) : ''}</button>`).join('')}</div>`;
+  else if (S.kind === 'place') pick = `<div class="lm-row"><span class="lm-b">${g('folder', 14)}Choose…</span><small style="display:inline">No folder or file chosen</small></div>`;
+  else pick = `<input type="text" value="" placeholder="https://… or a page inside an app" aria-label="Web address">`;
+  const hy = S.hyperOn;
+  const rec = S.listening ? `<div class="lm-rec" data-t="rec-box"><span>Practice: stands for your real keys.</span><button data-act="rec" data-t="rec-key">${hy ? 'Hold Caps Lock, press M' : 'Hold ⌥ ⌘, press M'}</button></div>` : '';
+  const canSave = !!S.chosen && !!S.cap;
+  return `<div class="lm-sheet" data-t="sheet"><h4 style="color:var(--c-sky)">${g('keyboard', 20)}New key</h4><div><small>What it opens</small><div class="lm-seg" data-t="kinds">${kinds}</div></div>${pick}
+    <div><small>Its key</small><div class="lm-row"><span class="lm-cap" style="min-width:76px" data-t="cap">${S.listening ? 'Press the key…' : S.cap || 'No key'}</span><button class="lm-b" data-act="listen" data-t="record">${g(S.listening ? 'ban' : 'keyboard', 14)}${S.listening ? 'Cancel' : 'Record key…'}</button><span class="lm-b ${S.chosen ? '' : 'dim'}">Try it</span></div>
+    ${S.listening ? `<small>${hy ? 'Hold Caps Lock (Hyper), or ⌘, ⌥ or ⌃, and press a key. Esc cancels.' : 'Hold ⌘, ⌥ or ⌃ (and ⇧ if you like) and press a key. Esc cancels.'}</small>` : ''}</div>${rec}
+    <div class="ft"><button class="lm-b" data-act="sheet-cancel" data-t="sheet-cancel">${g('ban', 14)}Cancel</button><button class="lm-b full ${canSave ? '' : 'dim'}" data-act="sheet-save" data-t="sheet-save">Save</button></div></div>`;
+}
+const PRACTICE = {
+  two: () => 'Two quick taps on ⌘', pick: () => 'Press ⌥⌘P', tap: () => 'Tap Caps Lock, let go quickly', hold: () => S.holding ? 'Let go of Caps Lock' : 'Hold Caps Lock for a second', hyperC: () => 'Hold Caps Lock, press C',
+};
+function renderStage() {
+  const stg = document.getElementById('stage'), act = document.activeElement, was = act && act.dataset ? act.dataset.f : null, pos = was && act.selectionStart != null ? act.selectionStart : null;
+  const oldPane = stg.querySelector('.lm-pane'), keep = oldPane ? oldPane.scrollTop : 0;
+  const bar = `<div class="lm-mbar"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span class="lm-sp"></span>
+    <button class="lm-item ${S.menu ? 'open' : ''}" data-act="item" data-t="item" aria-label="AMS Launch Mate">${rocket(18)}</button><span>Wed 2 Dec&nbsp; 10:42</span></div>`;
+  const mi = (id, ic, t, k = '') => `<button data-act="${id}" data-t="${id}">${g(ic, 15)}${t}<span class="ky">${k}</span></button>`;
+  const menu = S.menu ? `<div class="lm-ctx" data-t="menu" role="menu">${mi('m-bar', 'search', 'Open the bar')}${mi('m-pick', 'snip', 'Pick a snippet')}${mi('m-new', 'plus', 'New snippet…')}${mi('m-marked', 'plustext', 'New snippet from marked text')}${mi('m-how', 'help', 'How it works')}<hr><div class="gr">${g('help', 13)} Version 0.4.3 (8)</div>${mi('m-settings', 'gear', 'Settings…', '⌘,')}${mi('m-quit', 'ban', 'Quit AMS Launch Mate', '⌘Q')}</div>` : '';
+  const te = S.te ? `<div class="lm-te" data-t="te-win"><div class="lm-tb" style="height:22px;font-size:11.5px"><span class="lm-dots"><i></i><i></i><i></i></span><span class="lm-ttl" style="margin-right:36px">Practice note</span></div>${S.te.marked ? `<div class="lm-doc" data-t="te">Meet at the <mark>harbour café at nine</mark> on Friday.</div>` : `<textarea data-f="te" data-t="te" aria-label="Practice note" spellcheck="false">${esc(S.te.text)}</textarea>`}</div>` : '';
+  const fi = S.fi ? `<div class="lm-fi" data-t="fillin"><b style="color:var(--c-magenta)">${esc(SNIPS.find(s => s.id === S.fi.id).name)}</b><small>Name</small><input type="text" data-f="fi" data-t="fi-name" value="${esc(S.fi.name)}" aria-label="Name"><div class="ft"><button class="lm-b" data-act="fi-cancel" data-t="fi-cancel">${g('ban', 14)}Cancel</button><button class="lm-b full" style="--bc:var(--c-magenta)" data-act="fi-type" data-t="fi-type">${g('tick', 14)}Type it</button></div></div>` : '';
+  const ql = S.ql ? `<div class="lm-ql" data-t="ql"><div class="lm-tb" style="height:26px"><span class="lm-dots"><i data-act="ql-close" data-t="ql-close" title="Close"></i><i></i><i></i></span><span class="lm-ttl" style="margin-right:36px">${esc(S.ql)}</span></div><div class="qb"><span class="lm-fic"></span><span>A quick look at the file, without opening it.</span><small class="lm-small">Esc or the close button goes back to the bar.</small></div></div>` : '';
+  const card = S.card ? `<div class="lm-card" data-t="card" data-act="card-click"><div class="hh">${g('keyboard', 18)}Your keys${S.cardHeld ? '' : '<span>Esc or a click closes</span>'}</div>${[...S.keys].sort((a, b) => (b.cap.startsWith('Hyper') - a.cap.startsWith('Hyper')) || a.cap.localeCompare(b.cap)).map(k => `<div class="rw"><span class="lm-cap">${esc(k.cap)}</span>${g(k.ic, 17)}<span>${esc(k.name)}</span></div>`).join('')}</div>` : '';
+  const practice = S.practice.length ? `<div class="lm-practice" data-t="practice"><small>Practice box. It is not in the real app. It stands in for your keyboard.</small>${S.practice.map(k => `<button data-act="p-${k}" data-t="p-${k}">${PRACTICE[k]()}</button>`).join('')}</div>` : '';
+  stg.innerHTML = `${bar}${menu}${te}${S.bar ? barHTML() : ''}${ql}${practice}${S.settings ? winHTML() : ''}${S.sheet ? sheetHTML() : ''}${fi}${card}${S.toast ? `<div class="lm-toast">${esc(S.toast)}</div>` : ''}`;
+  const np = stg.querySelector('.lm-pane'); if (np) np.scrollTop = keep;
+  let foc = was; if (S.wantFocus && S.bar && !S.fi && !S.sheet) { foc = 'field'; S.wantFocus = false; }
+  if (foc) { const el = stg.querySelector(`[data-f="${foc}"]`); if (el) { el.focus({ preventScroll: true }); const p = pos != null && foc === was ? pos : el.value.length; try { el.setSelectionRange(p, p); } catch {} } }
+  markTarget();
+}
+function toast(t) { S.toast = t; renderStage(); clearTimeout(toast.h); toast.h = setTimeout(() => { S.toast = ''; renderStage(); }, 2600); }
+
+/* ---------- Things the pretend Mac does ---------- */
+function openBar(snip) { set({ menu: false, bar: true, snip: !!snip, q: '', sel: 0, lastFiles: null, note: '', ql: null, wantFocus: true }); renderStage(); emit('bar-open', { snip: !!snip }); }
+function closeBar() { if (!S.bar) return; set({ bar: false, q: '', sel: 0, lastFiles: null, note: '', ql: null, snip: false }); renderStage(); emit('bar-close'); }
+function typeSnippet(s, before = '') {
+  if (!S.te) { toast('The text is typed where your cursor was (practice)'); emit('expand', { id: s.id }); return; }
+  if (/\{ask:/.test(s.text)) { set({ fi: { id: s.id, name: 'neighbour', before } }); renderStage(); emit('fillin-open'); return; }
+  S.te.text = before + expandText(s); renderStage(); emit('expand', { id: s.id });
+}
+function teInput(v) {
+  S.te.text = v;
+  for (const s of [...SNIPS].sort((a, b) => b.typed.length - a.typed.length)) {
+    if (!v.endsWith(s.typed)) continue;
+    const before = v.slice(0, -s.typed.length);
+    if (/[a-z0-9]/i.test(s.typed[0]) && /[a-z0-9]/i.test(before.slice(-1))) continue;
+    S.te.text = before; typeSnippet(s, before); return;
+  }
+}
+function copied(d) { S.note = 'Copied'; renderStage(); emit('pick', d); later(closeBar, 700); }
+function pick(i, how) {
+  const l = lines()[i]; if (!l || l.info) return; S.sel = i;
+  const d = { id: l.id, kind: l.kind, how, n: i + 1 };
+  if (l.hintOnly) { S.q = l.hintOnly; S.sel = 0; set({ wantFocus: true }); renderStage(); return; }
+  if (l.id.startsWith('collect:')) {
+    const what = l.id.slice(8), n = S.collected.length; S.collected = [];
+    if (what === 'files' || what === 'paths') { copied(d); return; }
+    emit('pick', d); closeBar(); toast({ open: `Opened all ${n} (practice)`, show: `Shown all ${n} in Finder (practice)`, empty: 'The collection is empty again' }[what]); return;
+  }
+  if (l.kind === 'answer' || how === 'alt' || (how === 'cmd' && (l.kind === 'link' || l.kind === 'snippet'))) { copied(d); return; }
+  if (how === 'cmd') { emit('pick', d); closeBar(); toast(l.kind === 'command' ? 'It opens in the Shortcuts app (practice)' : 'Shown in Finder (practice)'); return; }
+  if (l.kind === 'snippet') { emit('pick', d); const before = S.te ? S.te.text : ''; closeBar(); typeSnippet(SNIPS.find(s => s.id === l.id), before); return; }
+  if (l.id === 'cmd:New snippet from marked text') { closeBar(); S.sheet = 'snip'; renderStage(); emit('new-snippet'); return; }
+  if (l.id === 'cmd:Card of your keys') { emit('pick', d); closeBar(); set({ card: true, cardHeld: false }); renderStage(); emit('card-show'); return; }
+  if (l.id.startsWith('sc:')) { S.note = 'Running…'; renderStage(); emit('pick', d); later(closeBar, 900); return; }
+  emit('pick', d); closeBar();
+  toast(l.kind === 'command' ? 'Done (practice): ' + l.title : `${l.web ? 'Opens in your browser' : 'Opens'}: ${l.title} (practice)`);
+}
+function press(id, n) {
+  const L = lines(), l = L[S.sel];
+  switch (id) {
+    case 'down': S.sel = (S.sel + 1) % Math.max(1, L.length); renderStage(); emit('move', S.sel); break;
+    case 'up': S.sel = (S.sel + L.length - 1) % Math.max(1, L.length); renderStage(); emit('move', S.sel); break;
+    case 'move': press('down'); break;
+    case 'esc': if (S.ql) { S.ql = null; renderStage(); emit('ql-close'); } else closeBar(); break;
+    case 'enter': case 'cmd': case 'alt': pick(S.sel, id); break;
+    case 'num': pick(n - 1, 'num'); break;
+    case 'tab':
+      if (l && l.kind === 'app') { set({ lastFiles: l.title, q: '', sel: 0, wantFocus: true }); renderStage(); emit('tab', 'lastfiles'); }
+      else if (l && l.folder) { set({ q: l.detail + '/' + l.title + '/', sel: 0, wantFocus: true }); renderStage(); emit('tab', 'inside'); }
+      else press('down');
+      break;
+    case 'look': if (l && l.kind === 'file' && !l.id.startsWith('collect:')) { S.ql = l.title; renderStage(); emit('look'); } break;
+    case 'collect':
+      if (l && l.kind === 'file' && !l.id.startsWith('collect:')) {
+        const at = S.collected.indexOf(l.title); if (at < 0) S.collected.push(l.title); else S.collected.splice(at, 1);
+        S.note = at < 0 ? 'Collected' : 'Taken out'; renderStage(); emit('collect', { n: S.collected.length });
+        later(() => { S.note = ''; renderStage(); }, 1400);
+      }
+      break;
+    default: break;
+  }
+}
+
+const stage = document.getElementById('stage');
+stage.addEventListener('input', ev => {
+  const f = ev.target.dataset && ev.target.dataset.f;
+  if (f === 'field') { S.q = ev.target.value; S.sel = 0; renderStage(); emit('type', S.q); }
+  else if (f === 'te') teInput(ev.target.value);
+  else if (f === 'fi') S.fi.name = ev.target.value;
+});
+stage.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  switch (a) {
+    case 'item': set({ menu: !S.menu, bar: false, q: '' }); renderStage(); if (S.menu) emit('menu-open'); break;
+    case 'm-bar': openBar(false); break;
+    case 'm-pick': openBar(true); break;
+    case 'm-new': S.menu = false; toast('The snippet editor opens (practice)'); break;
+    case 'm-marked': S.menu = false; S.sheet = 'snip'; renderStage(); emit('new-snippet'); break;
+    case 'm-how': set({ menu: false, settings: true, spage: 'guide' }); renderStage(); emit('settings'); break;
+    case 'm-settings': set({ menu: false, settings: true, spage: 'keys' }); renderStage(); emit('settings'); break;
+    case 'm-quit': S.menu = false; toast('Quit is not part of the tour'); break;
+    case 'close-settings': S.settings = false; renderStage(); emit('settings-close'); break;
+    case 'spage': S.spage = id; renderStage(); emit('page', id); break;
+    case 'sw': { const k = el.dataset.k; if (!(k in SW0)) break; if (k !== 'hyperOn' && !S.hyperOn) break; S[k] = !S[k]; renderStage(); emit('sw', { k, on: S[k] }); break; }
+    case 'show-card': set({ card: true, cardHeld: false }); renderStage(); emit('card-show'); break;
+    case 'card-click': if (!S.cardHeld) { S.card = false; renderStage(); emit('card-hide'); } break;
+    case 'new-key': set({ sheet: 'key', kind: 'app', chosen: null, cap: '', listening: false }); renderStage(); emit('newkey'); break;
+    case 'kind': set({ kind: id, chosen: null }); renderStage(); emit('kind', id); break;
+    case 'choose': S.chosen = id; renderStage(); emit('choose', id); break;
+    case 'listen': S.listening = !S.listening; renderStage(); if (S.listening) emit('listen'); break;
+    case 'rec': set({ cap: S.hyperOn ? 'Hyper M' : '⌥⌘M', listening: false }); renderStage(); emit('recorded', S.cap); break;
+    case 'sheet-cancel': S.sheet = null; renderStage(); emit('sheet-cancel'); break;
+    case 'sheet-save':
+      if (S.sheet === 'key' && S.chosen && S.cap) { const k = KINDS.find(x => x[0] === S.kind); S.keys.push({ cap: S.cap, name: S.chosen, kind: k[1], ic: k[2] }); S.sheet = null; renderStage(); emit('key-saved'); }
+      else toast('Choose what it opens and record a key first.');
+      break;
+    case 'look-set': S.look = id; renderStage(); emit('look-set', id); break;
+    case 'sync': S.synced = true; renderStage(); emit('sync'); break;
+    case 'bring': S.removed.splice(+id, 1); renderStage(); emit('bring-back'); break;
+    case 'line': S.sel = +id; pick(+id, 'enter'); break;
+    case 'num': pick(+id - 1, 'num'); break;
+    case 'key': press(id); break;
+    case 'ql-close': S.ql = null; renderStage(); emit('ql-close'); break;
+    case 'fi-type': { const s = SNIPS.find(x => x.id === S.fi.id); S.te.text = S.fi.before + expandText(s, S.fi.name); S.fi = null; renderStage(); emit('expand', { id: s.id, filled: true }); break; }
+    case 'fi-cancel': S.fi = null; renderStage(); break;
+    case 'p-two': if (S.bar) closeBar(); else openBar(false); break;
+    case 'p-pick': if (S.bar && S.snip) closeBar(); else openBar(true); break;
+    case 'p-tap':
+      if (!S.hyperOn) { toast('Hyper is off, so Caps Lock is just Caps Lock.'); break; }
+      if (!S.tapEsc) { toast('"A short tap is Escape" is off.'); break; }
+      if (S.bar) closeBar(); else toast('Escape was sent to the app in front.');
+      emit('tap'); break;
+    case 'p-hold':
+      if (!S.hyperOn || !S.holdCard) { toast('Hyper and its card must be on (Settings › Keys).'); break; }
+      S.holding = !S.holding; S.card = S.holding; S.cardHeld = S.holding; renderStage(); emit(S.holding ? 'card-show' : 'card-hide'); break;
+    case 'p-hyperC':
+      if (!S.hyperOn) { toast('Hyper is off. Switch it on in Settings › Keys first.'); break; }
+      toast('Calendar comes to the front (practice)'); emit('own-key', 'C'); break;
+    default: break;
+  }
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') {
+    if (S.ql) { S.ql = null; renderStage(); emit('ql-close'); }
+    else if (S.fi) { S.fi = null; renderStage(); }
+    else if (S.sheet) { S.sheet = null; renderStage(); emit('sheet-cancel'); }
+    else if (S.card && !S.cardHeld) { S.card = false; renderStage(); emit('card-hide'); }
+    else if (S.bar) closeBar();
+    else if (S.settings) { S.settings = false; renderStage(); emit('settings-close'); }
+    else if (S.menu) { S.menu = false; renderStage(); }
+    return;
+  }
+  const a = document.activeElement; if (!S.bar || !a || !a.dataset || a.dataset.f !== 'field') return;
+  const k = ev.key, ret = k === 'Enter';
+  if (k === 'ArrowDown') { ev.preventDefault(); press(ev.altKey ? 'down' : 'down'); }
+  else if (k === 'ArrowUp') { ev.preventDefault(); press(ev.altKey ? 'collect' : 'up'); }
+  else if (ret) { ev.preventDefault(); press(ev.metaKey ? 'cmd' : ev.altKey ? 'alt' : 'enter'); }
+  else if (k === 'Tab') { ev.preventDefault(); press(ev.shiftKey ? 'up' : 'tab'); }
+  else if (ev.metaKey && /^[1-9]$/.test(k)) { ev.preventDefault(); press('num', +k); }
+  else if (ev.metaKey && k.toLowerCase() === 'y') { ev.preventDefault(); press('look'); }
+  else if (k === 'Backspace' && S.lastFiles && !S.q) { S.lastFiles = null; renderStage(); }
+});
+
+/* ---------- Lessons (see → try → check). Every step's setup resets what that step needs. ---------- */
+const BAR = o => scene({ bar: true, ...o });
+const KEYSP = o => scene({ settings: true, spage: 'keys', ...o });
+const LESSONS = [
+  { title: 'The bar', icon: 'search', steps: [
+    { kind: 'look', head: 'A rocket in the menu bar', text: 'AMS Launch Mate has no Dock icon and no window at the start. Its place is a small rocket taking off in the menu bar: yellow stars, a blue window and an orange flame. Its body is dark by day and light by night.', target: 'item', setup: () => scene({}) },
+    { kind: 'try', head: 'Click the rocket', text: 'Click the rocket to see its menu.', target: 'item', setup: () => scene({}), wait: 'menu-open', ok: 'The menu: "Open the bar", "Pick a snippet", "New snippet…", "New snippet from marked text", "How it works", the version, "Settings…" and "Quit AMS Launch Mate". A red or amber line on top means something needs you.' },
+    { kind: 'try', head: 'Two taps on ⌘', text: 'In the practice box, press "Two quick taps on ⌘".', hint: 'On your Mac you tap the ⌘ key twice, quickly, in any app. The practice box stands in for your keyboard.', target: 'p-two', setup: () => scene({ practice: ['two'] }), wait: 'bar-open', ok: 'The bar opens in the middle of the screen. The app you were in keeps the keyboard. The same two taps close it again.' },
+    { kind: 'try', head: 'Type a few letters', text: 'Type "re" in the field.', target: 'field', setup: () => BAR({}), wait: 'type', when: d => d.trim().toLowerCase() === 're', robot: { type: 'type', value: 're' }, ok: 'Apps, links, commands and snippets appear, each kind under its own coloured heading. The grey capsule, such as "rem" or "rl", is what you type to find that line first. Your own AMS apps come first, and what you pick often rises.' },
+    { kind: 'try', head: 'Move down', text: 'Press "↑ ↓ Move" in the strip of keys under the lines.', hint: 'On your Mac: the ↓ key, or Tab. ↑ goes back up.', target: 'k-move', setup: () => BAR({ q: 're' }), wait: 'move', ok: 'The chosen line is the one with ↩ and its word at the right. The other lines show ⌘ and a number. From the last line, ↓ goes back to the first.' },
+    { kind: 'try', head: 'Take a line at once', text: 'Press "⌘3" at the right of the third line.', hint: 'On your Mac: hold ⌘ and press 3.', target: 'n-3', setup: () => BAR({ q: 're' }), wait: 'pick', when: d => d.how === 'num' && d.n === 3, ok: 'The third line is taken at once, as ↩ would do. ⌘1 to ⌘9 reach up to nine lines. In the coloured groups the numbers run down the screen.' },
+    { kind: 'check', head: 'Quick check', text: 'The bar is open. How do you close it?', answers: ['Press Esc, or tap ⌘ twice again', 'Click the rocket twice', 'Wait: it closes by itself'], right: 0, ok: 'Right. The bar also closes after you pick a line, or when another window takes the keyboard.', setup: () => BAR({}) },
+  ]},
+  { title: 'Apps, links, answers', icon: 'equal', steps: [
+    { kind: 'try', head: 'A short name', text: 'Type "rem".', target: 'field', setup: () => BAR({}), wait: 'type', when: d => d.trim().toLowerCase() === 'rem', robot: { type: 'type', value: 'rem' }, ok: 'Reminders is first, with the capsule "rem". A short name puts an app first at once. You give short names to apps and links in Settings › Short names and Links.' },
+    { kind: 'look', head: 'Your own apps come first', text: 'Names that start with "AMS" get a small lift, and the grey words say "Your app". What you pick often rises too.', target: 'line-0', setup: () => BAR({ q: 'ga' }) },
+    { kind: 'try', head: 'A sum', text: 'Type "15% of 240".', target: 'field', setup: () => BAR({}), wait: 'type', when: d => d.trim().toLowerCase() === '15% of 240', robot: { type: 'type', value: '15% of 240' }, ok: 'The answer, 36, stands on top in blue. ↩ copies it, and the bar says "Copied". Plus, minus, times, divide, brackets and percent all work.' },
+    { kind: 'look', head: 'Units, money and times', text: '"5 km in mi" gives 3.11 mi. "100 usd in sek" uses the day’s rate from the European Central Bank. "3pm in Tokyo" gives the time there, with the weekday when the day differs. This copy uses invented rates.', target: 'line-0', setup: () => BAR({ q: '5 km in mi' }) },
+    { kind: 'try', head: 'A web address', text: 'Type "example.com".', target: 'field', setup: () => BAR({}), wait: 'type', when: d => d.trim().toLowerCase() === 'example.com', robot: { type: 'type', value: 'example.com' }, ok: 'An orange line, "Open example.com". ↩ opens it in your usual browser, ⌘↩ copies the address.' },
+    { kind: 'try', head: 'A web search', text: 'Type "g cats": a short word, a space, then your words.', target: 'field', setup: () => BAR({}), wait: 'type', when: d => d.trim().toLowerCase() === 'g cats', robot: { type: 'type', value: 'g cats' }, ok: '"Search Google for cats". Ready: g Google, yt YouTube, w Wikipedia, m Maps, d DuckDuckGo. Add or change them in Settings › Web searches.' },
+    { kind: 'try', head: 'Mac actions', text: 'Type "bluetooth".', target: 'field', setup: () => BAR({}), wait: 'type', when: d => d.trim().toLowerCase() === 'bluetooth', robot: { type: 'type', value: 'bluetooth' }, ok: 'An indigo line that opens that page of System Settings. In the same way: CleanShot lines (when CleanShot X is installed), "Switch day and night look", "battery" for your device levels, and "Internet speed test".' },
+    { kind: 'try', head: 'An Apple Shortcut', text: 'Every Shortcut of your Mac is a line. Click the first one.', target: 'line-0', setup: () => BAR({ q: 'shortcut' }), wait: 'pick', when: d => d.id.startsWith('sc:'), ok: 'The bar says "Running…". ⌘↩ opens the Shortcut in the Shortcuts app instead, to change it. A Shortcut can have a key of its own too.' },
+    { kind: 'check', head: 'Quick check', text: 'What does "g red cats" do?', answers: ['It searches Google for "red cats" in your browser', 'It finds a file called red cats', 'It types "g red cats" in the app you are in'], right: 0, ok: 'Right. The short word, a space, then the words to search for.', setup: () => BAR({ q: 'g red cats' }) },
+  ]},
+  { title: 'Snippets', icon: 'snip', steps: [
+    { kind: 'look', head: 'The Snippets page', text: 'Settings › Snippets. Groups stand on the left, each with a colour dot, a number and an On switch. A group can have a sign that is typed in front of every keyword: Letters has ";", Signs has "!!". If Alfred expands the same keywords, a red line warns you.', target: 'groups', setup: () => scene({ settings: true, spage: 'snippets' }) },
+    { kind: 'try', head: 'Type a keyword', text: 'Click the practice note and type ";reg".', hint: 'On your Mac you do this in any app, for example TextEdit.', target: 'te', setup: () => scene({ te: { text: '' } }), wait: 'expand', when: d => d.id === 'demo-1', robot: { type: 'type', value: ';reg' }, ok: 'The keyword is erased and the text is typed at once, with no ending key. The clipboard is never touched. A keyword that starts with a sign works anywhere; one that starts with a letter works only at the start of a word.' },
+    { kind: 'check', head: 'Quick check', text: 'The group Letters types ";" in front. The snippet’s keyword is "reg". What do you type?', answers: [';reg', 'reg', 'reg;'], right: 0, ok: 'Right: the group’s sign, then the keyword.', setup: () => scene({ settings: true, spage: 'snippets' }) },
+    { kind: 'try', head: 'A snippet that asks', text: 'In the practice note, type ";ty".', target: 'te', setup: () => scene({ te: { text: '' } }), wait: 'fillin-open', robot: { type: 'type', value: ';ty' }, ok: 'A small window asks for the word the snippet needs, here "Name". It comes from {ask:Name} in the text.' },
+    { kind: 'try', head: 'Fill in and type', text: 'The answer is "neighbour". Press "Type it".', target: 'fi-type', setup: () => scene({ te: { text: '' }, fi: { id: 'demo-2', name: 'neighbour', before: '' } }), wait: 'expand', when: d => d.filled, ok: 'The text is typed with your answer. {date -1d:long} became yesterday’s date, and {cursor} left the cursor in the middle. {date}, {time} and {clipboard} fill in by themselves. Cancel or Esc types nothing.' },
+    { kind: 'try', head: 'The snippet picker', text: 'In the practice box, press "Press ⌥⌘P".', hint: 'That is the picker’s own key. You can change or switch it off in Settings › The bar.', target: 'p-pick', setup: () => scene({ te: { text: '' }, practice: ['pick'] }), wait: 'bar-open', when: d => d.snip, ok: 'The bar opens with "Snippets only". Only snippets are found, also those with no keyword. With nothing typed, the ones you use most come first.' },
+    { kind: 'try', head: 'Pick a snippet', text: 'Click the first line.', target: 'line-0', setup: () => scene({ te: { text: '' }, bar: true, snip: true, wantFocus: true }), wait: 'expand', when: d => d.id === 'demo-1', ok: '↩ types the snippet where your cursor was, with nothing erased. ⌘↩ copies the text instead. The same key again, or Esc, closes the bar.' },
+    { kind: 'try', head: 'New snippet from marked text', text: 'In the practice note the words "harbour café at nine" are marked. Click "New snippet from marked text" in the rocket menu.', target: 'm-marked', setup: () => scene({ te: { text: '', marked: true }, menu: true }), wait: 'new-snippet', ok: 'The editor opens with the marked text filled in. You give it a name and a keyword, then Save (⌘↩) or Cancel (Esc). Nothing is saved before Save. The same line is in the bar.' },
+  ]},
+  { title: 'Files', icon: 'doc', steps: [
+    { kind: 'try', head: 'A space first', text: 'Type a space, then "lisbon".', target: 'field', setup: () => BAR({}), wait: 'type', when: d => d === ' lisbon', robot: { type: 'type', value: ' lisbon' }, ok: 'Files and folders from the whole Mac, in olive: up to 9, the best fit of the name first, then the one opened last. Files do not mix with the other lines. Nothing is sent anywhere.' },
+    { kind: 'try', head: 'Look at it', text: 'Press "⌘Y Look at it" in the strip. The other keys: ↩ opens, ⌘↩ shows in Finder, ⌥↩ copies the path.', hint: 'On your Mac: hold ⌘ and press Y.', target: 'k-look', setup: () => BAR({ q: ' lisbon' }), wait: 'look', ok: 'A quick look at the file without opening it. Esc or its close button goes back to the bar.' },
+    { kind: 'try', head: 'Words inside files', text: 'Type "in tax return 2026".', target: 'field', setup: () => BAR({}), wait: 'type', when: d => d.trim().toLowerCase() === 'in tax return 2026', robot: { type: 'type', value: 'in tax return 2026' }, ok: 'Files that have those words inside. Type "in ", then the words. That is all it takes.' },
+    { kind: 'try', head: 'Walk through folders', text: 'Type "~/Doc".', target: 'field', setup: () => BAR({}), wait: 'type', when: d => d.trim().toLowerCase() === '~/doc', robot: { type: 'type', value: '~/Doc' }, ok: '"~" is your home folder. What starts with Doc is listed. After a "/" the inside of that folder is listed, and typing narrows it. ⇥ on a folder goes inside.' },
+    { kind: 'try', head: 'An app’s last files', text: 'The line for Pages is chosen. Press "⇥ Its last files".', hint: 'On your Mac: the Tab key.', target: 'k-tab', setup: () => BAR({ q: 'pages' }), wait: 'tab', when: d => d === 'lastfiles', ok: 'The app’s name stands in a capsule left of the field and its last files are listed, newest first. Typing narrows the list; Backspace in the empty field goes back to the apps.' },
+    { kind: 'try', head: 'Collect a file', text: 'One file is collected already. Press "⌥↑ Collect" to add the first line.', hint: 'On your Mac: hold ⌥ and press ↑.', target: 'k-collect', setup: () => BAR({ q: ' lisbon', collected: ['Lisbon tickets.pdf'] }), wait: 'collect', ok: 'A line under the field says "2 collected: …", and a small tray marks each collected file. ⌥↑ on a collected file takes it out again.' },
+    { kind: 'try', head: 'Use the collection', text: 'With the field empty, the bar offers five lines. Click "Copy the 2 files".', target: 'line-2', setup: () => BAR({ collected: ['Lisbon tickets.pdf', 'Lisbon trip plan.pages'] }), wait: 'pick', when: d => d.id === 'collect:files', ok: 'The files themselves are on the clipboard, ready to paste into Finder or a mail. The collection is empty again. It also empties when you quit the app.' },
+    { kind: 'check', head: 'Quick check', text: 'How do you walk through folders?', answers: ['Type ~ or / first', 'Type a space first', 'Type "in " first'], right: 0, ok: 'Right. A space first finds a name, "in " finds words inside, ~ or / walks folders.', setup: () => BAR({ q: '~/Doc' }) },
+  ]},
+  { title: 'Keys and Hyper', icon: 'keyboard', steps: [
+    { kind: 'look', head: 'The Keys page', text: 'Settings › Keys, in sky blue. The first block is the Hyper key. The second block, "Your keys", is a list: the key cap, the thing it opens, and in grey what it is: App, Link, Folder or file, Web address or Apple Shortcut.', target: 'keys-list', setup: () => KEYSP({}) },
+    { kind: 'try', head: 'Switch Hyper on', text: 'Switch on "Caps Lock is the Hyper key".', target: 'sw-hyperOn', setup: () => KEYSP({}), wait: 'sw', when: d => d.k === 'hyperOn' && d.on, ok: 'It starts off; you switch it on yourself. Now the two switches under it work. While it is on, Caps Lock no longer writes capital letters. If another tool changed Caps Lock already, an amber line says so and Launch Mate leaves it alone.' },
+    { kind: 'try', head: 'A short tap is Escape', text: 'The bar is open. In the practice box, press "Tap Caps Lock, let go quickly".', target: 'p-tap', setup: () => BAR({ hyperOn: true, practice: ['tap'] }), wait: 'bar-close', ok: 'A tap of up to 0.3 seconds is Escape, so the bar closes. It has its own switch, "A short tap is Escape".' },
+    { kind: 'try', head: 'Hold for the card', text: 'Press "Hold Caps Lock for a second".', target: 'p-hold', setup: () => scene({ hyperOn: true, practice: ['hold'] }), wait: 'card-show', ok: 'The card lists every key and what it opens, Hyper keys first. It goes when you let go. The card is also the bar line "Card of your keys" and the button "Show the card"; then Esc or a click closes it.' },
+    { kind: 'try', head: 'Hyper and a key', text: 'Press "Hold Caps Lock, press C".', target: 'p-hyperC', setup: () => scene({ hyperOn: true, practice: ['hyperC'] }), wait: 'own-key', ok: 'Hyper C opens Calendar. Hold Caps Lock and press a key: it counts as ⌃⌥⇧⌘ held together, a set of keys no other app uses.' },
+    { kind: 'try', head: 'A new key', text: 'Click "New key".', target: 'new-key', setup: () => KEYSP({ hyperOn: true }), wait: 'newkey', ok: 'A window with Cancel and Save (Esc is Cancel). Step one: what it opens. Step two: its key.' },
+    { kind: 'try', head: 'What it opens', text: 'Click "Apple Shortcut", then "Morning start".', target: 'kind-shortcut', on: { kind: 'ch-morning-start' }, setup: () => KEYSP({ hyperOn: true, sheet: 'key', kind: 'app' }), wait: 'choose', when: d => d === 'Morning start', ok: 'Five kinds: an App, one of your Links, a Folder or file, a Web address (pages inside apps such as amspara://capture work too) or an Apple Shortcut.' },
+    { kind: 'try', head: 'Record the key', text: 'Click "Record key…", then press the practice key that appears in the window.', target: 'record', on: { listen: 'rec-key' }, setup: () => KEYSP({ hyperOn: true, sheet: 'key', kind: 'shortcut', chosen: 'Morning start' }), wait: 'recorded', ok: 'A key needs ⌘, ⌃ or ⌥ (or Caps Lock when Hyper is on), so ordinary typing is never caught. A key used inside Launch Mate already is refused in red, such as "Safari has this key already".' },
+    { kind: 'try', head: 'Save it', text: 'Click "Save".', target: 'sheet-save', setup: () => KEYSP({ hyperOn: true, sheet: 'key', kind: 'shortcut', chosen: 'Morning start', cap: 'Hyper M' }), wait: 'key-saved', ok: 'The new row stands in the list. From now on that key runs the Shortcut from anywhere. An amber triangle on a row says that another app uses the key already, or that its link was removed.' },
+  ]},
+  { title: 'Signs and iCloud', icon: 'sign', steps: [
+    { kind: 'look', head: 'Signs in this app', text: 'Settings › How it works ends with "Signs in this app". A colour means one thing: violet an app, orange a link, magenta a snippet, indigo a command, blue an answer, olive a file, sky the Keys page. Green tick: done or in step. Amber: needs you. Red: something went wrong.', target: 'signs', setup: () => scene({ settings: true, spage: 'guide' }) },
+    { kind: 'try', head: 'Your things in iCloud', text: 'Click "Sync now".', target: 'sync-now', setup: () => scene({ settings: true, spage: 'cloud' }), wait: 'sync', ok: 'Green tick "In step with iCloud", with the time it was last written. Snippets, links, short names, searches and keys also live in one file in iCloud, so a second Mac gets them by itself. An amber clock means waiting for iCloud; a red triangle means the shared file cannot be read.' },
+    { kind: 'try', head: 'Removed: nothing is deleted', text: 'Click "Bring back" on the first line.', target: 'bring-0', setup: () => scene({ settings: true, spage: 'removed' }), wait: 'bring-back', ok: 'Remove only hides a thing and puts it here. Bring back returns it. On two Macs, Remove on one removes on the other too, and it waits here.' },
+    { kind: 'try', head: 'The three looks', text: 'Click "List with a preview".', target: 'look-preview', setup: () => scene({ settings: true, spage: 'bar' }), wait: 'look-set', when: d => d === 'preview', ok: 'Slim list: one list, every line says in grey what it is. Coloured groups: a heading per kind (the look the bar starts with). List with a preview: a panel shows the line you are on.' },
+  ]},
+];
+
+/* ---------- Tour engine (reusable) ---------- */
+let ci = 0, si = 0, solved = false, targetOff = false;
+const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
+let doneChapters = new Set(JSON.parse(store.get('launchmate-done') || '[]'));
+
+function emit(name, data) {
+  const st = LESSONS[ci]?.steps[si]; if (!st || solved || st.kind !== 'try') return;
+  if (st.on && st.on[name]) { markTarget(st.on[name]); return; }
+  if ((st.wait === name || st.alt === name) && (!st.when || st.when(data))) succeed(st.ok);
+}
+function succeed(msg) {
+  solved = true; targetOff = true; const fb = document.getElementById('fb'); if (fb) { fb.textContent = '✓ ' + msg; fb.className = 'feedback'; }
+  const nx = document.getElementById('next'); if (nx) { nx.disabled = false; nx.focus({ preventScroll: true }); }
+  markTarget();
+}
+let curTarget = null;
+function markTarget(t) {
+  if (t !== undefined) curTarget = t;
+  document.querySelectorAll('.target').forEach(e => e.classList.remove('target'));
+  if (!curTarget || targetOff) return;
+  const q = n => document.querySelector(`#stage [data-t="${CSS.escape(n)}"]`);
+  // If the thing to click is out of sight (a window or the panel was closed), point at the way back to it.
+  const el = q(curTarget) || (S.sheet ? q('sheet-cancel') : S.fi ? q('fi-cancel') : S.settings ? q('close-settings') : S.bar ? q('field') : q('item'));
+  if (el) {
+    el.classList.add('target');
+    const pane = el.closest('.lm-pane');
+    if (pane && pane !== el) { let top = 0, n = el; while (n && n !== pane) { top += n.offsetTop; n = n.offsetParent; } const bot = top + el.offsetHeight; if (top < pane.scrollTop || bot > pane.scrollTop + pane.clientHeight) pane.scrollTop = Math.max(0, top - 40); }
+  }
+}
+function renderRail() {
+  const total = LESSONS.reduce((n, l) => n + l.steps.length, 0);
+  const before = LESSONS.slice(0, ci).reduce((n, l) => n + l.steps.length, 0) + si;
+  document.getElementById('rail').innerHTML = `<div class="brand">${tile(40)}<div><h1>Launch Mate Tour</h1><small>Written for AMS Launch Mate 0.4.3 (build 8) · about 15 minutes</small></div></div>
+    ${LESSONS.map((l, i) => `<button class="chap ${i === ci ? 'cur' : ''} ${doneChapters.has(i) ? 'done' : ''}" data-ch="${i}">${icon(l.icon)}<span>${l.title}</span><span class="n">${doneChapters.has(i) ? '✓' : l.steps.length + ' steps'}</span></button>`).join('')}
+    <button class="chap ${ci === LESSONS.length ? 'cur' : ''}" data-ch="${LESSONS.length}">${icon('trophy')}<span>On your Mac</span></button>
+    <div class="bar"><i style="width:${Math.round(100 * Math.min(before, total) / total)}%"></i></div>
+    <p class="railnote">Everything here is a practice copy. Nothing changes on your Mac.</p>`;
+}
+document.getElementById('rail').addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (b) goChapter(+b.dataset.ch); });
+
+function goChapter(i) {
+  ci = i; si = 0; clearTimers(); S = START();
+  const L = LESSONS[i]; if (L && L.setup) L.setup();   // bring the pretend Mac to where that chapter starts
+  renderStep();
+}
+
+function renderStep() {
+  renderRail();
+  const coach = document.getElementById('coach'), fin = document.getElementById('finish');
+  if (ci >= LESSONS.length) { renderFinish(); coach.hidden = true; return; }
+  coach.hidden = false; fin.hidden = true;
+  const L = LESSONS[ci], st = L.steps[si];
+  solved = st.kind === 'look'; targetOff = false;
+  if (st.setup) st.setup();
+  S.toast = '';
+  const kindName = { look: 'Look', try: 'Try it', check: 'Check' }[st.kind];
+  coach.innerHTML = `<div class="eyebrow">${icon(L.icon)} ${esc(L.title)} <span class="kind">· ${kindName} · step ${si + 1} of ${L.steps.length}</span></div>
+    <div><h2>${esc(st.head)}</h2><p>${esc(st.text)}</p>${st.hint ? `<p style="color:var(--muted);font-size:13px">${esc(st.hint)}</p>` : ''}</div>
+    <div class="btns">${ci + si > 0 ? '<button class="btn ghost" id="back">Back</button>' : ''}<button class="btn main-b" id="next" ${solved ? '' : 'disabled'}>${si === L.steps.length - 1 ? 'Finish chapter' : 'Next'}</button></div>
+    ${st.kind === 'check' ? `<div class="answers">${st.answers.map((a, i) => `<button class="ans" data-a="${i}">${esc(a)}</button>`).join('')}</div>` : ''}
+    <p class="feedback" id="fb"></p>`;
+  curTarget = st.target || null;
+  renderStage();
+  if (st.kind === 'check') coach.querySelectorAll('.ans').forEach(b => b.onclick = () => {
+    const fb = document.getElementById('fb');
+    if (+b.dataset.a === st.right) { coach.querySelectorAll('.ans').forEach(x => x.disabled = true); b.classList.add('right'); succeed(st.ok); }
+    else { b.classList.add('wrong'); fb.textContent = 'Not quite. Try another answer.'; fb.className = 'feedback no'; }
+  });
+  document.getElementById('next').onclick = next;
+  const bk = document.getElementById('back'); if (bk) bk.onclick = back;
+}
+function next() {
+  const L = LESSONS[ci];
+  if (si < L.steps.length - 1) { si++; renderStep(); return; }
+  doneChapters.add(ci); store.set('launchmate-done', JSON.stringify([...doneChapters]));
+  goChapter(ci + 1);
+}
+function back() { if (si > 0) { si--; renderStep(); } else if (ci > 0) { goChapter(ci - 1); } }
+
+function renderFinish() {
+  const fin = document.getElementById('finish'); fin.hidden = false;
+  clearTimers(); S = START(); curTarget = null; renderStage();
+  const items = ['Click the rocket in your menu bar. Look at the menu and the version.',
+    'Tap ⌘ twice. Type a few letters of an app and press ↓ and ↩. Tap ⌘ twice again to close it.',
+    'Type "15% of 240", then "g red cats", in the bar.',
+    'Type a space and part of a file name. Press ⌘Y to look at the file, ⌥↑ to collect it, and ⌥↑ again to take it out.',
+    'Open TextEdit and type one of your snippet keywords. The words should turn into your text.',
+    'Settings › Keys: switch on "Caps Lock is the Hyper key".',
+    'Press Hyper T, Hyper W and Hyper A (hold Caps Lock and press the letter): CleanShot reads text, captures a window and captures an area.',
+    'Tap Caps Lock alone: it is Escape. Hold it alone for a second: the card of your keys shows.',
+    'Settings › iCloud: read the status line. Settings › Removed: see that nothing is deleted.'];
+  let ticks = JSON.parse(store.get('launchmate-real') || '[]');
+  fin.innerHTML = `<h3>Now try it on your real Mac</h3>${items.map((t, i) => `<label><input type="checkbox" id="real-${i}" ${ticks.includes(i) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn main-b" id="again">Start the tour again</button></div>`;
+  fin.querySelectorAll('input').forEach((c, i) => c.onchange = () => { ticks = ticks.filter(x => x !== i); if (c.checked) ticks.push(i); store.set('launchmate-real', JSON.stringify(ticks)); });
+  document.getElementById('again').onclick = () => goChapter(0);
+}
+
+/* Fit the 960×560 pretend Mac into its box */
+function fit() { const box = document.getElementById('stagebox'); document.getElementById('stage').style.transform = `scale(${box.clientWidth / 960})`; }
+new ResizeObserver(fit).observe(document.getElementById('stagebox'));
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName !== 'INPUT') { const n = document.getElementById('next'); if (n && !n.disabled && document.activeElement !== n) n.click(); } });
+goChapter(0); fit();
+</script>

@@ -239,7 +239,7 @@ enum GuideData {
                 "The Keys page has a switch, Caps Lock is the Hyper key. It starts off; you switch it on yourself.",
                 "On: hold Caps Lock and press another key, and the Mac counts ⌃⌥⇧⌘ held together, called Hyper. That gives you a whole set of keys no other app uses.",
                 "A short tap on Caps Lock alone (up to 0.3 seconds) is Escape. This has its own switch, A short tap is Escape, which is on.",
-                "Holding Caps Lock alone for 1 second shows the card of your keys. Its own switch, Holding it shows the card of your keys, is on.",
+                "Holding Caps Lock alone for 1 second shows the card of your keys. Its own switch, Holding it for a second shows the card of your keys, is on.",
                 "While this is on, Caps Lock no longer writes capital letters. Switching it off, or quitting the app, gives Caps Lock back.",
                 "It uses the Mac's own key swap and a key watcher that needs the permission Type for you (Accessibility), which you gave already. The swap is made again at every start of the app, because a restart of the Mac forgets it.",
                 "If another tool has changed Caps Lock already, Launch Mate leaves it alone and says so in amber: Another tool has changed Caps Lock already. Launch Mate leaves it alone.",
