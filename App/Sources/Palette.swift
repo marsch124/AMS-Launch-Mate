@@ -1,0 +1,77 @@
+import SwiftUI
+import AppKit
+import LaunchCore
+
+/// The colours of the app, each pleasing by day and by night. Never teal.
+enum Palette {
+    private static func dynamic(day: UInt32, night: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let hex = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? night : day
+            return NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                           blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        })
+    }
+
+    /// A snippet group's colour by its name in the file (see `GroupColour.names`).
+    static func colour(named name: String) -> Color {
+        switch name {
+        case "violet": return dynamic(day: 0x7A3FD1, night: 0xB48CFF)
+        case "magenta": return dynamic(day: 0xC2188F, night: 0xFF6FD0)
+        case "blue": return dynamic(day: 0x1F6FE0, night: 0x6BB0FF)
+        case "orange": return dynamic(day: 0xD9660A, night: 0xFF9F45)
+        case "green": return dynamic(day: 0x2E8B2E, night: 0x6FD36F)
+        case "red": return dynamic(day: 0xD12F2F, night: 0xFF7B72)
+        case "amber": return dynamic(day: 0xA87400, night: 0xFFC83D)
+        case "indigo": return dynamic(day: 0x4B4FD6, night: 0x9A9DFF)
+        case "pink": return dynamic(day: 0xD63A72, night: 0xFF8DB4)
+        case "brown": return dynamic(day: 0x8A5A2B, night: 0xD0A06A)
+        default: return .secondary
+        }
+    }
+
+    /// In the bar a colour says what kind of thing a line is.
+    static func colour(for kind: Candidate.Kind) -> Color {
+        switch kind {
+        case .app: return colour(named: "violet")
+        case .link: return colour(named: "orange")
+        case .snippet: return colour(named: "magenta")
+        case .command: return colour(named: "indigo")
+        case .answer: return colour(named: "blue")
+        }
+    }
+
+    /// The page colours of the settings window.
+    static let snippets = colour(named: "magenta")
+    static let links = colour(named: "orange")
+    static let shortNames = colour(named: "violet")
+    static let bar = colour(named: "blue")
+    static let alfred = colour(named: "indigo")
+    static let permissions = colour(named: "green")
+    static let removed = colour(named: "brown")
+    static let guide = colour(named: "amber")
+    static let news = colour(named: "pink")
+}
+
+extension Candidate.Kind {
+    /// The word for one line ("App") and for a group heading ("Apps").
+    var word: String {
+        switch self {
+        case .answer: return "Answer"
+        case .app: return "App"
+        case .link: return "Link"
+        case .snippet: return "Snippet"
+        case .command: return "Command"
+        }
+    }
+    var heading: String { self == .answer ? "Answer" : word + "s" }
+    /// Apple's symbol for the kind.
+    var symbol: String {
+        switch self {
+        case .answer: return "equal.circle"
+        case .app: return "app"
+        case .link: return "link"
+        case .snippet: return "text.cursor"
+        case .command: return "command"
+        }
+    }
+}

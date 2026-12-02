@@ -1,0 +1,379 @@
+import SwiftUI
+import AppKit
+
+// "How it works" and "What's new" of AMS Launch Mate. Everything to edit is in the lists of `GuideData`:
+// `parts` (one picture and a few one-sentence lines per part), `signs` and `releases` (newest first).
+
+enum Guide {
+    static var version: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1"
+    }
+    static var build: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+    }
+}
+
+// MARK: - The data
+
+/// One line under a picture: one short sentence. A number ties it to the numbered circle on the picture.
+struct GuideLine: Identifiable {
+    let id = UUID()
+    let number: Int?
+    let text: String
+    init(_ text: String) { number = nil; self.text = text }
+    init(_ number: Int, _ text: String) { self.number = number; self.text = text }
+}
+
+/// One part of "How it works".
+struct GuidePart: Identifiable {
+    var id: String { title }
+    let title: String
+    let symbol: String
+    let colour: Color
+    /// The picture's name: "<name>-day.png" and "<name>-night.png" in the app. nil = no picture.
+    let picture: String?
+    let lines: [GuideLine]
+    /// Numbered circles on the picture: number, and the place as 0…1 from the left and from the top.
+    var marks: [(number: Int, x: Double, y: Double)] = []
+}
+
+/// A sign in "Signs in this app".
+struct GuideSign: Identifiable {
+    enum Sample {
+        case symbol(String, Color)
+        case words(String, Color)
+        case capsule(String)
+        case dot(Color)
+    }
+    let id = UUID()
+    let sample: Sample
+    let meaning: String
+}
+
+/// One version in "What's new": small headings, each with plain-word bullets.
+struct Release: Identifiable {
+    var id: String { version }
+    let version: String
+    let date: String
+    let sections: [(heading: String, items: [String])]
+    var closing: String? = nil
+}
+
+enum GuideData {
+    static let parts: [GuidePart] = [
+        GuidePart(title: "The bar", symbol: "magnifyingglass", colour: Palette.bar, picture: "guide-bar", lines: [
+            GuideLine("Tap ⌘ twice, quickly, in any app to open the bar."),
+            GuideLine("Type a few letters: apps, links, snippets and Mac commands appear."),
+            GuideLine("↩ does what the chosen line says, ⌘1 to ⌘9 take a line at once, Esc closes."),
+            GuideLine("Your own AMS apps come first, and what you pick often rises."),
+        ]),
+        GuidePart(title: "Sums and conversions", symbol: "equal.circle", colour: Palette.colour(named: "pink"), picture: "guide-sums", lines: [
+            GuideLine("Type a sum, such as 15% of 240, and the answer appears on top."),
+            GuideLine("Units work too: 5 km in mi, or 20 c in f."),
+            GuideLine("So do money (100 usd in sek) and times (3pm in Tokyo)."),
+            GuideLine("↩ copies the answer."),
+        ]),
+        GuidePart(title: "Snippets", symbol: "text.cursor", colour: Palette.snippets, picture: "guide-snippets", lines: [
+            GuideLine("Type a keyword in any app and it turns into your text."),
+            GuideLine("The text is typed for you; the clipboard is never touched."),
+            GuideLine("A group has a colour, an on/off switch and an optional sign in front, such as ;."),
+            GuideLine("Snippets rest in password fields and in apps you switch them off for."),
+        ]),
+        GuidePart(title: "Fill-in snippets", symbol: "questionmark.bubble", colour: Palette.colour(named: "brown"), picture: "guide-fillin", lines: [
+            GuideLine("Write {ask:Name} in a snippet to be asked for a word."),
+            GuideLine("A small window asks, then the text is typed with your answer."),
+            GuideLine("{date}, {time} and {clipboard} fill in by themselves."),
+            GuideLine("{date -1d:long} shifts the date, and {cursor} leaves the cursor there."),
+        ]),
+        GuidePart(title: "Links and short names", symbol: "link", colour: Palette.links, picture: "guide-links", lines: [
+            GuideLine("A link opens a web page, a page inside an app or a folder."),
+            GuideLine("Give it a short name, such as rl, and typing rl finds it first."),
+            GuideLine("Apps can have short names too, such as rem for Reminders."),
+            GuideLine("⌘↩ on a link copies its address instead."),
+        ]),
+        GuidePart(title: "The three looks", symbol: "paintpalette", colour: Palette.shortNames, picture: "guide-looks", lines: [
+            GuideLine("Slim list: every line says in grey what it is."),
+            GuideLine("Coloured groups: each kind under its own heading, and the look the bar starts with."),
+            GuideLine("List with a preview: a panel shows the line you are on."),
+            GuideLine("Choose in Settings › The bar."),
+        ]),
+        GuidePart(title: "Bring over from Alfred", symbol: "square.and.arrow.down", colour: Palette.alfred, picture: "guide-alfred", lines: [
+            GuideLine("It copies your snippets and simple open-a-page workflows from Alfred."),
+            GuideLine("Nothing in Alfred changes, and a second run only adds what is new."),
+            GuideLine("Your file is kept first, under a dated name, in Safety copies."),
+            GuideLine("A group with plain-letter keywords starts switched off, so ordinary words never set it off."),
+            GuideLine("Give such a group a sign to type first (Edit group), then switch it on."),
+        ]),
+        GuidePart(title: "Permissions", symbol: "lock.shield", colour: Palette.permissions, picture: "guide-permissions", lines: [
+            GuideLine("Input Monitoring lets the app notice two taps on ⌘ and your keywords."),
+            GuideLine("Accessibility lets it type a snippet where your cursor is."),
+            GuideLine("Allow each once in System Settings, then reopen the app."),
+            GuideLine("Without Accessibility, a snippet chosen in the bar goes to the clipboard."),
+        ]),
+        GuidePart(title: "Signs in this app", symbol: "signpost.right", colour: Palette.guide, picture: nil, lines: []),
+    ]
+
+    static let signs: [GuideSign] = [
+        GuideSign(sample: .symbol("app", Palette.colour(for: .app)), meaning: "Violet: an app."),
+        GuideSign(sample: .symbol("link", Palette.colour(for: .link)), meaning: "Orange: a link."),
+        GuideSign(sample: .symbol("text.cursor", Palette.colour(for: .snippet)), meaning: "Magenta: a snippet."),
+        GuideSign(sample: .symbol("command", Palette.colour(for: .command)), meaning: "Indigo: a Mac command."),
+        GuideSign(sample: .symbol("equal.circle", Palette.colour(for: .answer)), meaning: "Blue: an answer to a sum or a conversion."),
+        GuideSign(sample: .capsule("rl"), meaning: "What you type: a short name or a snippet keyword."),
+        GuideSign(sample: .words("↩ Open", .primary), meaning: "What Return does with the chosen line: Open, Type it, Run or Copy."),
+        GuideSign(sample: .words("⌘1", .secondary), meaning: "That line's own key; ⌘ with the number takes it at once."),
+        GuideSign(sample: .words("⌘ ⌘", .secondary), meaning: "Two taps on ⌘ open and close the bar."),
+        GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
+        GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
+        GuideSign(sample: .symbol("checkmark.circle", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied or done."),
+        GuideSign(sample: .symbol("exclamationmark.triangle", Palette.colour(named: "amber")), meaning: "Amber triangle or amber words: needs your attention."),
+        GuideSign(sample: .words("Red words", Palette.colour(named: "red")), meaning: "Something went wrong."),
+        GuideSign(sample: .symbol("sparkle.magnifyingglass", .primary), meaning: "The menu bar icon: click it for the menu."),
+    ]
+
+    /// Newest first. A new version goes at the top.
+    static let releases: [Release] = [
+        Release(version: "0.1", date: "2 December 2026", sections: [
+            ("The bar", [
+                "Tap ⌘ twice, quickly and with no other key in between, to open the bar in any app. The same two taps close it again, and so does Esc.",
+                "The bar floats over the app you were in, so that app stays in front and gets the text afterwards.",
+                "Type to find apps, links, snippets and Mac commands. Capital letters, accents and spaces at the ends do not matter.",
+                "A name is found from its start, from the start of any word, from the first letters of its words (fs finds Financial Steward) or from letters in order.",
+                "Your own apps, the ones called AMS …, come first. What you pick often, and what you picked this week, rises.",
+                "Up to nine lines show. ↑ ↓ and Tab move, ↩ does what the chosen line says, a click does the same, and ⌘1 to ⌘9 take that line at once.",
+                "The chosen line says what Return does: Open, Type it, Run or Copy. The others show their own ⌘ number.",
+                "⌘↩ does the other thing: an app is shown in Finder, a link's address is copied, a snippet's text is copied.",
+                "With nothing typed, the bar shows what you picked most.",
+                "Four Mac commands: Sleep, Lock the Mac, Empty the Bin and Quit all apps. The last two ask first. A fifth line opens Launch Mate's settings.",
+                "A sum, a unit, a currency or a time zone gets its answer as you type, in a blue line on top. ↩ copies it.",
+                "Sums: + − × ÷ ^, brackets, and percent (15% of 240, or 240 + 15%). Decimal comma or point, and spaces between thousands, both work.",
+                "Units: length, weight, volume, speed, area, time and temperature (5 km in mi, 70 kg in lb, 20 c in f).",
+                "Money: the European Central Bank's daily rates, fetched when the app starts and kept on this Mac (100 usd in sek, $50 in eur).",
+                "Time zones: 3pm in Tokyo, 15:30 London in New York, time in Sydney. A weekday in brackets shows when the day differs from yours.",
+            ]),
+            ("Snippets", [
+                "Type a keyword in any app and it is replaced by your text. The text is typed for you, so the clipboard is never touched.",
+                "A keyword that starts with a letter only counts at the start of a word, so addr does not fire inside roadaddr. Keywords that start with a sign, such as ;reg, fire anywhere.",
+                "Groups have a name, a colour, an optional sign typed before every keyword (;) and one typed after, and an on/off switch.",
+                "Snippets can also be only for the bar: no keyword, or \"Expands while typing\" switched off.",
+                "Placeholders: {date}, {time} and {datetime}, with a shift ({date +1d}, {date -2w}, {time +30m}) and a form ({date:long}, {date:yyyy-MM-dd}); {clipboard}; {cursor}.",
+                "Fill-in snippets: {ask:Name} opens a small window that asks for each word, then types the text with your answers. Cancel or Esc types nothing.",
+                "Five buttons in the editor put a placeholder in for you: Date, Time, Clipboard, Cursor here and Ask for.",
+                "Snippets stay off in the apps you choose (Snippets › Off in apps), while the bar is open and in Launch Mate's own windows. They rest in password fields, where the Mac lets no app read keys.",
+                "A keyword already used by another snippet is refused, with the name of that snippet.",
+                "Search all snippets by name, keyword or text. Remove hides a snippet or a group; Removed brings it back.",
+            ]),
+            ("Links and short names", [
+                "A link opens a web page, a page inside an app (such as amspara://capture) or a folder or file on the Mac.",
+                "Choose a folder or file with a button, or try a link before you save it.",
+                "A short name finds a link or an app at once: type it and that line comes first.",
+                "Short names for apps are made on their own page: choose an app, type a few letters.",
+            ]),
+            ("Looks", [
+                "Slim list: one plain list, each line says in grey what it is.",
+                "Coloured groups: lines gathered under a coloured heading for each kind (Apps, Links, Snippets, Commands, Answer). This is the look the bar starts with.",
+                "List with a preview: a wider bar with a panel on the right that shows the line you are on, and a strip of keys under it.",
+                "Switch in Settings › The bar. It changes at once, even while the bar is open.",
+            ]),
+            ("Bring over from Alfred", [
+                "Copies your snippets, with their groups and signs in front, and simple open-a-page and open-a-folder workflows from Alfred.",
+                "Nothing in Alfred is changed. A second run only adds what is new, and never brings back what you removed.",
+                "The page says first what would be added. The emoji pack can be left out.",
+                "A group whose keywords are plain letters, with no sign to type first, starts switched off: ordinary words can never set it off. Its snippets are still found in the bar. Give the group a sign to type first (Edit group) and switch it on to use it while typing.",
+                "Before anything is added, your file is kept in Safety copies under a name that starts with before-bringing-over. If that copy cannot be written, nothing is changed.",
+            ]),
+            ("Safety", [
+                "Nothing is ever deleted. Remove only hides; the Removed page brings it back.",
+                "Your things live in one file on this Mac, in ~/Library/Application Support/AMS Launch Mate. Before each change a safety copy of the file is made, and one dated copy per day is kept for 30 days.",
+                "If the file cannot be read, it is put aside, never overwritten, and the safety copy or the newest dated copy is used. An amber line says so.",
+                "A file with no groups never replaces a good one. If a save fails, a red line says so and the next change tries again.",
+                "What you picked in the bar is kept apart, so losing it never harms your things.",
+            ]),
+            ("On the Mac", [
+                "Lives in the menu bar (a magnifier with a sparkle). The menu opens the bar, a new snippet, How it works, Settings and Quit.",
+                "Two permissions, asked once: Input Monitoring to notice keys, Accessibility to type. The Permissions page shows each, with a button to allow it and one to reopen the app.",
+                "Without Accessibility nothing is erased or typed; a snippet chosen in the bar goes to the clipboard instead.",
+                "Open at login is on from the first start. A keeper opens the app again if it stops unexpectedly, and Quit ends it for good.",
+                "Only one copy runs at a time.",
+                "Installed straight on this Mac, not through TestFlight.",
+            ]),
+        ], closing: "Coming next: file search, then the Hyper key and Apple Shortcuts."),
+    ]
+}
+
+// MARK: - Pictures
+
+private func guideImage(_ name: String, dark: Bool) -> NSImage? {
+    guard let url = Bundle.main.url(forResource: "\(name)-\(dark ? "night" : "day")", withExtension: "png") else { return nil }
+    return NSImage(contentsOf: url)
+}
+
+/// A picture of the real screen, rounded, with a hairline border and the numbered circles.
+private struct GuidePicture: View {
+    let part: GuidePart
+    let image: NSImage
+    var maxWidth: CGFloat = 560
+
+    var body: some View {
+        Image(nsImage: image)
+            .resizable().interpolation(.high).scaledToFit()
+            .frame(maxWidth: maxWidth)
+            .overlay(GeometryReader { box in
+                ForEach(part.marks, id: \.number) { mark in
+                    Text("\(mark.number)")
+                        .font(.caption.bold()).foregroundStyle(.white)
+                        .frame(width: 18, height: 18)
+                        .background(Circle().fill(part.colour))
+                        .position(x: box.size.width * mark.x, y: box.size.height * mark.y)
+                }
+            })
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.secondary.opacity(0.35), lineWidth: 0.5))
+    }
+}
+
+private struct BiggerPicture: View {
+    let part: GuidePart
+    let image: NSImage
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Label(part.title, systemImage: part.symbol).font(.headline).foregroundStyle(part.colour)
+            GuidePicture(part: part, image: image, maxWidth: 820)
+            Button { dismiss() } label: { Label("Done", systemImage: "checkmark").frame(minWidth: 84) }
+                .buttonStyle(.borderedProminent).tint(part.colour)
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("guideDone")
+        }
+        .padding(14)
+        .onExitCommand { dismiss() }
+    }
+}
+
+// MARK: - How it works
+
+struct GuideView: View {
+    @Environment(\.colorScheme) private var scheme
+    @State private var enlarged: GuidePart?
+
+    private func image(for part: GuidePart) -> NSImage? {
+        part.picture.flatMap { guideImage($0, dark: scheme == .dark) }
+    }
+
+    /// The first part whose picture is really there: it carries the "Click the picture" line.
+    private var firstWithPicture: String? {
+        GuideData.parts.first { image(for: $0) != nil }?.id
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Label("How it works", systemImage: "questionmark.circle")
+                    .font(.title3.bold()).foregroundStyle(Palette.guide)
+                ForEach(GuideData.parts) { part in
+                    partView(part)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .sheet(item: $enlarged) { part in
+            if let picture = image(for: part) { BiggerPicture(part: part, image: picture) }
+        }
+    }
+
+    @ViewBuilder private func partView(_ part: GuidePart) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(part.title, systemImage: part.symbol).font(.headline).foregroundStyle(part.colour)
+            if let picture = image(for: part) {
+                Button { enlarged = part } label: { GuidePicture(part: part, image: picture) }
+                    .buttonStyle(.plain)
+                    .help("Click to see it bigger")
+                    .accessibilityIdentifier("guidePicture-\(part.picture ?? "")")
+                if part.id == firstWithPicture {
+                    Text("Click the picture to see it bigger.").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if part.picture == nil && part.lines.isEmpty {
+                SignsGrid()
+            } else {
+                ForEach(part.lines) { line in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        if let n = line.number {
+                            Text("\(n)").font(.caption.bold()).foregroundStyle(.white)
+                                .frame(width: 18, height: 18)
+                                .background(Circle().fill(part.colour))
+                        }
+                        Text(line.text).font(.callout)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The signs, drawn for real, in two columns.
+private struct SignsGrid: View {
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14, alignment: .topLeading),
+                            GridItem(.flexible(), spacing: 14, alignment: .topLeading)],
+                  alignment: .leading, spacing: 6) {
+            ForEach(GuideData.signs) { sign in
+                HStack(alignment: .center, spacing: 8) {
+                    sample(sign.sample).frame(width: 64, alignment: .center)
+                    Text(sign.meaning).font(.callout).frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func sample(_ sample: GuideSign.Sample) -> some View {
+        switch sample {
+        case .symbol(let name, let colour):
+            Image(systemName: name).font(.title3).foregroundStyle(colour)
+        case .words(let text, let colour):
+            Text(text).font(.caption).foregroundStyle(colour).lineLimit(1)
+        case .capsule(let text):
+            Text(text).font(.caption.monospaced())
+                .padding(.horizontal, 5).padding(.vertical, 1)
+                .background(.quaternary, in: Capsule())
+        case .dot(let colour):
+            Circle().fill(colour).frame(width: 10, height: 10)
+        }
+    }
+}
+
+// MARK: - What's new
+
+struct NewsView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Label("What's new", systemImage: "sparkles")
+                    .font(.title3.bold()).foregroundStyle(Palette.news)
+                ForEach(GuideData.releases) { release in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("\(release.version) — \(release.date)").font(.headline)
+                        ForEach(Array(release.sections.enumerated()), id: \.offset) { _, section in
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(section.heading).font(.callout.bold()).foregroundStyle(Palette.news)
+                                ForEach(Array(section.items.enumerated()), id: \.offset) { _, item in
+                                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                        Text("•").foregroundStyle(.secondary)
+                                        Text(item).font(.callout)
+                                    }
+                                }
+                            }
+                        }
+                        if let closing = release.closing {
+                            Text(closing).font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}

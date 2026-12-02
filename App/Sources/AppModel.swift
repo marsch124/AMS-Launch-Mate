@@ -1,0 +1,313 @@
+import SwiftUI
+import AppKit
+import LaunchCore
+
+/// The app's Link is a link in the user's list (SwiftUI has a Link of its own).
+typealias Link = LaunchCore.Link
+
+/// The three looks of the bar (Settings › The bar).
+enum BarLook: String, CaseIterable, Identifiable {
+    case slim, groups, preview
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .slim: return "Slim list"
+        case .groups: return "Coloured groups"
+        case .preview: return "List with a preview"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .slim: return "list.bullet"
+        case .groups: return "paintpalette"
+        case .preview: return "sidebar.right"
+        }
+    }
+}
+
+/// One app found on the Mac.
+struct AppEntry: Identifiable, Equatable {
+    let path: String
+    let name: String
+    var id: String { path }
+    var isOwn: Bool { name.hasPrefix("AMS ") }
+    var key: String { "app:\(path)" }
+}
+
+/// Everything the windows show, and every change to the user's things.
+@MainActor
+final class AppModel: ObservableObject {
+    static let shared = AppModel()
+
+    /// For checks and pictures: a folder of its own instead of the user's real things.
+    nonisolated static var testFolder: URL? {
+        ProcessInfo.processInfo.environment["AMS_LAUNCH_FOLDER"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+    }
+    /// For pictures: invented snippets and links, and only Apple's own apps in the list.
+    nonisolated static var isDemo: Bool { ProcessInfo.processInfo.environment["AMS_LAUNCH_DEMO"] == "1" }
+
+    nonisolated static var dataFolder: URL {
+        testFolder ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("AMS Launch Mate", isDirectory: true)
+    }
+
+    let store: LibraryStore
+    @Published private(set) var library: Library
+    @Published private(set) var uses: Uses
+    @Published private(set) var apps: [AppEntry] = []
+    @Published private(set) var rates: [String: Double] = [:]
+    /// "Could not save your things" — shown in red in the window and the menu until a save works again.
+    @Published var saveProblem: String?
+    /// An amber line after a start from a safety copy.
+    @Published var notice: String?
+    @Published var look: BarLook {
+        didSet { UserDefaults.standard.set(look.rawValue, forKey: "barLook") }
+    }
+    /// Called after every change to the library (the key watcher learns the new keywords).
+    var onLibraryChange: (() -> Void)?
+
+    private var appsScanned = Date.distantPast
+
+    private init() {
+        store = LibraryStore(folder: AppModel.dataFolder)
+        let loaded = store.load()
+        var lib = loaded.library
+        if lib == nil { lib = AppModel.isDemo ? Demo.library() : Library.starter() }
+        library = lib!
+        uses = AppModel.isDemo ? Demo.uses() : store.loadUses()
+        look = BarLook(rawValue: UserDefaults.standard.string(forKey: "barLook") ?? "") ?? .groups
+        switch loaded.source {
+        case .safetyCopy: notice = "Your file could not be read. The safety copy from before the last change is in use."
+        case .dailyCopy(let day): notice = "Your file could not be read. The copy from \(day) is in use."
+        case .file, .nothing: break
+        }
+        if loaded.library == nil { save() }
+        refreshApps(force: true)
+        loadRates()
+    }
+
+    // MARK: Changing and saving
+
+    /// Every change to the user's things goes through here: change, save, tell the key watcher.
+    func change(_ edit: (inout Library) -> Void) {
+        var copy = library
+        edit(&copy)
+        guard copy != library else { return }
+        library = copy
+        save()
+        onLibraryChange?()
+    }
+
+    private func save() {
+        do {
+            try store.save(library)
+            saveProblem = nil
+        } catch {
+            saveProblem = "Could not save your things. Nothing is lost while the app stays open."
+        }
+    }
+
+    /// Called now and then while a save problem shows.
+    func retrySave() { if saveProblem != nil { save() } }
+
+    func notePick(_ key: String) {
+        uses.note(key)
+        if !AppModel.isDemo { store.saveUses(uses) }
+    }
+
+    // MARK: Snippets, links, short names (nothing is deleted: Remove hides, Bring back shows again)
+
+    func save(snippet: Snippet) {
+        change { lib in
+            if let i = lib.snippets.firstIndex(where: { $0.id == snippet.id }) { lib.snippets[i] = snippet }
+            else { lib.snippets.append(snippet) }
+        }
+    }
+    func save(group: SnippetGroup) {
+        change { lib in
+            if let i = lib.groups.firstIndex(where: { $0.id == group.id }) { lib.groups[i] = group }
+            else { lib.groups.append(group) }
+        }
+    }
+    func save(link: Link) {
+        change { lib in
+            if let i = lib.links.firstIndex(where: { $0.id == link.id }) { lib.links[i] = link }
+            else { lib.links.append(link) }
+        }
+    }
+    func save(shortName: ShortName) {
+        change { lib in
+            if let i = lib.shortNames.firstIndex(where: { $0.id == shortName.id }) { lib.shortNames[i] = shortName }
+            else { lib.shortNames.append(shortName) }
+        }
+    }
+    /// `removed` true = Remove (hidden, kept on the Removed page); false = Bring back.
+    func setRemoved(_ removed: Bool, snippet id: String) {
+        change { lib in if let i = lib.snippets.firstIndex(where: { $0.id == id }) { lib.snippets[i].removedAt = removed ? Date() : nil } }
+    }
+    func setRemoved(_ removed: Bool, group id: String) {
+        change { lib in if let i = lib.groups.firstIndex(where: { $0.id == id }) { lib.groups[i].removedAt = removed ? Date() : nil } }
+    }
+    func setRemoved(_ removed: Bool, link id: String) {
+        change { lib in if let i = lib.links.firstIndex(where: { $0.id == id }) { lib.links[i].removedAt = removed ? Date() : nil } }
+    }
+    func setRemoved(_ removed: Bool, shortName id: String) {
+        change { lib in if let i = lib.shortNames.firstIndex(where: { $0.id == id }) { lib.shortNames[i].removedAt = removed ? Date() : nil } }
+    }
+    func setSnippetsOff(_ off: Bool, inApp bundleID: String) {
+        change { lib in
+            lib.offApps.removeAll { $0 == bundleID }
+            if off { lib.offApps.append(bundleID) }
+        }
+    }
+
+    /// Another snippet already uses what would be typed for this one (nil = free). Returns that snippet's name.
+    func keywordTaken(by snippet: Snippet) -> String? {
+        guard let typed = library.typedKeyword(of: snippet) else { return nil }
+        return library.activeSnippets.first { $0.id != snippet.id && library.typedKeyword(of: $0) == typed }?.name
+    }
+
+    // MARK: Bringing things over from Alfred
+
+    enum AlfredAnswer: Equatable { case notFound, couldNotSave, added(AlfredImport.Counts) }
+
+    /// Where Alfred keeps its settings on this Mac; nil = not found. The Mac may ask for leave to look into
+    /// the folder (it can sit in Dropbox), so this is only ever called away from the main thread.
+    /// On a test folder the real Alfred is never touched: only a folder named in AMS_LAUNCH_ALFRED counts.
+    nonisolated static func alfredFolder() -> URL? {
+        var places: [String] = []
+        if testFolder != nil {
+            if let named = ProcessInfo.processInfo.environment["AMS_LAUNCH_ALFRED"] { places.append(named) }
+        } else {
+            if let sync = CFPreferencesCopyAppValue("syncfolder" as CFString, "com.runningwithcrayons.Alfred-Preferences" as CFString) as? String {
+                places.append((sync as NSString).expandingTildeInPath + "/Alfred.alfredpreferences")
+            }
+            places.append(NSHomeDirectory() + "/Library/Application Support/Alfred/Alfred.alfredpreferences")
+        }
+        return places.first { FileManager.default.fileExists(atPath: $0) }.map { URL(fileURLWithPath: $0, isDirectory: true) }
+    }
+
+    private nonisolated static func readAlfred(includeEmoji: Bool) async -> AlfredImport.Found? {
+        await Task.detached(priority: .userInitiated) {
+            guard let folder = alfredFolder() else { return nil }
+            return AlfredImport.read(preferences: folder, includeEmoji: includeEmoji)
+        }.value
+    }
+
+    /// What a bring-over would add right now (nothing is changed). nil = Alfred's settings were not found.
+    func alfredPreview(includeEmoji: Bool) async -> AlfredImport.Counts? {
+        guard let found = await Self.readAlfred(includeEmoji: includeEmoji) else { return nil }
+        return AlfredImport.merge(found, into: library).added
+    }
+
+    /// Adds what is not here yet. The file as it was is kept first under a "before" name; if that copy
+    /// cannot be written, nothing is changed.
+    func bringOverFromAlfred(includeEmoji: Bool) async -> AlfredAnswer {
+        guard let found = await Self.readAlfred(includeEmoji: includeEmoji) else { return .notFound }
+        let merged = AlfredImport.merge(found, into: library)
+        guard merged.library != library else { return .added(merged.added) }
+        guard (try? store.keepBefore(library)) != nil else { return .couldNotSave }
+        change { $0 = merged.library }
+        return .added(merged.added)
+    }
+
+    // MARK: The apps on this Mac
+
+    func refreshApps(force: Bool = false) {
+        guard force || Date().timeIntervalSince(appsScanned) > 60 else { return }
+        appsScanned = Date()
+        let demo = AppModel.isDemo
+        Task.detached(priority: .userInitiated) {
+            let found = AppIndex.scan(onlyApple: demo)
+            await MainActor.run { if found != self.apps { self.apps = found } }
+        }
+    }
+
+    // MARK: Currency rates (the European Central Bank's public daily file; nothing about the user is sent)
+
+    private var ratesFile: URL { store.folder.appendingPathComponent("rates.json") }
+
+    private func loadRates() {
+        if AppModel.isDemo { rates = Demo.rates; return }
+        if let data = try? Data(contentsOf: ratesFile), let saved = try? JSONDecoder().decode([String: Double].self, from: data) {
+            rates = saved
+        }
+        let age = (try? FileManager.default.attributesOfItem(atPath: ratesFile.path)[.modificationDate] as? Date)
+            .map { Date().timeIntervalSince($0) } ?? .infinity
+        guard age > 12 * 3600, AppModel.testFolder == nil,
+              let url = URL(string: "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml") else { return }
+        var request = URLRequest(url: url)
+        request.setValue("launcher", forHTTPHeaderField: "User-Agent")
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            guard let data else { return }
+            let fresh = Rates.parse(ecbXML: data)
+            guard fresh.count > 5 else { return }
+            Task { @MainActor in
+                self.rates = fresh
+                if let out = try? JSONEncoder().encode(fresh) { try? out.write(to: self.ratesFile, options: .atomic) }
+            }
+        }.resume()
+    }
+
+    // MARK: What the bar can show
+
+    /// Every line the bar can find by name.
+    var candidates: [Candidate] {
+        var all: [Candidate] = []
+        let short = Dictionary(library.activeShortNames.map { ($0.appPath, $0.short) }, uniquingKeysWith: { a, _ in a })
+        all += apps.map { Candidate(id: $0.key, kind: .app, title: $0.name, detail: "",
+                                    keyword: short[$0.path] ?? "", isOwn: $0.isOwn) }
+        all += library.activeLinks.map { Candidate(id: "link:\($0.id)", kind: .link, title: $0.name, detail: $0.target, keyword: $0.keyword) }
+        all += library.activeSnippets.map { s in
+            Candidate(id: "snippet:\(s.id)", kind: .snippet, title: s.name,
+                      detail: s.text.replacingOccurrences(of: "\n", with: " ⏎ "), keyword: library.typedKeyword(of: s) ?? "")
+        }
+        all += Command.allCases.map(\.candidate)
+        return all
+    }
+
+    /// The lines for what is typed: a sum or conversion first, then the best names.
+    func results(for typed: String) -> [Candidate] {
+        var lines: [Candidate] = []
+        if let answer = Calc.answer(typed, rates: rates) {
+            lines.append(Candidate(id: "answer:\(answer.text)", kind: .answer, title: answer.text, detail: answer.detail))
+        }
+        lines += Ranking.results(typed: typed, candidates: candidates, uses: uses, limit: 9 - lines.count)
+        return lines
+    }
+
+    func app(for candidate: Candidate) -> AppEntry? { apps.first { $0.key == candidate.id } }
+    func link(for candidate: Candidate) -> Link? { library.links.first { "link:\($0.id)" == candidate.id } }
+    func snippet(for candidate: Candidate) -> Snippet? { library.snippets.first { "snippet:\($0.id)" == candidate.id } }
+}
+
+/// Finds the apps on the Mac.
+enum AppIndex {
+    static func scan(onlyApple: Bool) -> [AppEntry] {
+        let fm = FileManager.default
+        var folders = ["/System/Applications", "/System/Applications/Utilities"]
+        if !onlyApple {
+            folders += ["/Applications", "/Applications/Utilities", NSHomeDirectory() + "/Applications",
+                        "/System/Library/CoreServices/Applications"]
+        }
+        var found: [String: AppEntry] = [:]
+        func add(_ path: String) {
+            let name = fm.displayName(atPath: path).replacingOccurrences(of: ".app", with: "")
+            if found[path] == nil { found[path] = AppEntry(path: path, name: name) }
+        }
+        for folder in folders {
+            for item in (try? fm.contentsOfDirectory(atPath: folder)) ?? [] where !item.hasPrefix(".") {
+                let path = folder + "/" + item
+                if item.hasSuffix(".app") { add(path); continue }
+                // One level down (a folder of apps), but never into another app.
+                var isDir: ObjCBool = false
+                guard fm.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue else { continue }
+                for inner in (try? fm.contentsOfDirectory(atPath: path)) ?? [] where inner.hasSuffix(".app") {
+                    add(path + "/" + inner)
+                }
+            }
+        }
+        if !onlyApple { add("/System/Library/CoreServices/Finder.app") }
+        return found.values.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+}

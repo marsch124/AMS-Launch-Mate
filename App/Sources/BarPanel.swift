@@ -1,0 +1,509 @@
+import SwiftUI
+import AppKit
+import Carbon.HIToolbox
+import LaunchCore
+
+/// A window that takes the keyboard without bringing the app to the front, so the app the user was in stays
+/// in front (and gets the snippet's text afterwards).
+final class FloatingPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+
+    static func make() -> FloatingPanel {
+        let panel = FloatingPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
+                                  backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .popUpMenu
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.isMovableByWindowBackground = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        return panel
+    }
+
+    /// Sets the size, keeping the top edge where it is and the middle on `centre`.
+    func place(width: CGFloat, height: CGFloat, top: CGFloat, centre: CGFloat) {
+        setFrame(NSRect(x: centre - width / 2, y: top - height, width: width, height: height), display: true)
+    }
+}
+
+/// What the bar shows right now.
+@MainActor
+final class BarState: ObservableObject {
+    @Published var typed = ""
+    @Published var lines: [Candidate] = []
+    @Published var selected = 0
+    /// A short word in the top right corner: "Copied".
+    @Published var note: String?
+    /// Counts up each time the bar opens, so the text field takes the keyboard again.
+    @Published var opened = 0
+}
+
+@MainActor
+final class BarController: NSObject, NSWindowDelegate {
+    private let model: AppModel
+    let state = BarState()
+    private var panel: FloatingPanel?
+    private var keys: Any?
+    private var height: CGFloat = 52
+    private var top: CGFloat = 0
+    private var centre: CGFloat = 0
+    /// What a line does: (line, the ⌘ key was held).
+    var onRun: ((Candidate, Bool) -> Void)?
+    /// For pictures: the bar stays open when another window is clicked.
+    var staysOpen = false
+
+    init(model: AppModel) {
+        self.model = model
+        super.init()
+    }
+
+    var isOpen: Bool { panel?.isVisible == true }
+    var windowNumber: Int? { isOpen ? panel?.windowNumber : nil }
+    private var width: CGFloat { model.look == .preview ? 780 : 640 }
+
+    func toggle() { isOpen ? close() : open() }
+
+    func open(typed text: String = "") {
+        model.refreshApps()
+        if panel == nil {
+            let p = FloatingPanel.make()
+            p.delegate = self
+            let view = BarView(state: state, model: model,
+                               onType: { [weak self] in self?.typed($0) },
+                               onMove: { [weak self] in self?.move($0) },
+                               onRun: { [weak self] index, alt in self?.run(index, alt: alt) },
+                               onClose: { [weak self] in self?.close() },
+                               onHeight: { [weak self] in self?.resize($0) })
+            p.contentView = NSHostingView(rootView: view)
+            panel = p
+        }
+        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        let area = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        top = area.maxY - area.height * 0.2
+        centre = area.midX
+        state.note = nil
+        typed(text)
+        state.opened += 1
+        panel?.place(width: width, height: height, top: top, centre: centre)
+        panel?.makeKeyAndOrderFront(nil)
+        if keys == nil {
+            keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard let self, self.isOpen, event.window === self.panel, event.modifierFlags.contains(.command) else { return event }
+                if Int(event.keyCode) == kVK_Return { self.run(self.state.selected, alt: true); return nil }
+                if let n = Int(event.charactersIgnoringModifiers ?? ""), n >= 1, n <= 9 { self.run(n - 1, alt: false); return nil }
+                return event
+            }
+        }
+    }
+
+    func close() {
+        guard isOpen else { return }
+        panel?.orderOut(nil)
+        state.typed = ""
+        state.lines = []
+    }
+
+    func windowDidResignKey(_ notification: Notification) { if !staysOpen { close() } }
+
+    /// The look changed in Settings while the bar is open.
+    func lookChanged() {
+        if isOpen {
+            typed(state.typed)
+            panel?.place(width: width, height: height, top: top, centre: centre)
+        }
+    }
+
+    private func typed(_ text: String) {
+        state.typed = text
+        state.lines = ordered(model.results(for: text))
+        state.selected = 0
+        state.note = nil
+    }
+
+    /// With coloured groups the lines stand group by group, so ↓ and ⌘1–9 follow what is seen.
+    private func ordered(_ lines: [Candidate]) -> [Candidate] {
+        model.look == .groups ? Ranking.grouped(lines).flatMap(\.lines) : lines
+    }
+
+    private func move(_ by: Int) {
+        guard !state.lines.isEmpty else { return }
+        state.selected = (state.selected + by + state.lines.count) % state.lines.count
+    }
+
+    private func run(_ index: Int, alt: Bool) {
+        guard state.lines.indices.contains(index) else { return }
+        onRun?(state.lines[index], alt)
+    }
+
+    private func resize(_ newHeight: CGFloat) {
+        guard newHeight > 10, abs(newHeight - height) > 0.5 || panel?.frame.width != width else { return }
+        height = newHeight
+        if isOpen { panel?.place(width: width, height: height, top: top, centre: centre) }
+    }
+
+    /// Shows a short word ("Copied") and closes the bar a moment later.
+    func flash(_ note: String) {
+        state.note = note
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in self?.close() }
+    }
+}
+
+// MARK: The text field
+
+/// A plain text field that hands ↑ ↓ ↩ Esc to the bar.
+struct BarField: NSViewRepresentable {
+    @Binding var text: String
+    var opened: Int
+    var onMove: (Int) -> Void
+    var onReturn: () -> Void
+    var onEscape: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> NSTextField {
+        let field = NSTextField()
+        field.isBordered = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.font = .systemFont(ofSize: NSFont.preferredFont(forTextStyle: .title2).pointSize)
+        field.placeholderString = "Type a name, a sum or a snippet"
+        field.delegate = context.coordinator
+        field.setAccessibilityIdentifier("barField")
+        return field
+    }
+
+    func updateNSView(_ field: NSTextField, context: Context) {
+        context.coordinator.parent = self
+        if field.stringValue != text { field.stringValue = text }
+        if context.coordinator.opened != opened {
+            context.coordinator.opened = opened
+            DispatchQueue.main.async {
+                field.window?.makeFirstResponder(field)
+                field.currentEditor()?.selectedRange = NSRange(location: field.stringValue.count, length: 0)
+            }
+        }
+    }
+
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        var parent: BarField
+        var opened = -1
+        init(_ parent: BarField) { self.parent = parent }
+
+        func controlTextDidChange(_ note: Notification) {
+            if let field = note.object as? NSTextField { parent.text = field.stringValue }
+        }
+
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+            switch selector {
+            case #selector(NSResponder.moveUp(_:)): parent.onMove(-1)
+            case #selector(NSResponder.moveDown(_:)), #selector(NSResponder.insertTab(_:)): parent.onMove(1)
+            case #selector(NSResponder.insertBacktab(_:)): parent.onMove(-1)
+            case #selector(NSResponder.insertNewline(_:)): parent.onReturn()
+            case #selector(NSResponder.cancelOperation(_:)): parent.onEscape()
+            default: return false
+            }
+            return true
+        }
+    }
+}
+
+// MARK: The bar
+
+private struct HeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+struct BarView: View {
+    @ObservedObject var state: BarState
+    @ObservedObject var model: AppModel
+    var onType: (String) -> Void
+    var onMove: (Int) -> Void
+    var onRun: (Int, Bool) -> Void
+    var onClose: () -> Void
+    var onHeight: (CGFloat) -> Void
+
+    private var look: BarLook { model.look }
+    private var chosen: Candidate? { state.lines.indices.contains(state.selected) ? state.lines[state.selected] : nil }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").font(.title2).foregroundStyle(.secondary)
+                BarField(text: Binding(get: { state.typed }, set: { onType($0) }), opened: state.opened,
+                         onMove: onMove, onReturn: { onRun(state.selected, false) }, onEscape: onClose)
+                if let note = state.note {
+                    Label(note, systemImage: "checkmark.circle").font(.callout).foregroundStyle(.green)
+                } else {
+                    Text("⌘ ⌘").font(.callout).foregroundStyle(.tertiary).help("Two taps on ⌘ open and close the bar")
+                }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+
+            if !state.lines.isEmpty {
+                Divider()
+                switch look {
+                case .slim: list(tinted: false, kindWords: true)
+                case .groups: groups
+                case .preview:
+                    HStack(alignment: .top, spacing: 0) {
+                        list(tinted: true, kindWords: false).frame(maxWidth: .infinity)
+                        Divider()
+                        PreviewPane(line: chosen, model: model).frame(width: 300)
+                    }
+                    Divider()
+                    Text(chosen.map(Self.keyLine) ?? "").font(.caption).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 14).padding(.vertical, 5)
+                }
+            }
+        }
+        .frame(width: look == .preview ? 780 : 640)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(.regularMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.separator, lineWidth: 1))
+        .background(GeometryReader { Color.clear.preference(key: HeightKey.self, value: $0.size.height) })
+        .onPreferenceChange(HeightKey.self) { onHeight($0) }
+        .onChange(of: model.look) { _, _ in onHeight(0) }
+    }
+
+    private func list(tinted: Bool, kindWords: Bool) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(state.lines.enumerated()), id: \.element.id) { index, line in
+                row(line, index: index, tinted: tinted, kindWord: kindWords)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var groups: some View {
+        let grouped = Ranking.grouped(state.lines)
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(grouped, id: \.kind) { group in
+                Text(group.kind.heading).font(.caption.weight(.semibold))
+                    .foregroundStyle(Palette.colour(for: group.kind))
+                    .padding(.horizontal, 14).padding(.top, 5).padding(.bottom, 1)
+                ForEach(group.lines) { line in
+                    row(line, index: state.lines.firstIndex(of: line) ?? 0, tinted: true, kindWord: false)
+                }
+            }
+        }
+        .padding(.bottom, 4)
+    }
+
+    private func row(_ line: Candidate, index: Int, tinted: Bool, kindWord: Bool) -> some View {
+        let isChosen = index == state.selected
+        return HStack(spacing: 8) {
+            LineIcon(line: line, model: model, tinted: tinted).frame(width: 20, height: 20)
+            Text(line.title).lineLimit(1).layoutPriority(2)
+            if !line.keyword.isEmpty { KeyWord(text: line.keyword) }
+            Text(line.detail).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).layoutPriority(0)
+            Spacer(minLength: 6)
+            // The chosen line says what Return does; the others show their own key.
+            Text(isChosen ? "↩ " + Self.verb(for: line) : (kindWord ? line.kind.word + " · " : "") + "⌘\(index + 1)")
+                .font(.caption).foregroundStyle(isChosen ? .primary : .secondary).lineLimit(1).layoutPriority(1)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(isChosen ? Color.accentColor.opacity(0.22) : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .padding(.horizontal, 6)
+        .contentShape(Rectangle())
+        .onTapGesture { onRun(index, false) }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("barRow-\(index)")
+    }
+
+    /// What Return does with a line.
+    static func verb(for line: Candidate) -> String {
+        switch line.kind {
+        case .app, .link: return "Open"
+        case .snippet: return "Type it"
+        case .command: return "Run"
+        case .answer: return "Copy"
+        }
+    }
+
+    /// The keys for a line, for the strip under the preview.
+    static func keyLine(for line: Candidate) -> String {
+        switch line.kind {
+        case .app: return "↩ Open  ·  ⌘↩ Show in Finder  ·  ↑ ↓ Move  ·  Esc Close"
+        case .link: return "↩ Open  ·  ⌘↩ Copy the address  ·  ↑ ↓ Move  ·  Esc Close"
+        case .snippet: return "↩ Type it where the cursor was  ·  ⌘↩ Copy the text  ·  Esc Close"
+        case .command: return "↩ Run  ·  ↑ ↓ Move  ·  Esc Close"
+        case .answer: return "↩ Copy the answer  ·  Esc Close"
+        }
+    }
+}
+
+/// "What you type": a short name or a snippet keyword, in a small capsule.
+struct KeyWord: View {
+    let text: String
+    var body: some View {
+        Text(text).font(.caption.monospaced()).lineLimit(1)
+            .padding(.horizontal, 5).padding(.vertical, 1)
+            .background(.quaternary, in: Capsule())
+            .help("Typing this finds it at once")
+    }
+}
+
+/// An app's own icon, or Apple's symbol for the kind of line.
+struct LineIcon: View {
+    let line: Candidate
+    let model: AppModel
+    var tinted = true
+
+    var body: some View {
+        if line.kind == .app, let app = model.app(for: line) {
+            Image(nsImage: Icons.icon(forFile: app.path)).resizable().interpolation(.high)
+        } else {
+            Image(systemName: symbol).resizable().scaledToFit().padding(2)
+                .foregroundStyle(tinted ? AnyShapeStyle(Palette.colour(for: line.kind)) : AnyShapeStyle(.secondary))
+        }
+    }
+
+    private var symbol: String {
+        switch line.kind {
+        case .link:
+            switch model.link(for: line)?.kind {
+            case .folderOrFile: return "folder"
+            case .appPage: return "app.badge"
+            default: return "globe"
+            }
+        case .command: return Command(rawValue: String(line.id.dropFirst("command:".count)))?.symbol ?? line.kind.symbol
+        default: return line.kind.symbol
+        }
+    }
+}
+
+enum Icons {
+    private static let cache = NSCache<NSString, NSImage>()
+    static func icon(forFile path: String) -> NSImage {
+        if let hit = cache.object(forKey: path as NSString) { return hit }
+        let image = NSWorkspace.shared.icon(forFile: path)
+        cache.setObject(image, forKey: path as NSString)
+        return image
+    }
+}
+
+/// The right-hand panel of the third look: more about the line the user is on.
+struct PreviewPane: View {
+    let line: Candidate?
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let line {
+                HStack(spacing: 8) {
+                    LineIcon(line: line, model: model).frame(width: 32, height: 32)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(line.title).font(.headline).lineLimit(2)
+                        Text(line.kind.word).font(.caption).foregroundStyle(Palette.colour(for: line.kind))
+                    }
+                }
+                switch line.kind {
+                case .app:
+                    if let app = model.app(for: line) { grey(app.path) }
+                case .link:
+                    grey(line.detail)
+                case .snippet:
+                    if let s = model.snippet(for: line) {
+                        Text(s.text).font(.callout).lineLimit(9)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(6).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
+                    }
+                case .command, .answer:
+                    grey(line.detail)
+                }
+                if !line.keyword.isEmpty {
+                    HStack(spacing: 4) { Text("You type").font(.caption).foregroundStyle(.secondary); KeyWord(text: line.keyword) }
+                }
+                if let use = model.uses.byKey[line.id] {
+                    grey("Picked \(use.count) \(use.count == 1 ? "time" : "times")")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(10)
+    }
+
+    private func grey(_ text: String) -> some View {
+        Text(text).font(.caption).foregroundStyle(.secondary).lineLimit(3).truncationMode(.middle)
+    }
+}
+
+// MARK: Fill-in snippets
+
+/// Asks for the words of a fill-in snippet ("{ask:Name}") in a small window, then hands them back.
+@MainActor
+final class FillInController: NSObject, NSWindowDelegate {
+    private var panel: FloatingPanel?
+    private var done: (([String: String]?) -> Void)?
+
+    func ask(title: String, fields: [String], done: @escaping ([String: String]?) -> Void) {
+        finish(nil)
+        self.done = done
+        let p = FloatingPanel.make()
+        p.delegate = self
+        let host = NSHostingView(rootView: FillInView(title: title, fields: fields) { [weak self] in self?.finish($0) })
+        p.contentView = host
+        let size = host.fittingSize
+        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        let area = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        p.place(width: size.width, height: size.height, top: area.maxY - area.height * 0.2, centre: area.midX)
+        panel = p
+        p.makeKeyAndOrderFront(nil)
+    }
+
+    var windowNumber: Int? { panel?.isVisible == true ? panel?.windowNumber : nil }
+
+    func windowDidResignKey(_ notification: Notification) { finish(nil) }
+
+    private func finish(_ answers: [String: String]?) {
+        guard let done else { return }
+        self.done = nil
+        panel?.orderOut(nil)
+        panel = nil
+        done(answers)
+    }
+}
+
+struct FillInView: View {
+    let title: String
+    let fields: [String]
+    var done: ([String: String]?) -> Void
+    @State private var answers: [String: String] = [:]
+    @FocusState private var focus: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(title, systemImage: "text.cursor").font(.headline).foregroundStyle(Palette.snippets)
+            ForEach(fields, id: \.self) { field in
+                HStack {
+                    Text(field).frame(width: 110, alignment: .leading)
+                    TextField(field, text: Binding(get: { answers[field] ?? "" }, set: { answers[field] = $0 }))
+                        .textFieldStyle(.roundedBorder)
+                        .focused($focus, equals: field)
+                        .accessibilityIdentifier("fillIn-\(field)")
+                }
+            }
+            HStack {
+                Spacer()
+                Button { done(nil) } label: { Label("Cancel", systemImage: "xmark").frame(width: 90) }
+                    .keyboardShortcut(.cancelAction)
+                Button { done(answers) } label: { Label("Type it", systemImage: "keyboard").frame(width: 90) }
+                    .buttonStyle(.borderedProminent).tint(Palette.snippets)
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("fillInType")
+            }
+        }
+        .padding(14)
+        .frame(width: 420)
+        .background(.regularMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.separator, lineWidth: 1))
+        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { focus = fields.first } }
+    }
+}

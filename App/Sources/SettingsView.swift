@@ -1,0 +1,1077 @@
+import SwiftUI
+import AppKit
+import LaunchCore
+
+// The settings window: a sidebar of pages, the page on the right.
+
+// SwiftUI has a `Link` too; in this file `Link` means the user's link.
+
+enum SettingsPage: String, CaseIterable, Identifiable {
+    case snippets, links, shortNames, bar, alfred, permissions, removed, guide, news
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .snippets: return "Snippets"
+        case .links: return "Links"
+        case .shortNames: return "Short names"
+        case .bar: return "The bar"
+        case .alfred: return "Bring over from Alfred"
+        case .permissions: return "Permissions"
+        case .removed: return "Removed"
+        case .guide: return "How it works"
+        case .news: return "What's new"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .snippets: return "text.cursor"
+        case .links: return "link"
+        case .shortNames: return "abc"
+        case .bar: return "magnifyingglass"
+        case .alfred: return "square.and.arrow.down"
+        case .permissions: return "lock.shield"
+        case .removed: return "archivebox"
+        case .guide: return "questionmark.circle"
+        case .news: return "sparkles"
+        }
+    }
+    var colour: Color {
+        switch self {
+        case .snippets: return Palette.snippets
+        case .links: return Palette.links
+        case .shortNames: return Palette.shortNames
+        case .bar: return Palette.bar
+        case .alfred: return Palette.alfred
+        case .permissions: return Palette.permissions
+        case .removed: return Palette.removed
+        case .guide: return Palette.guide
+        case .news: return Palette.news
+        }
+    }
+}
+
+struct SettingsView: View {
+    @ObservedObject var model: AppModel
+    @State private var page: SettingsPage = .snippets
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                List(SettingsPage.allCases, selection: Binding<SettingsPage?>(get: { page }, set: { if let p = $0 { page = p } })) { p in
+                    Label { Text(p.title) } icon: { Image(systemName: p.symbol).foregroundStyle(p.colour) }
+                        .tag(p)
+                        .accessibilityIdentifier("page-\(p.rawValue)")
+                }
+                .listStyle(.sidebar)
+                Text("Version \(Guide.version) (\(Guide.build))")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .padding(.vertical, 6)
+            }
+            .frame(width: 200)
+            Divider()
+            VStack(alignment: .leading, spacing: 0) {
+                if let problem = model.saveProblem {
+                    Text(problem).font(.callout).foregroundStyle(.red).padding(.horizontal, 12).padding(.top, 8)
+                }
+                if let notice = model.notice {
+                    Text(notice).font(.callout).foregroundStyle(Palette.colour(named: "amber")).padding(.horizontal, 12).padding(.top, 8)
+                }
+                pageView
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+        }
+        .frame(minWidth: 820, idealWidth: 860, minHeight: 540, idealHeight: 580)
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("showPage"))) { note in
+            if let raw = note.object as? String, let p = SettingsPage(rawValue: raw) { page = p }
+        }
+    }
+
+    @ViewBuilder private var pageView: some View {
+        switch page {
+        case .snippets: SnippetsPage(model: model)
+        case .links: LinksPage(model: model)
+        case .shortNames: ShortNamesPage(model: model)
+        case .bar: BarPage(model: model)
+        case .alfred: AlfredPage(model: model)
+        case .permissions: PermissionsPage()
+        case .removed: RemovedPage(model: model)
+        case .guide: GuideView()
+        case .news: NewsView()
+        }
+    }
+}
+
+// MARK: - Small shared pieces
+
+/// "What you type": the key-style capsule.
+private struct KeyCap: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.callout.monospaced())
+            .padding(.horizontal, 6).padding(.vertical, 1)
+            .background(Capsule().fill(Color.secondary.opacity(0.18)))
+            .lineLimit(1)
+    }
+}
+
+private struct PageHeader<Trailing: View>: View {
+    let page: SettingsPage
+    @ViewBuilder var trailing: Trailing
+    var body: some View {
+        HStack(spacing: 8) {
+            Label(page.title, systemImage: page.symbol).font(.title3.bold()).foregroundStyle(page.colour)
+            Spacer()
+            trailing
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+    }
+}
+
+/// The buttons at the foot of a sheet: Remove (left, optional), Cancel, Save. Same height, same width.
+private struct SheetFooter: View {
+    let tint: Color
+    var removeTitle: String? = nil
+    var onRemove: () -> Void = {}
+    var saveTitle = "Save"
+    var saveID = "save"
+    var onSave: () -> Void
+    var onCancel: () -> Void
+    var body: some View {
+        HStack(spacing: 8) {
+            if let removeTitle {
+                Button(action: onRemove) { Label(removeTitle, systemImage: "minus.circle").frame(minWidth: 84) }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("\(saveID)-remove")
+            }
+            Spacer()
+            Button(action: onCancel) { Label("Cancel", systemImage: "xmark").frame(minWidth: 84) }
+                .buttonStyle(.bordered)
+                .keyboardShortcut(.cancelAction)
+            Button(action: onSave) { Label(saveTitle, systemImage: "checkmark").frame(minWidth: 84) }
+                .buttonStyle(.borderedProminent).tint(tint)
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier(saveID)
+        }
+    }
+}
+
+private struct FieldLabel: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).font(.caption).foregroundStyle(.secondary) }
+}
+
+private func firstLine(_ text: String) -> String {
+    text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
+}
+
+private func appIcon(path: String) -> NSImage {
+    let icon = NSWorkspace.shared.icon(forFile: path)
+    icon.size = NSSize(width: 20, height: 20)
+    return icon
+}
+
+/// A searchable list of the apps on this Mac; the choice is the app's path.
+private struct AppChooser: View {
+    let apps: [AppEntry]
+    @Binding var selection: String?
+    let tint: Color
+    @State private var search = ""
+    private var shown: [AppEntry] {
+        let q = search.trimmingCharacters(in: .whitespaces)
+        return q.isEmpty ? apps : apps.filter { $0.name.localizedCaseInsensitiveContains(q) }
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            TextField("Search apps", text: $search)
+                .textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                .accessibilityIdentifier("appSearch")
+            List(selection: $selection) {
+                ForEach(shown) { app in
+                    HStack(spacing: 6) {
+                        Image(nsImage: appIcon(path: app.path))
+                        Text(app.name).font(.body)
+                    }
+                    .tag(Optional(app.path))
+                }
+            }
+            .listStyle(.bordered)
+            .frame(height: 200)
+        }
+    }
+}
+
+// MARK: - Snippets
+
+private enum SnippetsSheet: Identifiable {
+    case snippet(Snippet, isNew: Bool)
+    case group(SnippetGroup, isNew: Bool)
+    case offApps
+    var id: String {
+        switch self {
+        case .snippet(let s, _): return "snippet-\(s.id)"
+        case .group(let g, _): return "group-\(g.id)"
+        case .offApps: return "offApps"
+        }
+    }
+}
+
+private struct SnippetsPage: View {
+    @ObservedObject var model: AppModel
+    @State private var selected: String?
+    @State private var search = ""
+    @State private var sheet: SnippetsSheet?
+
+    private var groups: [SnippetGroup] { model.library.activeGroups }
+    private var current: SnippetGroup? {
+        groups.first { $0.id == selected } ?? groups.first
+    }
+    private var shown: [Snippet] {
+        let q = search.trimmingCharacters(in: .whitespaces)
+        if q.isEmpty {
+            guard let g = current else { return [] }
+            return model.library.activeSnippets.filter { $0.groupID == g.id }
+        }
+        return model.library.activeSnippets.filter {
+            $0.name.localizedCaseInsensitiveContains(q) || $0.keyword.localizedCaseInsensitiveContains(q)
+                || $0.text.localizedCaseInsensitiveContains(q)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(page: .snippets) {
+                Button { sheet = .offApps } label: { Label("Off in apps…", systemImage: "nosign") }
+                    .buttonStyle(.bordered).accessibilityIdentifier("offInApps")
+                if let g = current {
+                    Button { sheet = .group(g, isNew: false) } label: { Label("Edit group", systemImage: "pencil") }
+                        .buttonStyle(.bordered).accessibilityIdentifier("editGroup")
+                }
+                Button { newSnippet() } label: { Label("New snippet", systemImage: "plus") }
+                    .buttonStyle(.borderedProminent).tint(Palette.snippets)
+                    .accessibilityIdentifier("newSnippet")
+            }
+            HStack(alignment: .top, spacing: 0) {
+                groupColumn.frame(width: 220)
+                Divider()
+                VStack(alignment: .leading, spacing: 6) {
+                    TextField("Search all snippets", text: $search)
+                        .textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                        .accessibilityIdentifier("snippetSearch")
+                    if shown.isEmpty {
+                        Text(search.isEmpty ? "No snippets in this group yet." : "Nothing found.")
+                            .font(.callout).foregroundStyle(.secondary).padding(.top, 4)
+                        Spacer()
+                    } else {
+                        List {
+                            ForEach(shown) { s in row(s) }
+                        }
+                        .listStyle(.plain)
+                        .accessibilityIdentifier("snippetList")
+                    }
+                }
+                .padding(.horizontal, 12).padding(.bottom, 8)
+            }
+        }
+        .sheet(item: $sheet) { which in
+            switch which {
+            case .snippet(let s, let isNew): SnippetEditor(model: model, snippet: s, isNew: isNew)
+            case .group(let g, let isNew): GroupEditor(model: model, group: g, isNew: isNew) { selected = $0 }
+            case .offApps: OffAppsSheet(model: model)
+            }
+        }
+    }
+
+    private func newSnippet() {
+        guard let g = current ?? groups.first else { return }
+        sheet = .snippet(Snippet(groupID: g.id, name: "", keyword: "", text: ""), isNew: true)
+    }
+
+    private var groupColumn: some View {
+        let counts = Dictionary(grouping: model.library.activeSnippets, by: \.groupID).mapValues(\.count)
+        return VStack(alignment: .leading, spacing: 6) {
+            List(selection: Binding<String?>(get: { current?.id }, set: { selected = $0; search = "" })) {
+                ForEach(groups) { g in
+                    HStack(spacing: 6) {
+                        Circle().fill(Palette.colour(named: g.colour)).frame(width: 9, height: 9)
+                        Text(g.name).font(.body).lineLimit(1)
+                        Spacer(minLength: 2)
+                        Text("\(counts[g.id] ?? 0)").font(.caption).foregroundStyle(.secondary)
+                        Toggle("On", isOn: Binding(get: { g.isOn }, set: { on in
+                            var copy = g; copy.isOn = on; model.save(group: copy)
+                        }))
+                        .toggleStyle(.switch).controlSize(.mini).labelsHidden()
+                        .accessibilityIdentifier("groupOn-\(g.id)")
+                    }
+                    .tag(Optional(g.id))
+                }
+            }
+            .listStyle(.sidebar)
+            Button {
+                let colour = GroupColour.next(after: model.library.groups.map(\.colour))
+                sheet = .group(SnippetGroup(name: "", colour: colour), isNew: true)
+            } label: { Label("New group", systemImage: "plus") }
+                .buttonStyle(.bordered).accessibilityIdentifier("newGroup")
+                .padding(.horizontal, 12).padding(.bottom, 8)
+        }
+    }
+
+    private func row(_ s: Snippet) -> some View {
+        let typed = model.library.typedKeyword(of: s)
+        let group = model.library.group(s.groupID)
+        return Button { sheet = .snippet(s, isNew: false) } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 6) {
+                    if !search.isEmpty, let group {
+                        Circle().fill(Palette.colour(named: group.colour)).frame(width: 8, height: 8)
+                    }
+                    Text(s.name).font(.body).lineLimit(1)
+                    if let typed, s.auto { KeyCap(text: typed) }
+                    else { Text("bar only").font(.caption).foregroundStyle(.secondary) }
+                }
+                Text(firstLine(s.text)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct SnippetEditor: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: Snippet
+    let isNew: Bool
+
+    init(model: AppModel, snippet: Snippet, isNew: Bool) {
+        self.model = model
+        self.isNew = isNew
+        _draft = State(initialValue: snippet)
+    }
+
+    private var cleaned: Snippet {
+        var s = draft
+        s.keyword = s.keyword.trimmingCharacters(in: .whitespacesAndNewlines)
+        s.name = s.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.name.isEmpty {
+            let line = firstLine(s.text).trimmingCharacters(in: .whitespaces)
+            s.name = line.isEmpty ? "Untitled" : String(line.prefix(40))
+        }
+        return s
+    }
+    private var typedLine: String {
+        let s = cleaned
+        guard let typed = model.library.typedKeyword(of: s) else { return "No keyword: found in the bar only." }
+        return s.auto ? "You type: \(typed)" : "You type: \(typed) (only in the bar, not while typing)"
+    }
+    private var taken: String? { model.keywordTaken(by: cleaned) }
+    private var fields: [String] { Placeholders.fields(in: draft.text) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(isNew ? "New snippet" : "Snippet", systemImage: "text.cursor")
+                .font(.title3.bold()).foregroundStyle(Palette.snippets)
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Name")
+                TextField("Name", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("snippetName")
+            }
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    FieldLabel("Keyword")
+                    TextField("Keyword", text: $draft.keyword).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                        .accessibilityIdentifier("snippetKeyword")
+                    Text(typedLine).font(.caption).foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    FieldLabel("Group")
+                    Picker("Group", selection: $draft.groupID) {
+                        ForEach(model.library.activeGroups) { Text($0.name).tag($0.id) }
+                    }
+                    .labelsHidden().accessibilityIdentifier("snippetGroup")
+                    Toggle("Expands while typing", isOn: $draft.auto)
+                        .toggleStyle(.switch).controlSize(.small)
+                        .accessibilityIdentifier("snippetAuto")
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Text")
+                TextEditor(text: $draft.text)
+                    .font(.body)
+                    .frame(minHeight: 130)
+                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.secondary.opacity(0.4)))
+                    .onKeyPress(.return, phases: .down) { press in
+                        if press.modifiers.contains(.command) { save(); return .handled }
+                        return .ignored
+                    }
+                    .accessibilityIdentifier("snippetText")
+                Text("⌘↩ Save · Esc Cancel").font(.caption).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 6) {
+                insert("Date", "{date}", "calendar")
+                insert("Time", "{time}", "clock")
+                insert("Clipboard", "{clipboard}", "doc.on.clipboard")
+                insert("Cursor here", "{cursor}", "text.cursor")
+                insert("Ask for…", "{ask:Name}", "questionmark.bubble")
+            }
+            if !fields.isEmpty {
+                Text("Asks for: " + fields.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+            }
+            if let name = taken, let typed = model.library.typedKeyword(of: cleaned) {
+                Text("\(typed) is already used by “\(name)”.").font(.callout).foregroundStyle(.red)
+            }
+            SheetFooter(tint: Palette.snippets, removeTitle: isNew ? nil : "Remove",
+                        onRemove: { model.setRemoved(true, snippet: draft.id); dismiss() },
+                        saveID: "saveSnippet", onSave: save, onCancel: { dismiss() })
+        }
+        .padding(14)
+        .frame(width: 520)
+    }
+
+    private func insert(_ title: String, _ token: String, _ symbol: String) -> some View {
+        Button { draft.text += token } label: { Label(title, systemImage: symbol).frame(maxWidth: .infinity) }
+            .buttonStyle(.bordered).controlSize(.small)
+            .accessibilityIdentifier("insert-\(title)")
+    }
+
+    private func save() {
+        guard taken == nil else { return }
+        model.save(snippet: cleaned)
+        dismiss()
+    }
+}
+
+private struct GroupEditor: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: SnippetGroup
+    let isNew: Bool
+    let onSaved: (String) -> Void
+
+    init(model: AppModel, group: SnippetGroup, isNew: Bool, onSaved: @escaping (String) -> Void) {
+        self.model = model
+        self.isNew = isNew
+        self.onSaved = onSaved
+        _draft = State(initialValue: group)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(isNew ? "New group" : "Group", systemImage: "circle.fill")
+                .font(.title3.bold()).foregroundStyle(Palette.snippets)
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Name")
+                TextField("Name", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("groupName")
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Colour")
+                HStack(spacing: 8) {
+                    ForEach(GroupColour.names, id: \.self) { name in
+                        Button { draft.colour = name } label: {
+                            Circle().fill(Palette.colour(named: name)).frame(width: 20, height: 20)
+                                .padding(3)
+                                .overlay(Circle().stroke(draft.colour == name ? Color.primary : Color.clear, lineWidth: 2))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(name)
+                        .accessibilityIdentifier("swatch-\(name)")
+                    }
+                }
+            }
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    FieldLabel("Typed before every keyword")
+                    TextField("For example ;", text: $draft.prefix).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                        .accessibilityIdentifier("groupPrefix")
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    FieldLabel("Typed after")
+                    TextField("Nothing", text: $draft.suffix).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                        .accessibilityIdentifier("groupSuffix")
+                }
+            }
+            SheetFooter(tint: Palette.snippets, removeTitle: isNew ? nil : "Remove",
+                        onRemove: { model.setRemoved(true, group: draft.id); dismiss() },
+                        saveID: "saveGroup", onSave: save, onCancel: { dismiss() })
+        }
+        .padding(14)
+        .frame(width: 440)
+    }
+
+    private func save() {
+        var g = draft
+        g.name = g.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if g.name.isEmpty { g.name = "New group" }
+        model.save(group: g)
+        onSaved(g.id)
+        dismiss()
+    }
+}
+
+private struct OffAppsSheet: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var adding = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Off in apps", systemImage: "nosign").font(.title3.bold()).foregroundStyle(Palette.snippets)
+            Text("In these apps snippets never expand while you type.").font(.callout).foregroundStyle(.secondary)
+            if model.library.offApps.isEmpty {
+                Text("No apps yet.").font(.callout).foregroundStyle(.secondary).padding(.vertical, 8)
+            } else {
+                List {
+                    ForEach(model.library.offApps, id: \.self) { id in
+                        HStack(spacing: 6) {
+                            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+                                Image(nsImage: appIcon(path: url.path))
+                                Text(FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: ""))
+                                    .font(.body)
+                            } else {
+                                Image(systemName: "app").foregroundStyle(.secondary)
+                                Text(id).font(.body)
+                            }
+                            Spacer()
+                            Button { model.setSnippetsOff(false, inApp: id) } label: { Label("Remove", systemImage: "minus.circle") }
+                                .buttonStyle(.bordered).controlSize(.small)
+                        }
+                    }
+                }
+                .listStyle(.bordered)
+                .frame(height: 200)
+            }
+            HStack(spacing: 8) {
+                Button { adding = true } label: { Label("Add app…", systemImage: "plus").frame(minWidth: 84) }
+                    .buttonStyle(.bordered).accessibilityIdentifier("addOffApp")
+                Spacer()
+                Button { dismiss() } label: { Label("Done", systemImage: "checkmark").frame(minWidth: 84) }
+                    .buttonStyle(.borderedProminent).tint(Palette.snippets)
+                    .keyboardShortcut(.cancelAction).keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("offAppsDone")
+            }
+        }
+        .padding(14)
+        .frame(width: 440)
+        .sheet(isPresented: $adding) { AddOffApp(model: model) }
+    }
+}
+
+private struct AddOffApp: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var choice: String?
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Add app", systemImage: "plus").font(.title3.bold()).foregroundStyle(Palette.snippets)
+            AppChooser(apps: model.apps, selection: $choice, tint: Palette.snippets)
+            if let problem { Text(problem).font(.callout).foregroundStyle(.red) }
+            SheetFooter(tint: Palette.snippets, saveTitle: "Add", saveID: "addOffAppSave", onSave: add, onCancel: { dismiss() })
+        }
+        .padding(14)
+        .frame(width: 400)
+    }
+
+    private func add() {
+        guard let path = choice else { problem = "Pick an app first."; return }
+        guard let id = Bundle(path: path)?.bundleIdentifier else { problem = "The Mac does not know this app by a name it can use."; return }
+        model.setSnippetsOff(true, inApp: id)
+        dismiss()
+    }
+}
+
+// MARK: - Links
+
+private struct LinkSheet: Identifiable {
+    let link: Link
+    let isNew: Bool
+    var id: String { link.id }
+}
+
+private struct LinksPage: View {
+    @ObservedObject var model: AppModel
+    @State private var sheet: LinkSheet?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(page: .links) {
+                Button { sheet = LinkSheet(link: Link(name: "", target: ""), isNew: true) } label: {
+                    Label("New link", systemImage: "plus")
+                }
+                .buttonStyle(.borderedProminent).tint(Palette.links).accessibilityIdentifier("newLink")
+            }
+            if model.library.activeLinks.isEmpty {
+                Text("No links yet.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
+                Spacer()
+            } else {
+                List {
+                    ForEach(model.library.activeLinks) { l in
+                        Button { sheet = LinkSheet(link: l, isNew: false) } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: symbol(l.kind)).foregroundStyle(Palette.links).frame(width: 20)
+                                Text(l.name).font(.body).lineLimit(1)
+                                if !l.keyword.isEmpty { KeyCap(text: l.keyword) }
+                                Text(l.target).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .listStyle(.plain)
+                .padding(.horizontal, 4)
+            }
+        }
+        .sheet(item: $sheet) { LinkEditor(model: model, link: $0.link, isNew: $0.isNew) }
+    }
+
+    private func symbol(_ kind: Link.Kind) -> String {
+        switch kind {
+        case .web: return "globe"
+        case .appPage: return "app.badge"
+        case .folderOrFile: return "folder"
+        }
+    }
+}
+
+private struct LinkEditor: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: Link
+    let isNew: Bool
+
+    init(model: AppModel, link: Link, isNew: Bool) {
+        self.model = model
+        self.isNew = isNew
+        _draft = State(initialValue: link)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(isNew ? "New link" : "Link", systemImage: "link").font(.title3.bold()).foregroundStyle(Palette.links)
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Name")
+                TextField("Name", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("linkName")
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Short name")
+                TextField("Short name", text: $draft.keyword).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("linkShort")
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Web address, app link or folder")
+                TextField("https://…", text: $draft.target).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("linkTarget")
+            }
+            HStack(spacing: 8) {
+                Button(action: choose) { Label("Choose a folder or file…", systemImage: "folder") }
+                    .buttonStyle(.bordered).accessibilityIdentifier("linkChoose")
+                Button(action: tryIt) { Label("Try it", systemImage: "arrow.up.right.square") }
+                    .buttonStyle(.bordered).accessibilityIdentifier("linkTry")
+            }
+            SheetFooter(tint: Palette.links, removeTitle: isNew ? nil : "Remove",
+                        onRemove: { model.setRemoved(true, link: draft.id); dismiss() },
+                        saveID: "saveLink", onSave: save, onCancel: { dismiss() })
+        }
+        .padding(14)
+        .frame(width: 460)
+    }
+
+    private func choose() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url { draft.target = url.path }
+    }
+
+    private func tryIt() {
+        let target = draft.target.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !target.isEmpty else { return }
+        if target.hasPrefix("/") || target.hasPrefix("~") {
+            NSWorkspace.shared.open(URL(fileURLWithPath: (target as NSString).expandingTildeInPath))
+        } else if let url = URL(string: target) {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    private func save() {
+        var l = draft
+        l.name = l.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        l.keyword = l.keyword.trimmingCharacters(in: .whitespacesAndNewlines)
+        l.target = l.target.trimmingCharacters(in: .whitespacesAndNewlines)
+        if l.name.isEmpty { l.name = l.target.isEmpty ? "Untitled" : l.target }
+        model.save(link: l)
+        dismiss()
+    }
+}
+
+// MARK: - Short names
+
+private struct ShortNameSheet: Identifiable {
+    let item: ShortName
+    let isNew: Bool
+    var id: String { item.id }
+}
+
+private struct ShortNamesPage: View {
+    @ObservedObject var model: AppModel
+    @State private var sheet: ShortNameSheet?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(page: .shortNames) {
+                Button { sheet = ShortNameSheet(item: ShortName(short: "", appPath: ""), isNew: true) } label: {
+                    Label("New short name", systemImage: "plus")
+                }
+                .buttonStyle(.borderedProminent).tint(Palette.shortNames).accessibilityIdentifier("newShortName")
+            }
+            if model.library.activeShortNames.isEmpty {
+                Text("No short names yet.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
+                Spacer()
+            } else {
+                List {
+                    ForEach(model.library.activeShortNames) { s in
+                        Button { sheet = ShortNameSheet(item: s, isNew: false) } label: {
+                            HStack(spacing: 8) {
+                                Image(nsImage: appIcon(path: s.appPath))
+                                Text(appName(s.appPath)).font(.body).lineLimit(1)
+                                KeyCap(text: s.short)
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .listStyle(.plain)
+                .padding(.horizontal, 4)
+            }
+        }
+        .sheet(item: $sheet) { ShortNameEditor(model: model, item: $0.item, isNew: $0.isNew) }
+    }
+
+    private func appName(_ path: String) -> String {
+        model.apps.first { $0.path == path }?.name
+            ?? FileManager.default.displayName(atPath: path).replacingOccurrences(of: ".app", with: "")
+    }
+}
+
+private struct ShortNameEditor: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: ShortName
+    @State private var choice: String?
+    @State private var problem: String?
+    let isNew: Bool
+
+    init(model: AppModel, item: ShortName, isNew: Bool) {
+        self.model = model
+        self.isNew = isNew
+        _draft = State(initialValue: item)
+        _choice = State(initialValue: item.appPath.isEmpty ? nil : item.appPath)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(isNew ? "New short name" : "Short name", systemImage: "abc")
+                .font(.title3.bold()).foregroundStyle(Palette.shortNames)
+            FieldLabel("App")
+            AppChooser(apps: model.apps, selection: $choice, tint: Palette.shortNames)
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Short name")
+                TextField("For example st", text: $draft.short).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("shortName")
+            }
+            if let problem { Text(problem).font(.callout).foregroundStyle(.red) }
+            SheetFooter(tint: Palette.shortNames, removeTitle: isNew ? nil : "Remove",
+                        onRemove: { model.setRemoved(true, shortName: draft.id); dismiss() },
+                        saveID: "saveShortName", onSave: save, onCancel: { dismiss() })
+        }
+        .padding(14)
+        .frame(width: 440)
+    }
+
+    private func save() {
+        var s = draft
+        s.short = s.short.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let path = choice else { problem = "Pick an app first."; return }
+        guard !s.short.isEmpty else { problem = "Type the short name first."; return }
+        s.appPath = path
+        model.save(shortName: s)
+        dismiss()
+    }
+}
+
+// MARK: - The bar
+
+private struct BarPage: View {
+    @ObservedObject var model: AppModel
+    @State private var atLogin = LoginItem.isOn
+
+    private func line(_ look: BarLook) -> String {
+        switch look {
+        case .slim: return "Every line says what it is, in grey."
+        case .groups: return "Each kind under its own coloured heading."
+        case .preview: return "A panel on the right shows the line you are on."
+        }
+    }
+    private func id(_ look: BarLook) -> String {
+        switch look {
+        case .slim: return "lookSlim"
+        case .groups: return "lookGroups"
+        case .preview: return "lookPreview"
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(page: .bar) { EmptyView() }
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Look of the bar").font(.headline)
+                HStack(spacing: 10) {
+                    ForEach(BarLook.allCases) { look in
+                        let chosen = model.look == look
+                        Button { model.look = look } label: {
+                            VStack(spacing: 4) {
+                                Image(systemName: look.symbol).font(.title2).foregroundStyle(Palette.bar)
+                                Text(look.title).font(.body.bold())
+                                Text(line(look)).font(.caption).foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.center)
+                            }
+                            .padding(8)
+                            .frame(maxWidth: .infinity, minHeight: 110, maxHeight: 110)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.08)))
+                            .overlay(RoundedRectangle(cornerRadius: 8)
+                                .stroke(chosen ? Palette.bar : Color.secondary.opacity(0.25), lineWidth: chosen ? 3 : 1))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier(id(look))
+                    }
+                }
+                Text("Two taps on ⌘ open the bar. Esc closes it.").font(.callout).foregroundStyle(.secondary)
+                Toggle("Open at login", isOn: Binding(get: { atLogin }, set: { on in
+                    LoginItem.set(on)
+                    atLogin = LoginItem.isOn
+                }))
+                .toggleStyle(.switch)
+                .accessibilityIdentifier("openAtLogin")
+            }
+            .padding(.horizontal, 12)
+            Spacer()
+        }
+        .onAppear { atLogin = LoginItem.isOn }
+    }
+}
+
+// MARK: - Alfred
+
+private struct AlfredPage: View {
+    @ObservedObject var model: AppModel
+    @State private var includeEmoji = true
+    @State private var preview: AlfredImport.Counts?
+    @State private var done: String?
+    @State private var failed = false
+    /// The first look at Alfred's settings is over (the Mac may ask for leave first).
+    @State private var looked = false
+    @State private var missing = false
+    @State private var busy = false
+
+    private func words(_ c: AlfredImport.Counts) -> String? {
+        var parts: [String] = []
+        if c.snippets > 0 {
+            var s = "\(c.snippets) snippet\(c.snippets == 1 ? "" : "s")"
+            if c.groups > 0 { s += " in \(c.groups) group\(c.groups == 1 ? "" : "s")" }
+            parts.append(s)
+        } else if c.groups > 0 {
+            parts.append("\(c.groups) group\(c.groups == 1 ? "" : "s")")
+        }
+        if c.links > 0 { parts.append("\(c.links) link\(c.links == 1 ? "" : "s")") }
+        return parts.isEmpty ? nil : parts.joined(separator: " and ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(page: .alfred) { EmptyView() }
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Copies your snippets and simple “open this page” workflows from Alfred. Nothing in Alfred is changed, and a second run only adds what is new.")
+                    .font(.callout).foregroundStyle(.secondary)
+                if !looked {
+                    Text("Looking at Alfred's settings… If the Mac asks whether AMS Launch Mate may look into the folder, choose Allow.")
+                        .font(.callout).foregroundStyle(.secondary)
+                } else if missing {
+                    Text("Alfred's settings were not found on this Mac.").font(.callout)
+                } else {
+                    Toggle("Also the emoji pack", isOn: $includeEmoji).toggleStyle(.switch)
+                        .accessibilityIdentifier("alfredEmoji")
+                    if let preview {
+                        Text(words(preview).map { "Would add \($0)." } ?? "Everything is already here.").font(.callout)
+                            .accessibilityIdentifier("alfredPreview")
+                    }
+                    Text("A group whose keywords are plain letters starts switched off, so ordinary words never set it off. Its snippets are still found in the bar. To use it while typing: Edit group, give it a sign to type first (such as ;), then switch it on.")
+                        .font(.callout).foregroundStyle(.secondary)
+                    Button { bringOver() } label: { Label("Bring over from Alfred", systemImage: "square.and.arrow.down") }
+                        .buttonStyle(.borderedProminent).tint(Palette.alfred)
+                        .accessibilityIdentifier("bringOver")
+                    if failed {
+                        Text("Could not write the safety copy. Nothing was changed.").font(.callout).foregroundStyle(.red)
+                    } else if let done {
+                        Text(done).font(.callout).foregroundStyle(Palette.colour(named: "green"))
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            Spacer()
+        }
+        .task(id: includeEmoji) { await refresh() }
+    }
+
+    private func refresh() async {
+        let counts = await model.alfredPreview(includeEmoji: includeEmoji)
+        preview = counts
+        missing = counts == nil
+        looked = true
+    }
+
+    private func bringOver() {
+        guard !busy else { return }
+        busy = true
+        Task {
+            switch await model.bringOverFromAlfred(includeEmoji: includeEmoji) {
+            case .added(let counts):
+                failed = false
+                done = words(counts).map { "Added \($0)." } ?? "Everything is already here."
+            case .couldNotSave:
+                failed = true
+                done = nil
+            case .notFound:
+                missing = true
+            }
+            await refresh()
+            busy = false
+        }
+    }
+}
+
+// MARK: - Permissions
+
+private struct PermissionsPage: View {
+    @State private var given: [Permission: Bool] = [:]
+    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(page: .permissions) { EmptyView() }
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(Permission.allCases) { p in
+                    let ok = given[p] ?? p.isGiven
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(p.title).font(.body.bold())
+                            Text(p.why).font(.callout).foregroundStyle(.secondary)
+                            Text("In System Settings: \(p.listName)").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if ok {
+                            Label("Allowed", systemImage: "checkmark.circle").font(.callout)
+                                .foregroundStyle(Palette.colour(named: "green"))
+                        } else {
+                            Label("Not allowed yet", systemImage: "exclamationmark.triangle").font(.callout)
+                                .foregroundStyle(Palette.colour(named: "amber"))
+                        }
+                        Button { p.ask() } label: { Label("Allow…", systemImage: "lock.open").frame(minWidth: 70) }
+                            .buttonStyle(.borderedProminent).tint(Palette.permissions)
+                            .accessibilityIdentifier("allow-\(p.listName)")
+                    }
+                    Divider()
+                }
+                Text("After allowing, the Mac may need the app to be reopened.").font(.callout).foregroundStyle(.secondary)
+                Button { AppDelegate.shared.reopenApp() } label: { Label("Reopen AMS Launch Mate", systemImage: "arrow.clockwise") }
+                    .buttonStyle(.bordered).accessibilityIdentifier("reopenApp")
+                Text("In password fields the Mac lets no app read or type keys, so snippets rest there.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 12)
+            Spacer()
+        }
+        .onAppear(perform: check)
+        .onReceive(timer) { _ in check() }
+    }
+
+    private func check() {
+        var now: [Permission: Bool] = [:]
+        for p in Permission.allCases { now[p] = p.isGiven }
+        if now != given { given = now }
+    }
+}
+
+// MARK: - Removed
+
+private struct RemovedRow: Identifiable {
+    let id: String
+    let kind: String
+    let name: String
+    let symbol: String
+    let date: Date
+    let bringBack: () -> Void
+}
+
+private struct RemovedPage: View {
+    @ObservedObject var model: AppModel
+
+    private var rows: [RemovedRow] {
+        var out: [RemovedRow] = []
+        let lib = model.library
+        for g in lib.groups { if let d = g.removedAt {
+            out.append(RemovedRow(id: "g\(g.id)", kind: "Group", name: g.name, symbol: "circle.fill", date: d,
+                                  bringBack: { model.setRemoved(false, group: g.id) }))
+        } }
+        for s in lib.snippets { if let d = s.removedAt {
+            out.append(RemovedRow(id: "s\(s.id)", kind: "Snippet", name: s.name, symbol: "text.cursor", date: d,
+                                  bringBack: { model.setRemoved(false, snippet: s.id) }))
+        } }
+        for l in lib.links { if let d = l.removedAt {
+            out.append(RemovedRow(id: "l\(l.id)", kind: "Link", name: l.name, symbol: "link", date: d,
+                                  bringBack: { model.setRemoved(false, link: l.id) }))
+        } }
+        for n in lib.shortNames { if let d = n.removedAt {
+            out.append(RemovedRow(id: "n\(n.id)", kind: "Short name", name: n.short, symbol: "abc", date: d,
+                                  bringBack: { model.setRemoved(false, shortName: n.id) }))
+        } }
+        return out.sorted { $0.date > $1.date }
+    }
+
+    var body: some View {
+        let rows = self.rows
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(page: .removed) { EmptyView() }
+            if rows.isEmpty {
+                Text("Nothing has been removed.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
+                Spacer()
+            } else {
+                List {
+                    ForEach(rows) { r in
+                        HStack(spacing: 8) {
+                            Image(systemName: r.symbol).foregroundStyle(Palette.removed).frame(width: 20)
+                            Text(r.kind).font(.caption).foregroundStyle(.secondary)
+                            Text(r.name).font(.body).lineLimit(1)
+                            Spacer()
+                            Button(action: r.bringBack) { Label("Bring back", systemImage: "arrow.uturn.backward") }
+                                .buttonStyle(.bordered).controlSize(.small)
+                                .accessibilityIdentifier("bringBack-\(r.id)")
+                        }
+                    }
+                }
+                .listStyle(.plain)
+                .padding(.horizontal, 4)
+            }
+        }
+    }
+}
