@@ -1,6 +1,6 @@
 # AMS Launch Mate — specification
 
-Version 0.4.3 (build 8), 2 December 2026 (0.1 was build 1; 0.1.1 build 2; 0.2 build 3; 0.3 build 4). Sections marked (0.4) are new in this version; (0.3) and (0.2) mark what those versions added. Native Mac app, macOS 15 or newer. Written from the code; every number below is the number in the code.
+Version 0.5 (build 9), 2 December 2026 (0.4.3 was build 8; 0.1 was build 1; 0.1.1 build 2; 0.2 build 3; 0.3 build 4). Sections marked (0.4) are new in this version; (0.3) and (0.2) mark what those versions added. Native Mac app, macOS 15 or newer. Written from the code; every number below is the number in the code.
 
 ## 1. Purpose
 
@@ -235,6 +235,9 @@ A strip under the lines shows the keys of the chosen line, in all three looks an
 - A Shortcut can also get a key of its own (7.1). The strip of keys under the lines for such a line reads "↩ Run · ⌘↩ Change it in Shortcuts".
 - A Shortcut that asks for input shows its own windows (see 15).
 
+### 4.17 Timer (0.5)
+Typing `timer ` and a number makes one blue answer line (symbol `timer`): "Start a timer for 3 minutes", Return key label "Start". Rule `TimerAsk.seconds`: a bare number = minutes (decimals allowed, comma too: `timer 1,5` = 90 s); endings `s`/`sec`/`secs`/`second(s)`, `m`/`min`/`mins`/`minute(s)`, `h`/`hr`/`hrs`/`hour(s)`; at least 1 second, at most 24 hours; 0 or anything else gives no line. Return starts it: the bar says "Timer set: 3 minutes" and closes. At the end the Mac plays the system sound Glass (Ping if missing) and a window "Timer finished — Your 3 minutes timer has ended." with OK is shown in front. Typing `tim` (3 letters or more of "timer") or a timer ask also lists running timers ("Timer ends at 17:05 — 2 minutes 10 seconds left", detail "↩ stops it", key label "Stop"); with none running, `timer` alone shows a grey hint line. Timers live in memory only: quitting the app ends them.
+
 ## 5. Answers: sums, units, currency, time zones (`Calc.swift`)
 
 The text must be at most 100 characters and 30 words. Tried in this order: time zone, conversion, sum. The first that fits shows as the answer line; if none fits, no answer line.
@@ -411,7 +414,7 @@ Settings › Bring over from Alfred. Copies; Alfred is never changed.
 
 ## 10. Settings pages
 
-Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "Version 0.4.3 (8)" under it. Pages, each with its own colour: Snippets (magenta), Links (orange), Web searches (0.2, coral — a warm red-orange, never the signal red), Short names (violet), Keys (0.4, sky, symbol `keyboard`, `Palette.keys`), The bar (blue), Bring over from Alfred (indigo), iCloud (0.3, symbol `icloud`, colour `Palette.cloud`), Permissions (green), Removed (brown), How it works (amber), What's new (pink). Web searches stands after Links. Keys stands between Short names and The bar; its content is in 7.1 to 7.3. iCloud stands after The bar and before Bring over from Alfred; its content is in 11.1.
+Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "Version 0.5 (9)" under it. Pages, each with its own colour: Snippets (magenta), Links (orange), Web searches (0.2, coral — a warm red-orange, never the signal red), Short names (violet), Keys (0.4, sky, symbol `keyboard`, `Palette.keys`), The bar (blue), Bring over from Alfred (indigo), iCloud (0.3, symbol `icloud`, colour `Palette.cloud`), Permissions (green), Removed (brown), How it works (amber), What's new (pink). Web searches stands after Links. Keys stands between Short names and The bar; its content is in 7.1 to 7.3. iCloud stands after The bar and before Bring over from Alfred; its content is in 11.1.
 
 - Sheets all have Cancel and Save (Done on lists); ⌘↩ saves a snippet; Esc cancels.
 - **Removed**: groups, snippets, links and short names that were removed, newest first, each with "Bring back". Nothing is deleted: Remove sets a "removed" date. A removed group hides its snippets (they are not marked; bringing the group back returns them).
@@ -423,7 +426,7 @@ Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "V
 - **Removed** (0.2) also holds removed web searches, each with "Bring back". A bring-back that would give two searches the same short word is refused with a line naming the other one.
 - Red line on top: "Could not save your things. Nothing is lost while the app stays open." (the next change tries again; also tried every 2 seconds while the app waits for the Mac's permission). Amber line on top: the file could not be read and a safety copy is in use.
 
-The menu bar menu: Open the bar (tip "Or tap ⌘ twice"), Pick a snippet (0.2, tip with its own key), New snippet…, How it works, "Version 0.1 (1)", Settings… (⌘,), Quit AMS Launch Mate (⌘Q); above them, when needed, a red "Could not save your things", an amber "Allow keys and typing…" and (0.2) the red Alfred line (6.9). (0.2) "New snippet from marked text" stands under "New snippet…", and the version reads "Version 0.4.3 (8)". The bar, not the menu, has the line "Card of your keys".
+The menu bar menu: Open the bar (tip "Or tap ⌘ twice"), Pick a snippet (0.2, tip with its own key), New snippet…, How it works, "Version 0.1 (1)", Settings… (⌘,), Quit AMS Launch Mate (⌘Q); above them, when needed, a red "Could not save your things", an amber "Allow keys and typing…" and (0.2) the red Alfred line (6.9). (0.2) "New snippet from marked text" stands under "New snippet…", and the version reads "Version 0.5 (9)". The bar, not the menu, has the line "Card of your keys".
 
 ## 11. Data
 

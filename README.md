@@ -4,7 +4,7 @@ A launcher for the Mac that lives in the menu bar. Two taps on ⌘ open a bar: t
 
 This is a personal app, made for one person's own Mac. It is not on the App Store or TestFlight.
 
-Version 0.4.3 (build 8), 2 December 2026. New in 0.4: a key of its own for any app, link, folder, web address or Apple Shortcut; the Hyper key on Caps Lock; a card of your keys; Apple Shortcuts in the bar. The full description is in [Docs/SPEC.md](Docs/SPEC.md).
+Version 0.5 (build 9), 2 December 2026. New in 0.5: type timer 3 for a 3 minute timer. New in 0.4: a key of its own for any app, link, folder, web address or Apple Shortcut; the Hyper key on Caps Lock; a card of your keys; Apple Shortcuts in the bar. The full description is in [Docs/SPEC.md](Docs/SPEC.md).
 
 ## Build and install
 

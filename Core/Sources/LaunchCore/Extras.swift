@@ -356,3 +356,40 @@ public struct DoubleExpansion {
     /// The user typed a letter: their own deletions afterwards are editing, not another app.
     public mutating func typed() { since = nil; burstStart = nil }
 }
+
+// MARK: Timer ("timer 3" = a 3 minute timer) (0.5)
+
+public enum TimerAsk {
+    /// "timer 3" → 180 seconds; "timer 1.5" → 90; "timer 45s" → 45; "timer 2h" → 7200; "timer 3 min" too.
+    /// A bare number means minutes. nil = not a timer ask (or 0, or longer than 24 hours).
+    public static func seconds(from typed: String) -> Int? {
+        let t = typed.trimmingCharacters(in: .whitespaces).lowercased()
+        guard t.hasPrefix("timer ") else { return nil }
+        var rest = t.dropFirst(6).trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        var unit = 60.0
+        for (word, factor) in [("seconds", 1.0), ("second", 1.0), ("secs", 1.0), ("sec", 1.0), ("s", 1.0),
+                               ("hours", 3600.0), ("hour", 3600.0), ("hrs", 3600.0), ("hr", 3600.0), ("h", 3600.0),
+                               ("minutes", 60.0), ("minute", 60.0), ("mins", 60.0), ("min", 60.0), ("m", 60.0)] where rest.hasSuffix(word) {
+            rest = String(rest.dropLast(word.count)).trimmingCharacters(in: .whitespaces)
+            unit = factor
+            break
+        }
+        guard let n = Double(rest), n > 0 else { return nil }
+        let s = Int((n * unit).rounded())
+        return s >= 1 && s <= 86_400 ? s : nil
+    }
+
+    /// "3 minutes", "1 minute 30 seconds", "45 seconds", "2 hours".
+    public static func words(_ seconds: Int) -> String {
+        func part(_ n: Int, _ w: String) -> String { "\(n) \(w)\(n == 1 ? "" : "s")" }
+        let h = seconds / 3600, m = seconds % 3600 / 60, s = seconds % 60
+        return [h > 0 ? part(h, "hour") : nil, m > 0 ? part(m, "minute") : nil, s > 0 ? part(s, "second") : nil]
+            .compactMap { $0 }.joined(separator: " ")
+    }
+
+    /// True while the word "timer" is being typed (to show the running timers).
+    public static func asked(_ typed: String) -> Bool {
+        let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)
+        return q.count >= 3 && "timer".hasPrefix(q)
+    }
+}

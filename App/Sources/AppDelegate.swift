@@ -377,11 +377,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard FileManager.default.fileExists(atPath: path) else { return }
             bar.close()
             if alt { NSWorkspace.shared.activateFileViewerSelecting([url]) } else { NSWorkspace.shared.open(url) }
+        case .answer where line.id.hasPrefix("timer:start:"):
+            if let secs = Int(line.id.dropFirst("timer:start:".count)) { startTimer(secs) }
+        case .answer where line.id.hasPrefix("timer:stop:"):
+            model.timers.removeAll { "timer:stop:\($0.id)" == line.id }
+            bar.flash("Timer stopped")
+        case .answer where line.id == "timer:hint":
+            return
         case .answer where line.id == "battery:reading" || line.id == "speed:running" || line.id == "battery:none":
             return
         case .answer:
             copy(line.title)
             bar.flash("Copied")
+        }
+    }
+
+    /// A timer (0.5): the bar says it is set and closes; at the end the Mac plays a sound and a window says so.
+    private func startTimer(_ seconds: Int) {
+        let id = UUID().uuidString
+        let end = Date().addingTimeInterval(TimeInterval(seconds))
+        model.timers.append((id, end))
+        bar.flash("Timer set: \(TimerAsk.words(seconds))")
+        DispatchQueue.main.asyncAfter(deadline: .now() + TimeInterval(seconds)) { [weak self] in
+            guard let self, self.model.timers.contains(where: { $0.id == id }) else { return }   // stopped meanwhile
+            self.model.timers.removeAll { $0.id == id }
+            (NSSound(named: "Glass") ?? NSSound(named: "Ping"))?.play()
+            let alert = NSAlert()
+            alert.messageText = "Timer finished"
+            alert.informativeText = "Your \(TimerAsk.words(seconds)) timer has ended."
+            alert.addButton(withTitle: "OK")
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
         }
     }
 

@@ -68,6 +68,8 @@ final class AppModel: ObservableObject {
     /// The last speed test and when; `speedRunning` while one runs.
     @Published var speed: (result: SpeedResult, at: Date)?
     @Published var speedRunning = false
+    /// Running timers (0.5): when each ends. Kept only while the app runs.
+    @Published var timers: [(id: String, end: Date)] = []
     /// Another app (Alfred) took letters away right after a snippet: two apps expand the same keywords.
     @Published var alfredDoubles = UserDefaults.standard.bool(forKey: "alfredDoubles") {
         didSet { UserDefaults.standard.set(alfredDoubles, forKey: "alfredDoubles") }
@@ -407,6 +409,20 @@ final class AppModel: ObservableObject {
                 }
             } else {
                 lines.append(Candidate(id: "battery:reading", kind: .answer, title: "Reading battery levels…"))
+            }
+        }
+        if let secs = TimerAsk.seconds(from: typed) {
+            lines.append(Candidate(id: "timer:start:\(secs)", kind: .answer, title: "Start a timer for \(TimerAsk.words(secs))", detail: "Timer"))
+        }
+        if TimerAsk.asked(typed) || TimerAsk.seconds(from: typed) != nil {
+            for t in timers where t.end > Date() {
+                let left = Int(t.end.timeIntervalSinceNow.rounded(.up))
+                lines.append(Candidate(id: "timer:stop:\(t.id)", kind: .answer,
+                                       title: "Timer ends at \(t.end.formatted(date: .omitted, time: .shortened)) — \(TimerAsk.words(left)) left",
+                                       detail: "↩ stops it"))
+            }
+            if timers.isEmpty, TimerAsk.seconds(from: typed) == nil {
+                lines.append(Candidate(id: "timer:hint", kind: .answer, title: "Type timer 3 for a 3 minute timer", detail: "Timer"))
             }
         }
         let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)

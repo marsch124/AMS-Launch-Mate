@@ -477,8 +477,10 @@ struct BarView: View {
     static func verb(for line: Candidate) -> String {
         if line.id.hasPrefix("searchhint:") { return "Start" }
         if line.id.hasPrefix("search:") { return "Search" }
+        if line.id.hasPrefix("timer:start:") { return "Start" }
+        if line.id.hasPrefix("timer:stop:") { return "Stop" }
         if line.id == "battery:reading" || line.id == "speed:running" || line.id == "file:searching" { return "Wait" }
-        if line.id == "file:hint" || line.id == "file:none" { return "" }
+        if line.id == "file:hint" || line.id == "file:none" || line.id == "timer:hint" { return "" }
         if line.id.hasPrefix("collect:") { return "Do it" }
         switch line.kind {
         case .app, .link, .file: return "Open"
@@ -500,6 +502,9 @@ struct BarView: View {
         case .snippet: return "↩ Type it where the cursor was  ·  ⌘↩ Copy the text  ·  Esc Close"
         case .command where line.id.hasPrefix("shortcut:"): return "↩ Run  ·  ⌘↩ Change it in Shortcuts  ·  ↑ ↓ Move  ·  Esc Close"
         case .command: return "↩ Run  ·  ↑ ↓ Move  ·  Esc Close"
+        case .answer where line.id.hasPrefix("timer:start:"): return "↩ Start the timer  ·  Esc Close"
+        case .answer where line.id.hasPrefix("timer:stop:"): return "↩ Stop the timer  ·  Esc Close"
+        case .answer where line.id == "timer:hint": return "Type timer and a number: minutes (timer 3), or 30s, 2h  ·  Esc Close"
         case .answer: return "↩ Copy the answer  ·  Esc Close"
         }
     }
@@ -548,6 +553,7 @@ struct LineIcon: View {
             return Command(rawValue: String(line.id.dropFirst("command:".count)))?.symbol ?? line.kind.symbol
         case .answer where line.id.hasPrefix("battery:"): return "battery.75percent"
         case .answer where line.id.hasPrefix("speed:"): return "speedometer"
+        case .answer where line.id.hasPrefix("timer:"): return "timer"
         case .file where line.id.hasPrefix("collect:"):
             return FileCollection.Action(rawValue: String(line.id.dropFirst("collect:".count)))?.symbol ?? "tray.full"
         case .file where line.id == "file:searching": return "hourglass"

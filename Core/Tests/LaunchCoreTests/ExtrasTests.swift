@@ -98,3 +98,21 @@ final class ExtrasTests: XCTestCase {
         XCTAssertFalse(d.foreignDelete(at: 30.01))
     }
 }
+
+final class TimerAskTests: XCTestCase {
+    func testTimer() {
+        XCTAssertEqual(TimerAsk.seconds(from: "Timer 3"), 180)
+        XCTAssertEqual(TimerAsk.seconds(from: "timer 1.5"), 90)
+        XCTAssertEqual(TimerAsk.seconds(from: "timer 45s"), 45)
+        XCTAssertEqual(TimerAsk.seconds(from: "timer 2 h"), 7200)
+        XCTAssertEqual(TimerAsk.seconds(from: "timer 10 min"), 600)
+        XCTAssertNil(TimerAsk.seconds(from: "timer"))
+        XCTAssertNil(TimerAsk.seconds(from: "timer 0"))
+        XCTAssertNil(TimerAsk.seconds(from: "timer 99h"))
+        XCTAssertNil(TimerAsk.seconds(from: "3 min"))
+        XCTAssertEqual(TimerAsk.words(90), "1 minute 30 seconds")
+        XCTAssertEqual(TimerAsk.words(180), "3 minutes")
+        XCTAssertTrue(TimerAsk.asked("tim"))
+        XCTAssertFalse(TimerAsk.asked("ti"))
+    }
+}

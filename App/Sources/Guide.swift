@@ -88,6 +88,7 @@ enum GuideData {
             GuideLine("Switch day and night look turns the whole Mac light or dark."),
             GuideLine("Type battery for the levels of the Mac, keyboard, mouse and AirPods."),
             GuideLine("Internet speed test measures in about 20 seconds."),
+            GuideLine("Type timer 3 for a 3 minute timer; timer 30s or timer 2h also work."),
         ]),
         GuidePart(title: "Apple Shortcuts", symbol: "square.2.layers.3d", colour: Palette.colour(for: .command), picture: "guide-shortcuts", lines: [
             GuideLine("Every Shortcut of the Mac is a line in the bar."),
@@ -182,7 +183,7 @@ enum GuideData {
         GuideSign(sample: .symbol("link", Palette.colour(for: .link)), meaning: "Orange: a link."),
         GuideSign(sample: .symbol("text.cursor", Palette.colour(for: .snippet)), meaning: "Magenta: a snippet."),
         GuideSign(sample: .symbol("command", Palette.colour(for: .command)), meaning: "Indigo: a Mac command."),
-        GuideSign(sample: .symbol("equal.circle", Palette.colour(for: .answer)), meaning: "Blue: an answer — a sum, a conversion, a battery level or a speed."),
+        GuideSign(sample: .symbol("equal.circle", Palette.colour(for: .answer)), meaning: "Blue: an answer — a sum, a conversion, a battery level, a speed or a timer."),
         GuideSign(sample: .symbol("magnifyingglass", Palette.colour(for: .link)), meaning: "Orange magnifier: a web search."),
         GuideSign(sample: .words("Snippets only", Palette.snippets), meaning: "The bar is the snippet picker: only snippets are found."),
         GuideSign(sample: .capsule("rl"), meaning: "What you type: a short name or a snippet keyword."),
@@ -205,6 +206,15 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.5", date: "2 December 2026", sections: [
+            ("New", [
+                "Timer: type timer 3 in the bar and press Return — a 3 minute timer starts. Before: no timer in the bar.",
+                "A number alone means minutes (timer 1.5 = 90 seconds); add s, min or h for seconds, minutes or hours (timer 45s, timer 2h).",
+                "When the time is up, the Mac plays a sound and a window says \"Timer finished\".",
+                "Type timer alone to see the running timers; Return on one stops it.",
+                "A timer lives while the app runs; quit the app and the timer is gone.",
+            ]),
+        ]),
         Release(version: "0.4.3", date: "2 December 2026", sections: [
             ("Changed", [
                 "The menu bar rocket has colour now: the two stars are yellow, its round window is blue and the flame is orange. Before: all in one colour.",
