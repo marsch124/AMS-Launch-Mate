@@ -20,10 +20,9 @@ enum RocketIcon {
         p.fill()
     }
 
-    /// `phase` 0 = still (also the flame as before); 1...6 = one step of the flickering flame shown while a timer runs (0.5.1).
-    static func image(size: CGFloat = 18, phase: Int = 0) -> NSImage {
-        let flames: [CGFloat] = [1, 1.4, 0.55, 1.3, 0.5, 1.45, 0.65]
-        let (dx, dy, flameScale): (CGFloat, CGFloat, CGFloat) = (0, 0, flames[phase % flames.count])
+    /// `flame` is the length of the flame: 1 = as drawn, 0.5...1.45 while a timer runs (0.5.1).
+    static func image(size: CGFloat = 18, flame flameScale: CGFloat = 1) -> NSImage {
+        let (dx, dy): (CGFloat, CGFloat) = (0, 0)
         let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
             guard let g = NSGraphicsContext.current?.cgContext else { return false }
             let s = rect.width / 18

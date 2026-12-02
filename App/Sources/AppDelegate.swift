@@ -409,19 +409,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             statusItem.button?.image = RocketIcon.image()
             return
         }
-        statusItem.length = NSStatusItem.variableLength
+        // Small digits that are all equally wide, and a fixed width, so the menu bar never shifts (0.5.1).
+        let long = next.timeIntervalSinceNow >= 3600
+        statusItem.button?.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        statusItem.length = long ? 76 : 56
         statusItem.button?.imagePosition = .imageLeft
-        if shaker == nil {   // the flame stretches and shrinks while a timer runs
-            var step = 0
-            shaker = Timer.scheduledTimer(withTimeInterval: 0.09, repeats: true) { [weak self] _ in
-                step += 1
-                self?.statusItem.button?.image = RocketIcon.image(phase: 1 + step % 6)
+        if shaker == nil {   // the flame slowly stretches and shrinks while a timer runs (one breath = 2.4 s)
+            let begin = Date()
+            shaker = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
+                let wave = sin(Date().timeIntervalSince(begin) / 2.4 * 2 * .pi)
+                self?.statusItem.button?.image = RocketIcon.image(flame: 0.95 + 0.5 * CGFloat(wave))
             }
         }
         func tick() {
             let left = max(0, Int(next.timeIntervalSinceNow.rounded(.up)))
             let t = left >= 3600 ? String(format: "%d:%02d:%02d", left / 3600, left % 3600 / 60, left % 60) : String(format: "%d:%02d", left / 60, left % 60)
             statusItem.button?.title = " " + t
+            statusItem.button?.alignment = .left
         }
         tick()
         countdown = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
