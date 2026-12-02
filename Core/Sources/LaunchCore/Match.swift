@@ -143,7 +143,7 @@ public enum Ranking {
 
 /// The Mac commands the bar offers.
 public enum Command: String, CaseIterable {
-    case sleep, lock, emptyBin, quitAll, settings
+    case sleep, lock, emptyBin, quitAll, settings, card
 
     public var title: String {
         switch self {
@@ -152,6 +152,7 @@ public enum Command: String, CaseIterable {
         case .emptyBin: return "Empty the Bin"
         case .quitAll: return "Quit all apps"
         case .settings: return "Launch Mate settings"
+        case .card: return "Card of your keys"
         }
     }
     public var detail: String {
@@ -161,6 +162,7 @@ public enum Command: String, CaseIterable {
         case .emptyBin: return "Asks first — cannot be undone"
         case .quitAll: return "Asks first — apps with unsaved work ask too"
         case .settings: return "Snippets, links, the look of the bar"
+        case .card: return "Every key of your own and what it opens"
         }
     }
     /// Apple's symbol for the line.
@@ -171,6 +173,7 @@ public enum Command: String, CaseIterable {
         case .emptyBin: return "trash"
         case .quitAll: return "xmark.circle"
         case .settings: return "gearshape"
+        case .card: return "keyboard"
         }
     }
     public var candidate: Candidate {

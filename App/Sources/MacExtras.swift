@@ -33,6 +33,7 @@ final class GlobalKey {
     func unregister() {
         if let ref { UnregisterEventHotKey(ref) }
         ref = nil
+        Self.actions[number] = nil
     }
 
     private static func installHandler() {

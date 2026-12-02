@@ -35,6 +35,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var watch: Timer?
     private var askedForTyping = false
     private let pickerKey = GlobalKey(number: 1)
+    private let hyperTap = HyperTap()
+    private lazy var ownKeys = OwnKeyCenter(model: model)
+    private lazy var card = CardController(model: model)
 
     override init() { super.init(); AppDelegate.shared = self }
 
@@ -87,9 +90,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tap.onDoubleExpansion = { [weak self] in self?.model.alfredDoubles = true }
         tap.setKeywords(from: model.library)
         if !testing { registerPickerKey() }
+        ownKeys.register()
+        hyperTap.onOwnKey = { [weak self] code in
+            // The key watcher calls on the main thread.
+            MainActor.assumeIsolated { self?.ownKeys.hyperPressed(keyCode: code) ?? false }
+        }
+        hyperTap.onCard = { [weak self] show in
+            MainActor.assumeIsolated { if show { self?.card.show(sticky: false) } else { self?.card.hide() } }
+        }
+        applyHyper()
         model.onLibraryChange = { [weak self] in
             guard let self else { return }
             self.tap.setKeywords(from: self.model.library)
+            self.ownKeys.register()
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
                                                           object: nil, queue: .main) { [weak self] _ in
@@ -126,6 +139,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     var keysAreWatched: Bool { tap.isRunning }
+
+    // MARK: The Hyper key and keys of their own (0.4)
+
+    /// Makes the Mac match the switch on Settings › Keys: Caps Lock → Hyper, or Caps Lock as it was.
+    /// A test copy never changes the keyboard, unless a check asks for the watcher alone (AMS_LAUNCH_HYPERTEST=1).
+    func applyHyper() {
+        let testing = AppModel.testFolder != nil
+        if testing {
+            if ProcessInfo.processInfo.environment["AMS_LAUNCH_HYPERTEST"] == "1" { _ = hyperTap.start() }
+            return
+        }
+        if HyperSettings.isOn {
+            model.hyperState = CapsLockSwitch.set(on: true)
+            if model.hyperState == .on {
+                model.hyperNeedsPermission = !hyperTap.start()
+                if model.hyperNeedsPermission { retryHyper() }
+            } else {
+                hyperTap.stop()
+            }
+        } else {
+            hyperTap.stop()
+            model.hyperNeedsPermission = false
+            model.hyperState = CapsLockSwitch.set(on: false)
+        }
+    }
+
+    /// The watcher starts as soon as the Mac allows it.
+    private func retryHyper() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, HyperSettings.isOn, self.model.hyperNeedsPermission else { return }
+            self.model.hyperNeedsPermission = !self.hyperTap.start()
+            if self.model.hyperNeedsPermission { self.retryHyper() }
+        }
+    }
+
+    /// While a new key is being pressed in Settings, no key of the user's own may fire.
+    func pauseOwnKeys() { ownKeys.pause(); pickerKey.unregister() }
+    func resumeOwnKeys() { ownKeys.resume(); registerPickerKey() }
+
+    func showCard() { bar.close(); card.show(sticky: true) }
+    func tryKey(_ key: OwnKey) { OwnKeyCenter.open(key, in: model.library) }
+
+    /// Caps Lock is Caps Lock again while the app is not running.
+    func applicationWillTerminate(_ note: Notification) {
+        if AppModel.testFolder == nil, HyperSettings.isOn { CapsLockSwitch.set(on: false) }
+    }
 
     /// The snippet picker's own key (Settings › The bar). Another app may use it already: the page says so.
     func registerPickerKey() {
@@ -293,6 +352,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             bar.close()
             // The app the user was in has the keyboard again a moment after the bar is gone.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.type(snippet, erase: 0) }
+        case .command where line.id.hasPrefix("shortcut:"):
+            guard let name = Shortcuts.name(of: line) else { return }
+            if alt {
+                bar.close()
+                if let link = Shortcuts.editLink(name), let url = URL(string: link) { NSWorkspace.shared.open(url) }
+                return
+            }
+            bar.flash("Running…")
+            ShortcutRunner.run(name)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.bar.close() }
         case .command where line.id.hasPrefix("action:"):
             guard let action = model.action(for: line) else { return }
             perform(action)
@@ -443,6 +512,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func perform(_ command: Command) {
         switch command {
         case .settings: openSettings(page: nil)
+        case .card: showCard()
         case .sleep:
             let task = Process()
             task.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
@@ -499,6 +569,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSApp.appearance = host == "day" ? NSAppearance(named: .aqua) : host == "night" ? NSAppearance(named: .darkAqua) : nil
         case "new-snippet":   // from PopClip or AMS Text Mate: amslaunch://new-snippet?text=…
             openNewSnippet(text: url.queryItems?.first { $0.name == "text" }?.value ?? "")
+        case "hyperkey" where AppModel.testFolder != nil:
+            // For checks, in a test copy only: presses Caps Lock as it arrives (F18) —
+            // hyperkey/hold?code=8 (with a key) | hyperkey/tap | hyperkey/alone (held 2.5 s).
+            let code = Int(url.queryItems?.first { $0.name == "code" }?.value ?? "") ?? 8
+            let mode = part ?? "tap"
+            DispatchQueue.global().async {
+                func key(_ c: Int, _ down: Bool) {
+                    let e = CGEvent(keyboardEventSource: CGEventSource(stateID: .hidSystemState), virtualKey: CGKeyCode(c), keyDown: down)
+                    e?.flags = []
+                    e?.post(tap: .cghidEventTap)
+                    usleep(40_000)
+                }
+                key(kVK_F18, true)
+                switch mode {
+                case "hold": key(code, true); key(code, false)
+                case "alone": usleep(2_500_000)
+                default: usleep(60_000)
+                }
+                key(kVK_F18, false)
+            }
+        case "newkey":   // for pictures: the editor for a new key
+            openSettings(page: "keys")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("newKey"), object: nil) }
+        case "card": if part == "close" { card.hide() } else { card.show(sticky: true) }
         case "snippets": bar.open(snippetsOnly: true)
         case "lastfiles":   // for pictures: the last files of the first app that fits ?q=
             let q = Match.plain(url.queryItems?.first { $0.name == "q" }?.value ?? "")
@@ -519,6 +613,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             var lines: [String] = []
             if let n = bar.windowNumber { lines.append("bar=\(n)") }
             if let n = fillIn.windowNumber { lines.append("fillin=\(n)") }
+            if let n = card.windowNumber { lines.append("card=\(n)") }
+            lines.append("hyper=\(hyperTap.isRunning ? "watching" : "off")")
             if let w = settingsWindow, w.isVisible { lines.append("settings=\(w.windowNumber)") }
             try? lines.joined(separator: "\n").write(to: dir.appendingPathComponent("windows.txt"), atomically: true, encoding: .utf8)
         default: break

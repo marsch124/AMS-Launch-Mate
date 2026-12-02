@@ -77,6 +77,17 @@ final class AppModel: ObservableObject {
     /// CleanShot X is on this Mac (its cleanshot:// links work).
     var hasCleanShot: Bool { NSWorkspace.shared.urlForApplication(toOpen: URL(string: "cleanshot://capture-area")!) != nil }
 
+    /// The Mac's Apple Shortcuts, by name (read when the bar opens, at most once a minute).
+    @Published private(set) var shortcuts: [String] = []
+    private var shortcutsRead = Date.distantPast
+    /// The keys of their own that another app took first (ids).
+    @Published var keysTaken: Set<String> = []
+    /// Caps Lock is the Hyper key (the user's wish) and what the Mac's key remapping really says.
+    @Published var hyperOn = HyperSettings.isOn
+    @Published var hyperState: HyperMapping.State = .off
+    /// The Hyper key's watcher could not start (the Mac has not allowed "Type for you").
+    @Published var hyperNeedsPermission = false
+
     /// Called after every change to the library (the key watcher learns the new keywords).
     var onLibraryChange: (() -> Void)?
 
@@ -198,6 +209,15 @@ final class AppModel: ObservableObject {
     func setRemoved(_ removed: Bool, search id: String) {
         change { lib in if let i = lib.searches.firstIndex(where: { $0.id == id }) { lib.searches[i].removedAt = removed ? Date() : nil } }
     }
+    func save(key: OwnKey) {
+        change { lib in
+            if let i = lib.keys.firstIndex(where: { $0.id == key.id }) { lib.keys[i] = key }
+            else { lib.keys.append(key) }
+        }
+    }
+    func setRemoved(_ removed: Bool, key id: String) {
+        change { lib in if let i = lib.keys.firstIndex(where: { $0.id == id }) { lib.keys[i].removedAt = removed ? Date() : nil } }
+    }
     func setSnippetsOff(_ off: Bool, inApp bundleID: String) {
         change { lib in
             lib.offApps.removeAll { $0 == bundleID }
@@ -267,6 +287,18 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: Apple Shortcuts
+
+    func refreshShortcuts(force: Bool = false) {
+        if AppModel.isDemo { shortcuts = ["Good night", "Log a glass of water", "Resize pictures", "Start a focus hour"]; return }
+        guard force || Date().timeIntervalSince(shortcutsRead) > 60 else { return }
+        shortcutsRead = Date()
+        Task.detached(priority: .utility) {
+            let found = ShortcutRunner.list()
+            await MainActor.run { if found != self.shortcuts { self.shortcuts = found } }
+        }
+    }
+
     // MARK: Currency rates (the European Central Bank's public daily file; nothing about the user is sent)
 
     private var ratesFile: URL { store.folder.appendingPathComponent("rates.json") }
@@ -308,6 +340,7 @@ final class AppModel: ObservableObject {
         }
         all += Command.allCases.map(\.candidate)
         all += MacAction.all(cleanShot: cleanShotCached).map(\.candidate)
+        all += shortcuts.map(Shortcuts.candidate)
         return all
     }
     private lazy var cleanShotCached = hasCleanShot

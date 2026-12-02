@@ -94,6 +94,7 @@ final class BarController: NSObject, NSWindowDelegate {
     func open(typed text: String = "", snippetsOnly: Bool = false) {
         model.refreshApps()
         model.readBatteries()
+        model.refreshShortcuts()
         state.snippetsOnly = snippetsOnly
         state.lastFilesOf = nil
         if panel == nil {
@@ -497,6 +498,7 @@ struct BarView: View {
         case .link where line.id.hasPrefix("searchhint:"): return "↩ Start the search  ·  ↑ ↓ Move  ·  Esc Close"
         case .link: return "↩ Open  ·  ⌘↩ Copy the address  ·  ↑ ↓ Move  ·  Esc Close"
         case .snippet: return "↩ Type it where the cursor was  ·  ⌘↩ Copy the text  ·  Esc Close"
+        case .command where line.id.hasPrefix("shortcut:"): return "↩ Run  ·  ⌘↩ Change it in Shortcuts  ·  ↑ ↓ Move  ·  Esc Close"
         case .command: return "↩ Run  ·  ↑ ↓ Move  ·  Esc Close"
         case .answer: return "↩ Copy the answer  ·  Esc Close"
         }
@@ -542,6 +544,7 @@ struct LineIcon: View {
             }
         case .command:
             if let action = model.action(for: line) { return action.symbol }
+            if Shortcuts.name(of: line) != nil { return OwnKey.Kind.shortcut.symbol }
             return Command(rawValue: String(line.id.dropFirst("command:".count)))?.symbol ?? line.kind.symbol
         case .answer where line.id.hasPrefix("battery:"): return "battery.75percent"
         case .answer where line.id.hasPrefix("speed:"): return "speedometer"

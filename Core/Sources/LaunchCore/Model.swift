@@ -138,7 +138,7 @@ public struct ShortName: Codable, Identifiable, Equatable {
 }
 
 public struct Library: Codable, Equatable {
-    public static let currentFormat = 2
+    public static let currentFormat = 3
     public var format: Int
     public var groups: [SnippetGroup]
     public var snippets: [Snippet]
@@ -150,16 +150,19 @@ public struct Library: Codable, Equatable {
     public var searches: [WebSearch]
     /// When the list of apps last changed (for merging).
     public var offAppsChangedAt: Date?
+    /// Keys of their own for apps, links, folders, web addresses and Apple Shortcuts (0.4).
+    public var keys: [OwnKey]
 
     public init(format: Int = Library.currentFormat, groups: [SnippetGroup] = [], snippets: [Snippet] = [],
                 links: [Link] = [], shortNames: [ShortName] = [], offApps: [String] = [],
-                searches: [WebSearch] = WebSearch.starters, offAppsChangedAt: Date? = nil) {
+                searches: [WebSearch] = WebSearch.starters, offAppsChangedAt: Date? = nil,
+                keys: [OwnKey] = []) {
         self.format = format; self.groups = groups; self.snippets = snippets; self.links = links
         self.shortNames = shortNames; self.offApps = offApps; self.searches = searches
-        self.offAppsChangedAt = offAppsChangedAt
+        self.offAppsChangedAt = offAppsChangedAt; self.keys = keys
     }
 
-    enum CodingKeys: String, CodingKey { case format, groups, snippets, links, shortNames, offApps, searches, offAppsChangedAt }
+    enum CodingKeys: String, CodingKey { case format, groups, snippets, links, shortNames, offApps, searches, offAppsChangedAt, keys }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         format = try c.get(.format, 1)
@@ -170,6 +173,7 @@ public struct Library: Codable, Equatable {
         offApps = try c.get(.offApps, [])
         searches = try c.get(.searches, WebSearch.starters)
         offAppsChangedAt = try c.decodeIfPresent(Date.self, forKey: .offAppsChangedAt)
+        keys = try c.get(.keys, [])
     }
 
     /// A first start: one empty group, so there is a place for the first snippet.
@@ -182,6 +186,7 @@ public struct Library: Codable, Equatable {
     public var activeLinks: [Link] { links.filter { $0.removedAt == nil } }
     public var activeShortNames: [ShortName] { shortNames.filter { $0.removedAt == nil } }
     public var activeSearches: [WebSearch] { searches.filter { $0.removedAt == nil } }
+    public var activeKeys: [OwnKey] { keys.filter { $0.removedAt == nil } }
     /// Snippets that are not removed and whose group is not removed.
     public var activeSnippets: [Snippet] {
         let live = Set(activeGroups.map(\.id))

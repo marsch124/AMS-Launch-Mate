@@ -28,6 +28,7 @@ enum Palette {
         case "coral": return dynamic(day: 0xC8553D, night: 0xFF8A70)
         case "olive": return dynamic(day: 0x6E7A0C, night: 0xC6D45A)
         case "steel": return dynamic(day: 0x3A6A9E, night: 0x93BDEA)
+        case "sky": return dynamic(day: 0x0B7FC2, night: 0x5CC4FF)
         default: return .secondary
         }
     }
@@ -57,6 +58,7 @@ enum Palette {
     static let news = colour(named: "pink")
     static let files = colour(named: "olive")
     static let cloud = colour(named: "steel")
+    static let keys = colour(named: "sky")
 }
 
 extension Candidate.Kind {

@@ -1,10 +1,10 @@
 # AMS Launch Mate — specification
 
-Version 0.3 (build 4), 2 December 2026 (0.1 was build 1; 0.1.1 build 2; 0.2 build 3). Sections marked (0.3) are new in this version; (0.2) marks what 0.2 added. Native Mac app, macOS 15 or newer. Written from the code; every number below is the number in the code.
+Version 0.4 (build 5), 2 December 2026 (0.1 was build 1; 0.1.1 build 2; 0.2 build 3; 0.3 build 4). Sections marked (0.4) are new in this version; (0.3) and (0.2) mark what those versions added. Native Mac app, macOS 15 or newer. Written from the code; every number below is the number in the code.
 
 ## 1. Purpose
 
-A launcher that lives in the menu bar. Two quick taps on ⌘ open a bar. Typing in the bar finds apps (the owner's own "AMS …" apps first), links (web pages, pages inside apps, folders), snippets, Mac commands and Launch Mate's settings, and answers sums, units, currency and time zones. Since 0.2 it also opens web addresses, searches the web by a short word, opens CleanShot X and System Settings pages, switches day and night look, shows battery levels, tests the internet speed, and types a snippet from its own key. Since 0.3 it also finds files and folders on the Mac (a space first, `in ` for words inside, `~` or `/` to walk folders), collects several files to open or copy together, and keeps the owner's things in one file in iCloud (Documents) so a second Mac gets the same snippets, links, short names and searches. Separately, typing a snippet's keyword in any app replaces it with the snippet's text.
+A launcher that lives in the menu bar. Two quick taps on ⌘ open a bar. Typing in the bar finds apps (the owner's own "AMS …" apps first), links (web pages, pages inside apps, folders), snippets, Mac commands and Launch Mate's settings, and answers sums, units, currency and time zones. Since 0.2 it also opens web addresses, searches the web by a short word, opens CleanShot X and System Settings pages, switches day and night look, shows battery levels, tests the internet speed, and types a snippet from its own key. Since 0.3 it also finds files and folders on the Mac (a space first, `in ` for words inside, `~` or `/` to walk folders), collects several files to open or copy together, and keeps the owner's things in one file in iCloud (Documents) so a second Mac gets the same snippets, links, short names and searches. Since 0.4 it also gives any app, link, folder, web address or Apple Shortcut a key of its own, can turn Caps Lock into a Hyper key, shows a card of all those keys, and lists every Apple Shortcut in the bar. Separately, typing a snippet's keyword in any app replaces it with the snippet's text.
 
 A personal app. It is installed straight on the Mac, not through TestFlight.
 
@@ -226,6 +226,15 @@ A strip under the lines shows the keys of the chosen line, in all three looks an
 - The collection is emptied after one of these is used. It lives only in memory: it stays until one of the five lines is used or the app quits; it is not kept across a quit.
 - Needs no extra permission.
 
+### 4.16 Apple Shortcuts (0.4)
+
+- Every Apple Shortcut of the Mac is a line: kind Command (indigo, heading "Commands" in the Coloured groups look), symbol `square.2.layers.3d`, the Shortcut's name as title and grey detail "Apple Shortcut". The line's id is `shortcut:<name>`.
+- Found by the name, and by the extra word "shortcut" (so "shortcut" lists them all). Matching is as for any title (4.4).
+- ↩ runs it (`shortcuts run "<name>"`); the bar shows "Running…" for a moment. ⌘↩ opens it in the Shortcuts app to change it (`shortcuts://open-shortcut?name=…`, the name made safe for an address).
+- The list comes from the Mac (`shortcuts list`, one name per line; names are trimmed, repeats left out, sorted by name with capitals ignored). It is read in the background when the bar opens, at most once a minute; the bar never waits for it. Nothing is sent anywhere.
+- A Shortcut can also get a key of its own (7.1). The strip of keys under the lines for such a line reads "↩ Run · ⌘↩ Change it in Shortcuts".
+- A Shortcut that asks for input shows its own windows (see 15).
+
 ## 5. Answers: sums, units, currency, time zones (`Calc.swift`)
 
 The text must be at most 100 characters and 30 words. Tried in this order: time zone, conversion, sum. The first that fits shows as the answer line; if none fits, no answer line.
@@ -328,6 +337,49 @@ Snippets › "Off in apps…": a list of apps where no keyword expands (stored b
 - A link's short name works the same way.
 - Apps are found in `/System/Applications` (and Utilities), `/Applications` (and Utilities), `~/Applications`, `/System/Library/CoreServices/Applications`, one folder level down, and Finder.
 
+### 7.1 Keys of their own (0.4)
+
+Settings › Keys, second block "Your keys". A key of its own opens one thing from anywhere on the Mac.
+
+- **The list**: each row shows the key cap ("Hyper C", "⌃⌥K", "⌥⌘F5"; "No key" while none is chosen), the thing's name, and its kind in grey: App, Link, Folder or file, Web address, Apple Shortcut. Button "New key" (full colour). A click on a row edits it.
+- **The editor** is a sheet with Cancel and Save (Esc is Cancel). Step one, "What it opens", five kinds:
+
+| Kind | Target held | How it is chosen |
+|---|---|---|
+| App (`app`) | the app's place | from the list of apps on the Mac |
+| Link (`link`) | the id of one of the owner's links | from his links; the row shows the link's own name, so a renamed link shows its new name |
+| Folder or file (`place`) | the path | "Choose…" opens the Mac's file window |
+| Web address (`web`) | the address | typed; also pages inside apps such as `amspara://capture` |
+| Apple Shortcut (`shortcut`) | the Shortcut's name | from the Mac's Shortcuts (4.16) |
+
+- Step two, "Record key…": hold ⌘, ⌃ or ⌥ (or Caps Lock when Hyper is on, 7.2) and press a key. A key needs ⌘, ⌃ or ⌥; a key with none of them is not taken. The cap shows the key's own letter, or a word for keys without one (Space, Return, Tab, Esc, arrows, F1 to F20).
+- **Refused** with a red line when the same key is already used inside Launch Mate by another key of its own, or by the snippet picker: "Safari has this key already" (the name of the thing, or "The snippet picker").
+- **Amber triangle** on a row: "Another app uses this key already" (the Mac refused the key because another app took it first), or "Its link was removed" (a link key whose link was removed; the key opens nothing and is left off the card).
+- **Pressing the key**: an app opens, or comes to the front when it runs; a link or web address opens in the default way; a folder or file opens in Finder; a Shortcut runs.
+- **Remove** puts the key on the Removed page, where "Bring back" returns it. Nothing is deleted; Remove sets `removedAt`.
+- The keys are in the shared iCloud file (11.1, file format 3) and join Macs thing by thing like the rest.
+- Needs Accessibility only for Hyper (7.2); other keys use the Mac's own hot-key list.
+
+### 7.2 The Hyper key on Caps Lock (0.4)
+
+Settings › Keys, first block "Hyper key".
+
+- Three switches: "Caps Lock is the Hyper key" (starts **off**; the owner switches it on himself), "A short tap is Escape" (on) and "Holding it shows the card of your keys" (on). The last two work only while the first is on.
+- **Hyper** is ⌃⌥⇧⌘ held together. While Caps Lock is held, any other key pressed counts as Hyper plus that key, so "Hyper C" is a key like any other.
+- **A short tap** on Caps Lock alone, let go within 0.3 s, sends Escape (when its switch is on).
+- **Holding it alone** for 1 second shows the card of keys (7.3). A press of another key during that time makes it a Hyper press and no card shows.
+- While Hyper is on, Caps Lock no longer writes capital letters. Switching it off, or quitting the app, gives Caps Lock back.
+- **How**: the Mac's own key remapping (`hidutil property --set`, Caps Lock → F18) and a key watcher that sees F18 go down and up and adds ⌃⌥⇧⌘ to the keys pressed in between. The watcher needs the Accessibility permission, "Type for you" (3), which was given already. The remapping is set again at every start of the app, because a restart of the Mac forgets it. Other remappings found by `hidutil property --get UserKeyMapping` are kept as they are.
+- **Another tool first**: when Caps Lock is already changed into something other than F18, Launch Mate leaves it alone and says in amber: "Another tool has changed Caps Lock already. Launch Mate leaves it alone."
+- Works on the built-in keyboard and on any plugged-in keyboard, only while the app runs.
+- The snippet picker's key (6.7) is shown as "Hyper P" when it uses all four modifier keys.
+
+### 7.3 The card of your keys (0.4)
+
+- A small floating window listing every working key and what it opens: the key cap on the left, the thing's name, its kind in grey. Hyper keys come first, then the others by the key's cap. Keys with no key chosen, removed keys and keys whose link was removed are left out.
+- It shows while Caps Lock is held alone for 1 second, and goes when it is let go or another key is pressed.
+- Also: the Command line "Card of your keys" in the bar, and the button "Show the card" on the Keys page. Opened this way, Esc or a click closes it.
+
 ## 8. Mac commands
 
 | Line | Does | Asks first |
@@ -340,8 +392,9 @@ Snippets › "Off in apps…": a list of apps where no keyword expands (stored b
 | Switch day and night look (0.2) | switches the whole Mac between light and dark (4.11) | no |
 | Internet speed test (0.2) | runs `networkQuality` (4.13) | no |
 | New snippet from marked text (0.2) | opens the snippet editor with the marked text (6.8) | no |
+| Card of your keys (0.4) | shows the card (7.3) | no |
 
-CleanShot X lines (4.9), System Settings pages (4.10) and battery lines (4.12) are described in section 4.
+CleanShot X lines (4.9), System Settings pages (4.10), battery lines (4.12) and Apple Shortcuts (4.16) are described in section 4.
 
 ## 9. Bring over from Alfred
 
@@ -358,17 +411,19 @@ Settings › Bring over from Alfred. Copies; Alfred is never changed.
 
 ## 10. Settings pages
 
-Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "Version 0.3 (4)" under it. Pages, each with its own colour: Snippets (magenta), Links (orange), Web searches (0.2, coral — a warm red-orange, never the signal red), Short names (violet), The bar (blue), Bring over from Alfred (indigo), iCloud (0.3, symbol `icloud`, colour `Palette.cloud`), Permissions (green), Removed (brown), How it works (amber), What's new (pink). Web searches stands after Links. iCloud stands after The bar and before Bring over from Alfred; its content is in 11.1.
+Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "Version 0.4 (5)" under it. Pages, each with its own colour: Snippets (magenta), Links (orange), Web searches (0.2, coral — a warm red-orange, never the signal red), Short names (violet), Keys (0.4, sky, symbol `keyboard`, `Palette.keys`), The bar (blue), Bring over from Alfred (indigo), iCloud (0.3, symbol `icloud`, colour `Palette.cloud`), Permissions (green), Removed (brown), How it works (amber), What's new (pink). Web searches stands after Links. Keys stands between Short names and The bar; its content is in 7.1 to 7.3. iCloud stands after The bar and before Bring over from Alfred; its content is in 11.1.
 
 - Sheets all have Cancel and Save (Done on lists); ⌘↩ saves a snippet; Esc cancels.
 - **Removed**: groups, snippets, links and short names that were removed, newest first, each with "Bring back". Nothing is deleted: Remove sets a "removed" date. A removed group hides its snippets (they are not marked; bringing the group back returns them).
 - **The bar**: three looks as buttons, a line about the two taps and Esc, the switch Open at login, and (0.2) the Snippet picker key (6.7) with "Change…", "Off" and the amber line when the key is taken.
 - **Web searches** (0.2): the list of searches (name, short word as a grey capsule, the address). Buttons: New search; click a line to edit it. The editor has Name, Short word, Address (with a note "Put {query} where the words go"; the editor refuses an address without `{query}` or without `http://` or `https://`), "Try it" (opens the address with the word "test"), Remove, Cancel and Save (⌘↩ saves; Esc cancels). "Remove" hides the search and it goes to Removed, where "Bring back" returns it; nothing is deleted. (The five ready-made ones can be edited and removed like the others; a removed one comes back through Removed.)
+- **Keys** (0.4): see 7.1 (Your keys), 7.2 (Hyper key) and 7.3 (the card, with the button "Show the card").
+- **Removed** (0.4) also holds removed keys of their own, each with "Bring back".
 - **Removed** (0.3): a thing removed on the other Mac also appears here once it has joined in (11.1).
 - **Removed** (0.2) also holds removed web searches, each with "Bring back". A bring-back that would give two searches the same short word is refused with a line naming the other one.
 - Red line on top: "Could not save your things. Nothing is lost while the app stays open." (the next change tries again; also tried every 2 seconds while the app waits for the Mac's permission). Amber line on top: the file could not be read and a safety copy is in use.
 
-The menu bar menu: Open the bar (tip "Or tap ⌘ twice"), New snippet…, How it works, "Version 0.1 (1)", Settings… (⌘,), Quit AMS Launch Mate (⌘Q); above them, when needed, a red "Could not save your things", an amber "Allow keys and typing…" and (0.2) the red Alfred line (6.9). (0.2) "New snippet from marked text" stands under "New snippet…", and the version reads "Version 0.3 (4)" (0.3).
+The menu bar menu: Open the bar (tip "Or tap ⌘ twice"), New snippet…, How it works, "Version 0.1 (1)", Settings… (⌘,), Quit AMS Launch Mate (⌘Q); above them, when needed, a red "Could not save your things", an amber "Allow keys and typing…" and (0.2) the red Alfred line (6.9). (0.2) "New snippet from marked text" stands under "New snippet…", and the version reads "Version 0.4 (5)" (0.4). The bar, not the menu, has the line "Card of your keys".
 
 ## 11. Data
 
@@ -394,11 +449,13 @@ Folder: `~/Library/Application Support/AMS Launch Mate` (never in the repository
 
 **Saving**: a good file is first copied to the safety copy and, once a day, to the dated copy; then the new file is written in one piece. A library with no groups never replaces a good file. Everything the owner changes saves at once. The first start writes the file at once.
 
+**File format 3 (0.4).** The same as format 2, plus a list `keys` (the keys of their own, 7.1): `id`, `kind` (`app`, `link`, `place`, `web` or `shortcut`), `target` (an app's place, a link's id, a path, an address or a Shortcut's name), `name`, `key` (`keyCode` and `modifiers`; missing = no key chosen yet), `letter` (the key's cap as shown), `removedAt` and `changedAt`. A file in format 1 or 2 has no `keys` and is read as having none. The shared file is written in format 3 too; a Mac still on 0.3 leaves a format-3 file alone, as before (a file from a newer format is never written by an older version). `keys` is joined thing by thing by `id`, like the rest (11.1). Not shared: the three Hyper switches, which stay on each Mac.
+
 ## 11.1 Your things in iCloud (0.3)
 
 Settings › iCloud (symbol `icloud`, colour `Palette.cloud`).
 
-**What is shared.** Snippets, groups, links, short names, web searches and the list of apps where snippets stay off (`offApps`) also live in one file in the owner's Documents folder, which iCloud carries to his other Mac:
+**What is shared.** Snippets, groups, links, short names, web searches, (0.4) keys of their own and the list of apps where snippets stay off (`offApps`) also live in one file in the owner's Documents folder, which iCloud carries to his other Mac:
 
 `~/Documents/03 Home/02 IT/01 SW/AMS Launch Mate/launch-mate.json`
 
@@ -444,15 +501,17 @@ Each Mac also keeps its own copy in its own folder (section 11, as before) with 
 
 ## 12. Check links and test mode
 
-`amslaunch://…` (for checks and pictures): `bar?q=text` (opens the bar with that text), `snippets` (0.2: opens the bar in Snippets only), `new-snippet?text=…` (0.2: the snippet editor with that text), `close`, `settings`, `page/<name>` (snippets, links, shortNames, searches, bar, cloud, alfred, permissions, removed, guide, news; 0.3 adds `cloud` for the iCloud page), `lastfiles?q=<start of an app's name>` (opens the bar with that app's last files), `collect?path=<path>` (puts a file in the collection, or takes it out again), `key/<tab|look|collect|back|down>` (what the key does on the chosen line: ⇥, ⌘Y, ⌥↑, Backspace to the apps, one line down), `look/<slim|groups|preview>`, `day`, `night`, `system`, `fillin` (shows the fill-in window of the first fill-in snippet), `windows` (writes the window numbers of the bar, the fill-in window and the settings window to `~/Library/Caches/com.schabbauer.AMSLaunchMate/windows.txt`).
+`amslaunch://…` (for checks and pictures): `bar?q=text` (opens the bar with that text), `snippets` (0.2: opens the bar in Snippets only), `new-snippet?text=…` (0.2: the snippet editor with that text), `close`, `settings`, `page/<name>` (snippets, links, shortNames, searches, bar, cloud, alfred, permissions, removed, guide, news; 0.3 adds `cloud` for the iCloud page; 0.4 adds `keys`), (0.4) `card` (shows the card of keys), `card/close` (closes it), `lastfiles?q=<start of an app's name>` (opens the bar with that app's last files), `collect?path=<path>` (puts a file in the collection, or takes it out again), `key/<tab|look|collect|back|down>` (what the key does on the chosen line: ⇥, ⌘Y, ⌥↑, Backspace to the apps, one line down), `look/<slim|groups|preview>`, `day`, `night`, `system`, `fillin` (shows the fill-in window of the first fill-in snippet), `windows` (writes the window numbers of the bar, the fill-in window and the settings window to `~/Library/Caches/com.schabbauer.AMSLaunchMate/windows.txt`).
 
 Environment:
 - `AMS_LAUNCH_FOLDER=<folder>`: all data in that folder instead of the real one; the app then shows a Dock icon, never watches the keyboard, never uses the keeper, never fetches rates, and the bar stays open when another window is clicked.
 - `AMS_LAUNCH_DEMO=1`: invented snippets (Letters: Kind regards `;reg`, Reply: thank you, Today's date, Return address; Signs), links (Reading list `rl`, Weather page, Recipes folder, Capture a task), one short name (`rem`), invented picks, round-number rates, and only Apple's own apps in the list.
 
+- 0.4, test copy only: `amslaunch://newkey` (the editor for a new key), `amslaunch://hyperkey/hold?code=8` | `hyperkey/tap` | `hyperkey/alone` (the copy presses Caps Lock as F18 itself; start it with `AMS_LAUNCH_HYPERTEST=1` so the Hyper watcher runs without changing the keyboard). `amslaunch://windows` also writes `card=<n>` and `hyper=watching|off`.
+
 ## 13. Tests
 
-`swift test --package-path Core` runs the data tests of the Core package (0.3 adds 24 tests: `FilesTests` 7 (what the typed text asks, short places, noise, ranking, walking a folder, the collection, an app's recent-files list), `SharedFileTests` 8 (the shared file's rules: nothing written by an empty Mac, the join of two Macs, newer wins, an unreadable file, no groups, a newer format, a file iCloud has not brought, an empty file) and `SyncTests` 9 (stamping, newer wins both ways, removed beats older live, order, ties, off-apps, merge with itself, holds nothing, an old file still decodes); 0.2 adds: web address and search recognition, `{query}` filling, the ready-made searches added to an old file, battery and `networkQuality` text reading, the more-than-2-deletions rule): answers (Calc), ranking, double tap, keywords, placeholders, typing plan, safety copies and loading (Rules), and Alfred reading and merging. Screens are checked by hand with test mode.
+`swift test --package-path Core` runs the data tests of the Core package (0.4 adds 101 rule tests in `KeysTests.swift`: the five kinds of key, the key cap and its words, Hyper recognition (all four modifiers), clashes inside Launch Mate, the card order and what it leaves out, broken link keys, the tap, hold and used-with-another-key timing of the Hyper key, reading and changing the key remapping and leaving another tool alone, reading the Shortcuts list and building a Shortcut line and its edit link, format 3 and the old formats without `keys`, and joining keys between two Macs. 0.3 adds 24 tests: `FilesTests` 7 (what the typed text asks, short places, noise, ranking, walking a folder, the collection, an app's recent-files list), `SharedFileTests` 8 (the shared file's rules: nothing written by an empty Mac, the join of two Macs, newer wins, an unreadable file, no groups, a newer format, a file iCloud has not brought, an empty file) and `SyncTests` 9 (stamping, newer wins both ways, removed beats older live, order, ties, off-apps, merge with itself, holds nothing, an old file still decodes); 0.2 adds: web address and search recognition, `{query}` filling, the ready-made searches added to an old file, battery and `networkQuality` text reading, the more-than-2-deletions rule): answers (Calc), ranking, double tap, keywords, placeholders, typing plan, safety copies and loading (Rules), and Alfred reading and merging. Screens are checked by hand with test mode.
 
 ## 14. Signs
 
@@ -480,6 +539,12 @@ Environment:
 | red triangle (0.3) | the shared file cannot be read; nothing is written to iCloud |
 | capsule with an app's name left of the field (0.3) | that app's last files are shown |
 | "2 collected: …" under the field (0.3) | the files in the collection |
+| sky colour, symbol `keyboard` (0.4) | the Keys page |
+| grey key cap such as "⌃⌥K" (0.4) | the key that opens the thing on that row |
+| the word "Hyper" on a cap, as in "Hyper C" (0.4) | Caps Lock held, or ⌃⌥⇧⌘ together, with that key |
+| amber triangle on a key's row (0.4) | the key needs attention: another app uses it already, or its link was removed (the same meaning as every amber triangle) |
+| red line "… has this key already" (0.4) | the key is used inside Launch Mate already; it is refused |
+| indigo line "Apple Shortcut" (0.4) | a Shortcut of the Mac; ↩ runs it |
 
 ## 15. Known limits (0.1)
 
@@ -503,7 +568,13 @@ Environment:
 - (0.3) The iCloud file travels only as fast as iCloud. Two changes to the same thing on two Macs: the newer wins and the other is lost (its older version stays in the safety copies).
 - (0.3) The clocks of the two Macs decide which change is newer; a Mac with a wrong clock may win wrongly.
 
+- (0.4) The Mac mini still has to get the app; it is installed on the MacBook only.
+- (0.4) Hyper works on the built-in keyboard and on any plugged-in keyboard, but only while the app runs. A restart of the Mac forgets the key swap until the app starts again. Caps Lock cannot write capitals while Hyper is on.
+- (0.4) A key of its own that another app took first does nothing; the row says so in amber.
+- (0.4) A Shortcut that asks for input shows its own windows.
+- (0.4) The Shortcuts list is up to a minute old when the bar opens.
+
 ## 16. What later versions will add
 
-- The Hyper key, keys of their own for apps, Apple Shortcuts.
+- ⌥ Space moving over from Alfred (1.0).
 - Currency extras.

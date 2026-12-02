@@ -6,10 +6,10 @@ import AppKit
 
 enum Guide {
     static var version: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.4"
     }
     static var build: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "5"
     }
 }
 
@@ -87,6 +87,13 @@ enum GuideData {
             GuideLine("Type battery for the levels of the Mac, keyboard, mouse and AirPods."),
             GuideLine("Internet speed test measures in about 20 seconds."),
         ]),
+        GuidePart(title: "Apple Shortcuts", symbol: "square.2.layers.3d", colour: Palette.colour(for: .command), picture: "guide-shortcuts", lines: [
+            GuideLine("Every Shortcut of the Mac is a line in the bar."),
+            GuideLine("Type its name, or the word shortcut, to find it."),
+            GuideLine("↩ runs it, and the bar says Running…"),
+            GuideLine("⌘↩ opens it in the Shortcuts app, to change it."),
+            GuideLine("A Shortcut can have a key of its own."),
+        ]),
         GuidePart(title: "Files", symbol: "doc", colour: Palette.files, picture: "guide-files", lines: [
             GuideLine("Type a space, then part of a name: files and folders from the whole Mac appear."),
             GuideLine("Type in and some words to find files that have those words inside."),
@@ -124,6 +131,20 @@ enum GuideData {
             GuideLine("Give it a short name, such as rl, and typing rl finds it first."),
             GuideLine("Apps can have short names too, such as rem for Reminders."),
             GuideLine("⌘↩ on a link copies its address instead."),
+        ]),
+        GuidePart(title: "A key of its own", symbol: "keyboard", colour: Palette.keys, picture: "guide-keys", lines: [
+            GuideLine("Give an app, a link, a folder, a web address or a Shortcut a key."),
+            GuideLine("Press that key in any app and the thing opens."),
+            GuideLine("Add one in Settings › Keys: choose the thing, then Record key…"),
+            GuideLine("A key needs ⌘, ⌃ or ⌥, and a key already used here is refused."),
+            GuideLine("An amber line says when another app took the key first."),
+        ]),
+        GuidePart(title: "The Hyper key", symbol: "capslock", colour: Palette.keys, picture: "guide-hyper", lines: [
+            GuideLine("Switch on Caps Lock is the Hyper key, in Settings › Keys."),
+            GuideLine("Hold Caps Lock and press a key: it counts as ⌃⌥⇧⌘ together."),
+            GuideLine("A short tap on Caps Lock alone is Escape."),
+            GuideLine("Hold it alone for a second and the card of your keys shows."),
+            GuideLine("Caps Lock writes no capitals while this is on; switching it off gives them back."),
         ]),
         GuidePart(title: "The three looks", symbol: "paintpalette", colour: Palette.shortNames, picture: "guide-looks", lines: [
             GuideLine("Slim list: every line says in grey what it is."),
@@ -169,17 +190,59 @@ enum GuideData {
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
         GuideSign(sample: .symbol("checkmark.circle", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, done or in step with iCloud."),
-        GuideSign(sample: .symbol("exclamationmark.triangle", Palette.colour(named: "amber")), meaning: "Amber triangle or amber words: needs your attention, such as a folder that cannot be reached or a newer app that wrote the shared file."),
+        GuideSign(sample: .symbol("exclamationmark.triangle", Palette.colour(named: "amber")), meaning: "Amber triangle or amber words: needs your attention, such as a folder that cannot be reached, a newer app that wrote the shared file, or a key that another app uses already."),
         GuideSign(sample: .symbol("clock", Palette.colour(named: "amber")), meaning: "Amber clock: waiting for iCloud to bring the file to this Mac."),
-        GuideSign(sample: .words("Red words", Palette.colour(named: "red")), meaning: "Something went wrong, such as Alfred expanding the same snippets or a shared file that cannot be read (a red triangle)."),
+        GuideSign(sample: .words("Red words", Palette.colour(named: "red")), meaning: "Something went wrong, such as Alfred expanding the same snippets, a key used twice inside Launch Mate or a shared file that cannot be read (a red triangle)."),
         GuideSign(sample: .symbol("doc", Palette.files), meaning: "Olive: a file or a folder."),
         GuideSign(sample: .symbol("icloud", Palette.cloud), meaning: "Cloud colour: the iCloud page."),
         GuideSign(sample: .symbol("tray.full", Palette.files), meaning: "A small tray: the file is in the collection."),
+        GuideSign(sample: .symbol("keyboard", Palette.keys), meaning: "Sky: the Keys page. A grey cap with a key on it is the key that opens the thing."),
+        GuideSign(sample: .words("Hyper C", Palette.keys), meaning: "Hyper on a cap: Caps Lock held, or ⌃⌥⇧⌘ together, with that key."),
         GuideSign(sample: .symbol("sparkle.magnifyingglass", .primary), meaning: "The menu bar icon: click it for the menu."),
     ]
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.4", date: "2 December 2026", sections: [
+            ("A key of its own", [
+                "New Settings page Keys, between Short names and The bar. Its second block, Your keys, is a list: each row has the key cap (Hyper C, ⌃⌥K, ⌥⌘F5), the name of the thing, and in grey what it is: App, Link, Folder or file, Web address or Apple Shortcut.",
+                "New key opens a window with Cancel and Save (Esc is Cancel). First choose what it opens: an App from the list of apps, one of your Links, a Folder or file (Choose… opens the Mac's file window), a Web address (typed; pages inside apps such as amspara://capture work too) or an Apple Shortcut from the Mac's own list.",
+                "Then Record key…: hold ⌘, ⌃ or ⌥ (or Caps Lock, when Hyper is on) and press a key. A key needs ⌘, ⌃ or ⌥, so ordinary typing is never caught.",
+                "A key already used inside Launch Mate is refused with a red line, for example Safari has this key already.",
+                "An amber triangle on a row says Another app uses this key already, or Its link was removed.",
+                "Pressing the key from anywhere on the Mac: an app opens or comes to the front, a link or web address opens, a folder opens in Finder, a Shortcut runs.",
+                "Remove puts a key on the Removed page, where Bring back returns it. Nothing is deleted.",
+                "Your keys are in the shared iCloud file too, so both Macs have them (file format 3). A Mac still on 0.3 leaves such a file alone, as before.",
+            ]),
+            ("The Hyper key on Caps Lock", [
+                "The Keys page has a switch, Caps Lock is the Hyper key. It starts off; you switch it on yourself.",
+                "On: hold Caps Lock and press another key, and the Mac counts ⌃⌥⇧⌘ held together, called Hyper. That gives you a whole set of keys no other app uses.",
+                "A short tap on Caps Lock alone (up to 0.3 seconds) is Escape. This has its own switch, A short tap is Escape, which is on.",
+                "Holding Caps Lock alone for 1 second shows the card of your keys. Its own switch, Holding it shows the card of your keys, is on.",
+                "While this is on, Caps Lock no longer writes capital letters. Switching it off, or quitting the app, gives Caps Lock back.",
+                "It uses the Mac's own key swap and a key watcher that needs the permission Type for you (Accessibility), which you gave already. The swap is made again at every start of the app, because a restart of the Mac forgets it.",
+                "If another tool has changed Caps Lock already, Launch Mate leaves it alone and says so in amber: Another tool has changed Caps Lock already. Launch Mate leaves it alone.",
+                "It works on the built-in keyboard and on any plugged-in keyboard.",
+            ]),
+            ("The card of your keys", [
+                "A small floating window lists every key and what it opens, Hyper keys first.",
+                "It shows while Caps Lock is held alone for 1 second, and goes when you let go or press a key.",
+                "Also from the bar: the line Card of your keys. And on the Keys page: the button Show the card. Opened that way, Esc or a click closes it.",
+            ]),
+            ("Apple Shortcuts in the bar", [
+                "Every Shortcut of the Mac is a line in the bar, under Commands in indigo, with the grey words Apple Shortcut.",
+                "Found by its name or by the word shortcut.",
+                "↩ runs it, and the bar says Running…  ⌘↩ opens it in the Shortcuts app, to change it.",
+                "The list is read from the Mac each time the bar opens, but at most once a minute.",
+                "A Shortcut can get a key of its own on the Keys page.",
+            ]),
+            ("Changed", [
+                "The snippet picker's key now reads Hyper P when it uses all four modifier keys.",
+                "How it works: three new parts, A key of its own, The Hyper key and Apple Shortcuts, each with a picture by day and night.",
+                "Signs in this app: the sky colour of the Keys page, the grey key cap, the word Hyper on a cap, and the amber triangle and red words now also cover keys.",
+                "Nothing of 0.3 was removed.",
+            ]),
+        ], closing: "Coming next: the Mac mini gets the app, and ⌥ Space moves over from Alfred."),
         Release(version: "0.3", date: "2 December 2026", sections: [
             ("Your things in iCloud", [
                 "New Settings page iCloud. Your snippets, groups, links, short names, web searches and the list of apps where snippets stay off now also live in one file in your Documents folder, which iCloud carries to your other Mac: Documents/03 Home/02 IT/01 SW/AMS Launch Mate/launch-mate.json.",

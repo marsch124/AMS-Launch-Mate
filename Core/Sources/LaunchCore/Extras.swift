@@ -317,11 +317,12 @@ public struct HotKey: Codable, Equatable {
     /// "⌥⌘P", in Apple's order: ⌃ ⌥ ⇧ ⌘.
     public func text(letter: String) -> String {
         var s = ""
+        if isHyper { return "Hyper " + (letter.count == 1 ? letter.uppercased() : letter) }
         if modifiers & Self.control != 0 { s += "⌃" }
         if modifiers & Self.option != 0 { s += "⌥" }
         if modifiers & Self.shift != 0 { s += "⇧" }
         if modifiers & Self.command != 0 { s += "⌘" }
-        return s + letter.uppercased()
+        return s + (letter.count == 1 ? letter.uppercased() : letter)
     }
 }
 

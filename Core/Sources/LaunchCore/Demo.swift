@@ -23,7 +23,21 @@ public enum Demo {
                 Link(id: "demo-l4", name: "Capture a task", keyword: "cap", target: "amspara://capture"),
             ],
             shortNames: [ShortName(id: "demo-s1", short: "rem", appPath: "/System/Applications/Reminders.app")],
-            offApps: ["com.apple.Terminal"]
+            offApps: ["com.apple.Terminal"],
+            keys: [
+                OwnKey(id: "demo-k1", kind: .app, target: "/System/Applications/Calendar.app", name: "Calendar",
+                       key: HotKey(keyCode: 8, modifiers: HotKey.hyperModifiers), letter: "C"),
+                OwnKey(id: "demo-k2", kind: .app, target: "/System/Applications/Notes.app", name: "Notes",
+                       key: HotKey(keyCode: 45, modifiers: HotKey.hyperModifiers), letter: "N"),
+                OwnKey(id: "demo-k3", kind: .link, target: "demo-l1", name: "Reading list",
+                       key: HotKey(keyCode: 15, modifiers: HotKey.hyperModifiers), letter: "R"),
+                OwnKey(id: "demo-k4", kind: .place, target: "~/Documents/Recipes", name: "Recipes",
+                       key: HotKey(keyCode: 3, modifiers: HotKey.control | HotKey.option), letter: "F"),
+                OwnKey(id: "demo-k5", kind: .shortcut, target: "Good night", name: "Good night",
+                       key: HotKey(keyCode: 5, modifiers: HotKey.hyperModifiers), letter: "G"),
+                OwnKey(id: "demo-k6", kind: .web, target: "https://example.com/weather", name: "example.com",
+                       key: HotKey(keyCode: 96, modifiers: HotKey.option | HotKey.command), letter: "F5"),
+            ]
         )
     }
 

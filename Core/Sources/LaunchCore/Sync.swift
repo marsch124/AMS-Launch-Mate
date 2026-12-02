@@ -70,6 +70,7 @@ extension Library {
         l.links = SyncMerge.stamp(links, old: old.links, now: now)
         l.shortNames = SyncMerge.stamp(shortNames, old: old.shortNames, now: now)
         l.searches = SyncMerge.stamp(searches, old: old.searches, now: now)
+        l.keys = SyncMerge.stamp(keys, old: old.keys, now: now)
         if offApps != old.offApps { l.offAppsChangedAt = now }
         return l
     }
@@ -82,6 +83,7 @@ extension Library {
         r.links = SyncMerge.merge(base.links, other.links)
         r.shortNames = SyncMerge.merge(base.shortNames, other.shortNames)
         r.searches = SyncMerge.merge(base.searches, other.searches)
+        r.keys = SyncMerge.merge(base.keys, other.keys)
         let ta = base.offAppsChangedAt ?? .distantPast, tb = other.offAppsChangedAt ?? .distantPast
         if ta > tb { r.offApps = base.offApps }
         else if tb > ta { r.offApps = other.offApps }

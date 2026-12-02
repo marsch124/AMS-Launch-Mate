@@ -7,7 +7,7 @@ import LaunchCore
 // SwiftUI has a `Link` too; in this file `Link` means the user's link.
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case snippets, links, searches, shortNames, bar, cloud, alfred, permissions, removed, guide, news
+    case snippets, links, searches, shortNames, keys, bar, cloud, alfred, permissions, removed, guide, news
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -15,6 +15,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .links: return "Links"
         case .searches: return "Web searches"
         case .shortNames: return "Short names"
+        case .keys: return "Keys"
         case .bar: return "The bar"
         case .cloud: return "iCloud"
         case .alfred: return "Bring over from Alfred"
@@ -30,6 +31,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .links: return "link"
         case .searches: return "magnifyingglass.circle"
         case .shortNames: return "abc"
+        case .keys: return "keyboard"
         case .bar: return "magnifyingglass"
         case .cloud: return "icloud"
         case .alfred: return "square.and.arrow.down"
@@ -45,6 +47,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .links: return Palette.links
         case .searches: return Palette.searches
         case .shortNames: return Palette.shortNames
+        case .keys: return Palette.keys
         case .bar: return Palette.bar
         case .cloud: return Palette.cloud
         case .alfred: return Palette.alfred
@@ -98,6 +101,7 @@ struct SettingsView: View {
         case .links: LinksPage(model: model)
         case .searches: SearchesPage(model: model)
         case .shortNames: ShortNamesPage(model: model)
+        case .keys: KeysPage(model: model)
         case .bar: BarPage(model: model)
         case .cloud: CloudPage(model: model, cloud: model.cloud)
         case .alfred: AlfredPage(model: model)
@@ -1079,6 +1083,10 @@ private struct RemovedPage: View {
             out.append(RemovedRow(id: "w\(w.id)", kind: "Web search", name: w.name, symbol: "magnifyingglass", date: d,
                                   bringBack: { model.setRemoved(false, search: w.id) }))
         } }
+        for k in lib.keys { if let d = k.removedAt {
+            out.append(RemovedRow(id: "k\(k.id)", kind: "Key", name: "\(k.keyText) — \(OwnKeys.name(of: k, in: lib))", symbol: "keyboard", date: d,
+                                  bringBack: { model.setRemoved(false, key: k.id) }))
+        } }
         for n in lib.shortNames { if let d = n.removedAt {
             out.append(RemovedRow(id: "n\(n.id)", kind: "Short name", name: n.short, symbol: "abc", date: d,
                                   bringBack: { model.setRemoved(false, shortName: n.id) }))
@@ -1288,6 +1296,256 @@ private struct SearchEditor: View {
         guard !w.keyword.isEmpty, taken == nil else { return }
         if w.name.isEmpty { w.name = w.keyword }
         model.save(search: w)
+        dismiss()
+    }
+}
+
+// MARK: - Keys (0.4): the Hyper key and keys of their own
+
+private struct KeySheet: Identifiable {
+    let key: OwnKey
+    let isNew: Bool
+    var id: String { key.id }
+}
+
+private struct KeysPage: View {
+    @ObservedObject var model: AppModel
+    @State private var sheet: KeySheet?
+    @State private var tapIsEscape = HyperSettings.tapIsEscape
+    @State private var showsCard = HyperSettings.showsCard
+
+    private var amber: Color { Palette.colour(named: "amber") }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(page: .keys) {
+                Button { AppDelegate.shared.showCard() } label: { Label("Show the card", systemImage: "rectangle.on.rectangle").frame(minWidth: 120) }
+                    .buttonStyle(.bordered).accessibilityIdentifier("showCard")
+                Button { sheet = KeySheet(key: OwnKey(kind: .app, target: "", name: ""), isNew: true) } label: {
+                    Label("New key", systemImage: "plus").frame(minWidth: 120)
+                }
+                .buttonStyle(.borderedProminent).tint(Palette.keys).accessibilityIdentifier("newKey")
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Hyper key").font(.headline)
+                Toggle("Caps Lock is the Hyper key", isOn: Binding(get: { model.hyperOn }, set: { on in
+                    HyperSettings.isOn = on
+                    model.hyperOn = on
+                    AppDelegate.shared.applyHyper()
+                }))
+                .toggleStyle(.switch).accessibilityIdentifier("hyperOn")
+                Text("Hold Caps Lock and press a key: it counts as ⌃⌥⇧⌘ held together. Caps Lock stops writing capitals while this is on.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if model.hyperOn, model.hyperState == .takenByOther {
+                    Label("Another tool has changed Caps Lock already. Launch Mate leaves it alone.", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption).foregroundStyle(amber)
+                } else if model.hyperOn, model.hyperNeedsPermission {
+                    Label("The Mac has not allowed “Type for you” yet (Permissions page). Until then Caps Lock does nothing.", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption).foregroundStyle(amber)
+                }
+                Toggle("A short tap is Escape", isOn: Binding(get: { tapIsEscape }, set: { tapIsEscape = $0; HyperSettings.tapIsEscape = $0 }))
+                    .toggleStyle(.switch).disabled(!model.hyperOn).accessibilityIdentifier("hyperEscape")
+                Toggle("Holding it for a second shows the card of your keys", isOn: Binding(get: { showsCard }, set: { showsCard = $0; HyperSettings.showsCard = $0 }))
+                    .toggleStyle(.switch).disabled(!model.hyperOn).accessibilityIdentifier("hyperCard")
+            }
+            .padding(.horizontal, 12).padding(.bottom, 8)
+            Text("Your keys").font(.headline).padding(.horizontal, 12)
+            if model.library.activeKeys.isEmpty {
+                Text("No keys yet. A key of its own opens an app, a link, a folder or runs an Apple Shortcut, from anywhere.")
+                    .font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.top, 2)
+                Spacer()
+            } else {
+                List {
+                    ForEach(model.library.activeKeys) { k in
+                        Button { sheet = KeySheet(key: k, isNew: false) } label: {
+                            HStack(spacing: 8) {
+                                KeyCap(text: k.keyText).frame(minWidth: 92, alignment: .leading)
+                                Image(systemName: k.kind.symbol).foregroundStyle(Palette.keys).frame(width: 20)
+                                Text(OwnKeys.name(of: k, in: model.library)).font(.body).lineLimit(1)
+                                Text(k.kind.word).font(.caption).foregroundStyle(.secondary)
+                                if OwnKeys.isBroken(k, in: model.library) {
+                                    Label("Its link was removed", systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(amber)
+                                } else if model.keysTaken.contains(k.id) {
+                                    Label("Another app uses this key already", systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(amber)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("keyRow-\(k.letter)")
+                    }
+                }
+                .listStyle(.plain)
+                .padding(.horizontal, 4)
+            }
+        }
+        .onAppear { model.refreshShortcuts() }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("newKey"))) { _ in
+            sheet = KeySheet(key: OwnKey(kind: .app, target: "", name: ""), isNew: true)
+        }
+        .sheet(item: $sheet) { KeyEditor(model: model, key: $0.key, isNew: $0.isNew) }
+    }
+}
+
+private struct KeyEditor: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: OwnKey
+    @State private var choice: String?
+    @State private var typed: String
+    @State private var listening = false
+    @State private var monitor: Any?
+    let isNew: Bool
+
+    init(model: AppModel, key: OwnKey, isNew: Bool) {
+        self.model = model
+        self.isNew = isNew
+        _draft = State(initialValue: key)
+        _choice = State(initialValue: key.target.isEmpty ? nil : key.target)
+        _typed = State(initialValue: key.kind == .web || key.kind == .place ? key.target : "")
+    }
+
+    /// What the key would open, as chosen so far ("" = nothing yet).
+    private var target: String {
+        switch draft.kind {
+        case .app, .link, .shortcut: return choice ?? ""
+        case .place, .web: return typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+    }
+    private var name: String {
+        switch draft.kind {
+        case .app: return model.apps.first { $0.path == target }?.name ?? ((target as NSString).lastPathComponent as NSString).deletingPathExtension
+        case .link: return model.library.links.first { $0.id == target }?.name ?? ""
+        case .place: return (target as NSString).lastPathComponent
+        case .web: return URL(string: target)?.host ?? target
+        case .shortcut: return target
+        }
+    }
+    private var clash: String? {
+        OwnKeys.clash(of: draft, in: model.library, picker: PickerKey.key)
+    }
+    private var canSave: Bool { !target.isEmpty && draft.key != nil && clash == nil }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(isNew ? "New key" : "Key", systemImage: "keyboard").font(.title3.bold()).foregroundStyle(Palette.keys)
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("What it opens")
+                Picker("What it opens", selection: Binding(get: { draft.kind }, set: { kind in
+                    draft.kind = kind; choice = nil; typed = ""
+                })) {
+                    ForEach(OwnKey.Kind.allCases, id: \.self) { Label($0.word, systemImage: $0.symbol).tag($0) }
+                }
+                .labelsHidden().pickerStyle(.segmented).accessibilityIdentifier("keyKind")
+            }
+            switch draft.kind {
+            case .app:
+                AppChooser(apps: model.apps, selection: $choice, tint: Palette.keys)
+            case .link:
+                chooser(model.library.activeLinks.map { ($0.id, $0.name) }, symbol: "link", empty: "No links yet (Links page).")
+            case .shortcut:
+                chooser(model.shortcuts.map { ($0, $0) }, symbol: OwnKey.Kind.shortcut.symbol, empty: "No Apple Shortcuts found on this Mac.")
+            case .place:
+                HStack(spacing: 8) {
+                    Button(action: choosePlace) { Label("Choose…", systemImage: "folder").frame(minWidth: 84) }
+                        .buttonStyle(.bordered).accessibilityIdentifier("keyChoosePlace")
+                    Text(typed.isEmpty ? "No folder or file chosen" : typed).font(.callout)
+                        .foregroundStyle(typed.isEmpty ? .secondary : .primary).lineLimit(1).truncationMode(.middle)
+                }
+            case .web:
+                TextField("https://… or a page inside an app", text: $typed)
+                    .textFieldStyle(.roundedBorder).multilineTextAlignment(.leading).accessibilityIdentifier("keyWeb")
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Its key")
+                HStack(spacing: 8) {
+                    KeyCap(text: listening ? "Press the key…" : draft.keyText)
+                    Button { listening ? stopListening() : listen() } label: {
+                        Label(listening ? "Cancel" : "Record key…", systemImage: listening ? "xmark" : "keyboard").frame(minWidth: 110)
+                    }
+                    .buttonStyle(.bordered).accessibilityIdentifier("keyRecord")
+                    Button(action: tryIt) { Label("Try it", systemImage: "arrow.up.right.square").frame(minWidth: 110) }
+                        .buttonStyle(.bordered).disabled(target.isEmpty).accessibilityIdentifier("keyTry")
+                }
+                if listening {
+                    Text(model.hyperOn ? "Hold Caps Lock (Hyper), or ⌘, ⌥ or ⌃, and press a key. Esc cancels."
+                                       : "Hold ⌘, ⌥ or ⌃ (and ⇧ if you like) and press a key. Esc cancels.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else if let clash {
+                    Text("\(clash) has this key already.").font(.caption).foregroundStyle(.red)
+                }
+            }
+            SheetFooter(tint: Palette.keys, removeTitle: isNew ? nil : "Remove",
+                        onRemove: { stopListening(); model.setRemoved(true, key: draft.id); dismiss() },
+                        saveID: "saveKey", onSave: save, onCancel: { stopListening(); dismiss() })
+                .disabled(false)
+        }
+        .padding(14)
+        .frame(width: 560)
+        .onDisappear { stopListening() }
+    }
+
+    private func chooser(_ items: [(id: String, name: String)], symbol: String, empty: String) -> some View {
+        Group {
+            if items.isEmpty {
+                Text(empty).font(.callout).foregroundStyle(.secondary)
+            } else {
+                List(selection: $choice) {
+                    ForEach(items, id: \.id) { item in
+                        Label(item.name, systemImage: symbol).tag(Optional(item.id))
+                    }
+                }
+                .listStyle(.bordered)
+                .frame(height: 200)
+            }
+        }
+    }
+
+    private func choosePlace() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url { typed = url.path }
+    }
+
+    private func current() -> OwnKey {
+        var k = draft
+        k.target = target
+        k.name = name
+        return k
+    }
+
+    private func tryIt() { AppDelegate.shared.tryKey(current()) }
+
+    private func listen() {
+        listening = true
+        AppDelegate.shared.pauseOwnKeys()
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if Int(event.keyCode) == 53 { stopListening(); return nil }   // Esc
+            let key = HotKey(keyCode: Int(event.keyCode), modifiers: PickerKey.carbon(event.modifierFlags))
+            let cap = KeyNames.cap(keyCode: Int(event.keyCode), characters: event.characters(byApplyingModifiers: []))
+            guard key.isUsable, !cap.isEmpty else { return nil }
+            draft.key = key
+            draft.letter = cap
+            stopListening()
+            return nil
+        }
+    }
+
+    private func stopListening() {
+        guard listening || monitor != nil else { return }
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        listening = false
+        AppDelegate.shared.resumeOwnKeys()
+    }
+
+    private func save() {
+        guard canSave else { NSSound.beep(); return }
+        stopListening()
+        model.save(key: current())
         dismiss()
     }
 }
