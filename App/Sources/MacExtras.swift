@@ -175,7 +175,7 @@ enum DayNight {
     }
 }
 
-// MARK: Timer finished window (0.5.1): large, bright green, blinking
+// MARK: Timer finished window (0.5.1): large, rounded, bright green, blinking, with icons
 
 final class TimerDoneWindow {
     private var panel: NSPanel?
@@ -185,27 +185,64 @@ final class TimerDoneWindow {
     func show(_ seconds: Int) {
         close()
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let size = NSSize(width: screen.width * 0.7, height: screen.height * 0.7)
+        let size = NSSize(width: screen.width * 0.6, height: screen.height * 0.66)
         let frame = NSRect(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2, width: size.width, height: size.height)
         let p = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.level = .screenSaver
-        p.isOpaque = true
+        p.isOpaque = false
+        p.backgroundColor = .clear
         p.hasShadow = true
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         let view = NSView(frame: NSRect(origin: .zero, size: size))
         view.wantsLayer = true
-        view.layer?.cornerRadius = 28
-        func label(_ text: String, _ fontSize: CGFloat, _ y: CGFloat) -> NSTextField {
+        view.layer?.cornerRadius = min(size.width, size.height) * 0.12
+        view.layer?.cornerCurve = .continuous
+        view.layer?.masksToBounds = true
+        view.layer?.borderWidth = 10
+        view.layer?.borderColor = NSColor.white.withAlphaComponent(0.85).cgColor
+        let h = size.height
+        func symbol(_ name: String, _ pt: CGFloat, _ x: CGFloat, _ y: CGFloat, tint: NSColor) {
+            let cfg = NSImage.SymbolConfiguration(pointSize: pt, weight: .bold)
+            guard let img = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(cfg) else { return }
+            let v = NSImageView(image: img)
+            v.contentTintColor = tint
+            v.frame = NSRect(x: x - pt * 0.7, y: y, width: pt * 1.4, height: pt * 1.2)
+            view.addSubview(v)
+        }
+        func label(_ text: String, _ fontSize: CGFloat, _ y: CGFloat, _ weight: NSFont.Weight = .bold, _ alpha: CGFloat = 1) {
             let t = NSTextField(labelWithString: text)
-            t.font = .systemFont(ofSize: fontSize, weight: .bold)
-            t.textColor = .black
+            t.font = .systemFont(ofSize: fontSize, weight: weight, width: .standard)
+            t.textColor = NSColor.black.withAlphaComponent(alpha)
             t.alignment = .center
             t.frame = NSRect(x: 20, y: y, width: size.width - 40, height: fontSize * 1.3)
-            return t
+            view.addSubview(t)
         }
-        view.addSubview(label("Timer finished", size.height * 0.16, size.height * 0.5))
-        view.addSubview(label("Time is up: \(TimerAsk.words(seconds))", size.height * 0.06, size.height * 0.36))
-        view.addSubview(label("Click anywhere or press any key to close", size.height * 0.035, size.height * 0.12))
+        let ink = NSColor(srgbRed: 0.0, green: 0.3, blue: 0.08, alpha: 1)
+        symbol("bell.fill", h * 0.1, size.width * 0.14, h * 0.74, tint: ink)
+        symbol("bell.fill", h * 0.1, size.width * 0.86, h * 0.74, tint: ink)
+        symbol("timer", h * 0.2, size.width / 2, h * 0.66, tint: ink)
+        label("Timer finished", h * 0.15, h * 0.44)
+        label("Time is up: \(TimerAsk.words(seconds))", h * 0.06, h * 0.32, .semibold, 0.8)
+        // A white, rounded "OK" capsule with a tick.
+        let capW = size.width * 0.26, capH = h * 0.12
+        let cap = NSView(frame: NSRect(x: (size.width - capW) / 2, y: h * 0.11, width: capW, height: capH))
+        cap.wantsLayer = true
+        cap.layer?.cornerRadius = capH / 2
+        cap.layer?.backgroundColor = NSColor.white.cgColor
+        view.addSubview(cap)
+        let tick = NSImage.SymbolConfiguration(pointSize: capH * 0.5, weight: .bold)
+        if let img = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: nil)?.withSymbolConfiguration(tick) {
+            let v = NSImageView(image: img)
+            v.contentTintColor = ink
+            v.frame = NSRect(x: capW * 0.16, y: capH * 0.2, width: capH * 0.6, height: capH * 0.6)
+            cap.addSubview(v)
+        }
+        let ok = NSTextField(labelWithString: "OK")
+        ok.font = .systemFont(ofSize: capH * 0.45, weight: .bold)
+        ok.textColor = ink
+        ok.frame = NSRect(x: capW * 0.16 + capH * 0.75, y: capH * 0.22, width: capW * 0.6, height: capH * 0.6)
+        cap.addSubview(ok)
+        label("Click anywhere or press any key", h * 0.032, h * 0.04, .medium, 0.6)
         let closer = NSButton(frame: view.bounds)
         closer.isTransparent = true
         closer.target = self
@@ -216,14 +253,13 @@ final class TimerDoneWindow {
         panel = p
         var on = false
         let bright = NSColor(srgbRed: 0.1, green: 1.0, blue: 0.2, alpha: 1)
-        let pale = NSColor(srgbRed: 0.72, green: 1.0, blue: 0.72, alpha: 1)
+        let pale = NSColor(srgbRed: 0.62, green: 1.0, blue: 0.66, alpha: 1)
         var beats = 0
-        blink = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: true) { [weak self] _ in
+        blink = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: true) { _ in
             on.toggle()
             view.layer?.backgroundColor = (on ? bright : pale).cgColor
             beats += 1
             if beats % 6 == 1 { (NSSound(named: "Glass") ?? NSSound(named: "Ping"))?.play() }
-            _ = self
         }
         blink?.fire()
         keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] _ in self?.dismiss(); return nil }

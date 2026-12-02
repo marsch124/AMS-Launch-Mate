@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var watch: Timer?
     private let timerDone = TimerDoneWindow()
     private var countdown: Timer?
+    private var timerLengths: [String: Int] = [:]
     private var askedForTyping = false
     private let pickerKey = GlobalKey(number: 1)
     private let hyperTap = HyperTap()
@@ -383,6 +384,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let secs = Int(line.id.dropFirst("timer:start:".count)) { startTimer(secs) }
         case .answer where line.id.hasPrefix("timer:stop:"):
             model.timers.removeAll { "timer:stop:\($0.id)" == line.id }
+            timerLengths = timerLengths.filter { id, _ in model.timers.contains { $0.id == id } }
             updateCountdown()
             bar.flash("Timer stopped")
         case .answer where line.id == "timer:hint":
@@ -412,7 +414,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             statusItem.button?.title = " " + t
         }
         tick()
-        countdown = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in tick() }
+        countdown = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            // Wall clock, so a timer still ends on time after the Mac slept.
+            if let self, let due = self.model.timers.first(where: { $0.end <= Date() }) {
+                self.model.timers.removeAll { $0.id == due.id }
+                let length = self.timerLengths.removeValue(forKey: due.id) ?? 0
+                self.updateCountdown()
+                self.timerDone.show(length)
+                return
+            }
+            tick()
+        }
     }
 
     /// A timer (0.5): the bar says it is set and closes; at the end the Mac plays a sound and a window says so.
@@ -420,14 +432,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let id = UUID().uuidString
         let end = Date().addingTimeInterval(TimeInterval(seconds))
         model.timers.append((id, end))
+        timerLengths[id] = seconds
         updateCountdown()
         bar.flash("Timer set: \(TimerAsk.words(seconds))")
-        DispatchQueue.main.asyncAfter(deadline: .now() + TimeInterval(seconds)) { [weak self] in
-            guard let self, self.model.timers.contains(where: { $0.id == id }) else { return }   // stopped meanwhile
-            self.model.timers.removeAll { $0.id == id }
-            self.updateCountdown()
-            self.timerDone.show(seconds)
-        }
     }
 
     /// One thing with all collected files; the collection is empty afterwards.
