@@ -174,6 +174,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Windows
 
+    /// The app is opened again while it runs (its name typed in Alfred or Spotlight, a double click in
+    /// Finder): it has no Dock icon and no window of its own, so it shows its settings window —
+    /// on the Permissions page while the Mac has not allowed keys and typing yet.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        let allowed = Permission.keys.isGiven && Permission.typing.isGiven
+        openSettings(page: allowed || AppModel.testFolder != nil ? nil : "permissions")
+        return false
+    }
+
     func openSettings(page: String?) {
         if settingsWindow == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))

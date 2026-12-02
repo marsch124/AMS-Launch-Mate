@@ -133,6 +133,12 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.1.1", date: "2 December 2026", sections: [
+            ("Opening the app", [
+                "New: opening AMS Launch Mate by its name (in Alfred, Spotlight or Finder) while it is running now shows its settings window. Before, nothing happened, because the app lives in the menu bar and has no window of its own.",
+                "While the Mac has not allowed keys and typing yet, that window opens on the Permissions page.",
+            ]),
+        ]),
         Release(version: "0.1", date: "2 December 2026", sections: [
             ("The bar", [
                 "Tap ⌘ twice, quickly and with no other key in between, to open the bar in any app. The same two taps close it again, and so does Esc.",

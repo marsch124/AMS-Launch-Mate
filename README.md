@@ -4,7 +4,7 @@ A launcher for the Mac that lives in the menu bar. Two taps on ⌘ open a bar: t
 
 This is a personal app, made for one person's own Mac. It is not on the App Store or TestFlight.
 
-Version 0.1 (build 1), 2 December 2026. The full description is in [Docs/SPEC.md](Docs/SPEC.md).
+Version 0.1.1 (build 2), 2 December 2026. The full description is in [Docs/SPEC.md](Docs/SPEC.md).
 
 ## Build and install
 

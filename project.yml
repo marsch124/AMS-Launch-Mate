@@ -18,8 +18,8 @@ targets:
       path: App/Config/Info.plist
       properties:
         CFBundleDisplayName: AMS Launch Mate
-        CFBundleShortVersionString: "0.1"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "0.1.1"
+        CFBundleVersion: "2"
         CFBundleIconFile: AppIcon
         LSUIElement: true
         NSAppleEventsUsageDescription: AMS Launch Mate asks Finder to empty the Bin when you choose that command.
@@ -32,8 +32,8 @@ targets:
         PRODUCT_NAME: AMS Launch Mate
         PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSLaunchMate
         SWIFT_VERSION: "5.0"
-        MARKETING_VERSION: "0.1"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.1.1"
+        CURRENT_PROJECT_VERSION: "2"
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: Apple Development
         DEVELOPMENT_TEAM: D24ENP83QQ

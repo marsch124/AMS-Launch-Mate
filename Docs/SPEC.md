@@ -21,6 +21,8 @@ A personal app. It is installed straight on the Mac, not through TestFlight.
 - The first start opens Settings on Permissions, or on How it works when both permissions are already given.
 - When the keys are not yet allowed, the app looks again every 2 seconds and starts watching as soon as the Mac allows it. A new permission may need a reopen; Permissions has a button for it.
 
+**Opening the app again (0.1.1).** The app has no Dock icon and no window of its own. Opening it by name while it runs (Alfred, Spotlight, Finder) shows the settings window — on the Permissions page while Input Monitoring or Accessibility is still missing (`applicationShouldHandleReopen`).
+
 ## 3. The two permissions
 
 | Permission | Mac's list | Needed for |
