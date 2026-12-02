@@ -136,14 +136,17 @@ public struct Library: Codable, Equatable {
     public var shortNames: [ShortName]
     /// Bundle ids of the apps where snippets never expand while typing.
     public var offApps: [String]
+    /// Web searches ("g cats"). A file from 0.1 has none: it gets the five ready-made ones.
+    public var searches: [WebSearch]
 
     public init(format: Int = Library.currentFormat, groups: [SnippetGroup] = [], snippets: [Snippet] = [],
-                links: [Link] = [], shortNames: [ShortName] = [], offApps: [String] = []) {
+                links: [Link] = [], shortNames: [ShortName] = [], offApps: [String] = [],
+                searches: [WebSearch] = WebSearch.starters) {
         self.format = format; self.groups = groups; self.snippets = snippets; self.links = links
-        self.shortNames = shortNames; self.offApps = offApps
+        self.shortNames = shortNames; self.offApps = offApps; self.searches = searches
     }
 
-    enum CodingKeys: String, CodingKey { case format, groups, snippets, links, shortNames, offApps }
+    enum CodingKeys: String, CodingKey { case format, groups, snippets, links, shortNames, offApps, searches }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         format = try c.get(.format, 1)
@@ -152,6 +155,7 @@ public struct Library: Codable, Equatable {
         links = try c.get(.links, [])
         shortNames = try c.get(.shortNames, [])
         offApps = try c.get(.offApps, [])
+        searches = try c.get(.searches, WebSearch.starters)
     }
 
     /// A first start: one empty group, so there is a place for the first snippet.
@@ -163,6 +167,7 @@ public struct Library: Codable, Equatable {
     public var activeGroups: [SnippetGroup] { groups.filter { $0.removedAt == nil } }
     public var activeLinks: [Link] { links.filter { $0.removedAt == nil } }
     public var activeShortNames: [ShortName] { shortNames.filter { $0.removedAt == nil } }
+    public var activeSearches: [WebSearch] { searches.filter { $0.removedAt == nil } }
     /// Snippets that are not removed and whose group is not removed.
     public var activeSnippets: [Snippet] {
         let live = Set(activeGroups.map(\.id))

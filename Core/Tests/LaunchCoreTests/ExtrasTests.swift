@@ -1,0 +1,100 @@
+import XCTest
+@testable import LaunchCore
+
+final class ExtrasTests: XCTestCase {
+    func testWebAddress() {
+        XCTAssertEqual(WebAddress.url(from: "example.com"), "https://example.com")
+        XCTAssertEqual(WebAddress.url(from: "www.x.se/page?a=1"), "https://www.x.se/page?a=1")
+        XCTAssertEqual(WebAddress.url(from: "http://localhost:8080"), "http://localhost:8080")
+        XCTAssertNil(WebAddress.url(from: "3.5"))
+        XCTAssertNil(WebAddress.url(from: "notes.txt"))
+        XCTAssertNil(WebAddress.url(from: "safari"))
+        XCTAssertNil(WebAddress.url(from: "g cats.com"))
+    }
+
+    func testWebSearch() {
+        let hit = Searches.match("g red cats", in: WebSearch.starters)
+        XCTAssertEqual(hit?.search.name, "Google")
+        XCTAssertEqual(hit?.words, "red cats")
+        XCTAssertEqual(hit?.search.url(for: "red & cats"), "https://www.google.com/search?q=red%20%26%20cats")
+        XCTAssertEqual(Searches.match("yt", in: WebSearch.starters)?.words, "")
+        XCTAssertNil(Searches.match("safari", in: WebSearch.starters))
+        var removed = WebSearch.starters
+        removed[0].removedAt = Date()
+        XCTAssertNil(Searches.match("g cats", in: removed))
+    }
+
+    func testOldFileGetsReadyMadeSearches() throws {
+        let old = #"{"format":1,"groups":[],"snippets":[],"links":[],"shortNames":[],"offApps":[]}"#
+        XCTAssertEqual(try Library.decode(Data(old.utf8)).searches.count, 5)
+    }
+
+    func testActionsFoundByTheirOwnWords() {
+        let lines = MacAction.all(cleanShot: true).map(\.candidate)
+        XCTAssertEqual(Ranking.results(typed: "dark mode", candidates: lines, uses: Uses()).first?.title, "Switch day and night look")
+        XCTAssertEqual(Ranking.results(typed: "bluetooth", candidates: lines, uses: Uses()).first?.title, "Bluetooth")
+        XCTAssertEqual(Ranking.results(typed: "ocr", candidates: lines, uses: Uses()).first?.title, "CleanShot: Read text from the screen")
+        XCTAssertFalse(MacAction.all(cleanShot: false).contains { $0.id.hasPrefix("cleanshot.") })
+    }
+
+    func testBatteries() {
+        XCTAssertTrue(Batteries.asked("bat"))
+        XCTAssertFalse(Batteries.asked("ba"))
+        XCTAssertEqual(Batteries.mac(pmset: " -InternalBattery-0 (id=1)\t95%; AC attached; not charging present: true")?.level, "95 %")
+        let ioreg = """
+        +-o AppleDeviceManagementHIDEventService  <class …>
+            {
+              "Product" = "Magic Keyboard"
+              "BatteryPercent" = 82
+            }
+        +-o AppleDeviceManagementHIDEventService  <class …>
+            {
+              "Product" = "Magic Mouse"
+              "BatteryPercent" = 45
+            }
+        """
+        XCTAssertEqual(Batteries.hid(ioreg: ioreg), [BatteryLevel(device: "Magic Keyboard", level: "82 %"),
+                                                     BatteryLevel(device: "Magic Mouse", level: "45 %")])
+        let profiler = """
+        Bluetooth:
+              Connected:
+                  AirPods Pro:
+                      Address: 00
+                      Case Battery Level: 60 %
+                      Left Battery Level: 90 %
+                      Right Battery Level: 85 %
+                  Speaker:
+                      Address: 01
+              Not Connected:
+                  Old AirPods:
+                      Left Battery Level: 100 %
+        """
+        XCTAssertEqual(Batteries.bluetooth(profiler: profiler), [BatteryLevel(device: "AirPods Pro", level: "Case 60 % · L 90 % · R 85 %")])
+    }
+
+    func testSpeedResult() {
+        let json = #"{"dl_throughput": 245000000, "ul_throughput": 38400000, "responsiveness": 1200}"#
+        XCTAssertEqual(SpeedResult.parse(json: Data(json.utf8))?.lines, ["Download 245 Mbit/s", "Upload 38.4 Mbit/s", "Responsiveness: High"])
+        XCTAssertNil(SpeedResult.parse(json: Data("{}".utf8)))
+    }
+
+    func testHotKeyText() {
+        XCTAssertEqual(HotKey.snippetPickerDefault.text(letter: "p"), "⌥⌘P")
+        XCTAssertFalse(HotKey(keyCode: 35, modifiers: HotKey.shift).isUsable)
+    }
+
+    func testDoubleExpansion() {
+        var d = DoubleExpansion()
+        d.expanded(at: 10)
+        XCTAssertFalse(d.foreignDelete(at: 10.05))
+        XCTAssertFalse(d.foreignDelete(at: 10.06))
+        XCTAssertTrue(d.foreignDelete(at: 10.07))     // another app took three letters away at once
+        d.expanded(at: 20)
+        XCTAssertFalse(d.foreignDelete(at: 20.1))
+        XCTAssertFalse(d.foreignDelete(at: 20.5))     // a hand, slowly
+        XCTAssertFalse(d.foreignDelete(at: 20.9))     // too late anyway
+        d.expanded(at: 30)
+        d.typed()
+        XCTAssertFalse(d.foreignDelete(at: 30.01))
+    }
+}

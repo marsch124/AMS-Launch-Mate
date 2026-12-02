@@ -1,10 +1,10 @@
 # AMS Launch Mate — specification
 
-Version 0.1 (build 1), 2 December 2026. Native Mac app, macOS 15 or newer. Written from the code; every number below is the number in the code.
+Version 0.2 (build 3), 2 December 2026 (0.1 was build 1; 0.1.1 build 2). Sections marked (0.2) are new in this version. Native Mac app, macOS 15 or newer. Written from the code; every number below is the number in the code.
 
 ## 1. Purpose
 
-A launcher that lives in the menu bar. Two quick taps on ⌘ open a bar. Typing in the bar finds apps (the owner's own "AMS …" apps first), links (web pages, pages inside apps, folders), snippets, Mac commands and Launch Mate's settings, and answers sums, units, currency and time zones. Separately, typing a snippet's keyword in any app replaces it with the snippet's text.
+A launcher that lives in the menu bar. Two quick taps on ⌘ open a bar. Typing in the bar finds apps (the owner's own "AMS …" apps first), links (web pages, pages inside apps, folders), snippets, Mac commands and Launch Mate's settings, and answers sums, units, currency and time zones. Since 0.2 it also opens web addresses, searches the web by a short word, opens CleanShot X and System Settings pages, switches day and night look, shows battery levels, tests the internet speed, and types a snippet from its own key. Separately, typing a snippet's keyword in any app replaces it with the snippet's text.
 
 A personal app. It is installed straight on the Mac, not through TestFlight.
 
@@ -34,6 +34,8 @@ A personal app. It is installed straight on the Mac, not through TestFlight.
 - The menu bar menu shows "Allow keys and typing…" with an amber triangle while either is missing.
 - Without Accessibility: a snippet keyword typed in an app changes nothing (no erasing, no typing); the Permissions page opens once per run. A snippet chosen in the bar has its text put on the clipboard instead, so it is not lost, and the Permissions page opens once. Lock the Mac opens the Permissions page.
 - Password fields: the Mac lets no app read or type keys there, so snippets rest.
+- (0.2) A third permission, asked by the Mac only when needed: **Automation › System Events**, for "Switch day and night look". The Mac asks once ("AMS Launch Mate wants to control System Events"). If the owner says no, the command shows an amber line "Allow AMS Launch Mate to control System Events in System Settings › Privacy & Security › Automation" and changes nothing.
+- (0.2) Accessibility is also used to read the text marked in the app in front (9, New snippet from marked text).
 
 ## 4. The bar
 
@@ -68,6 +70,11 @@ Up to 9 lines show. The chosen line shows "↩ " and its verb; the others show "
 | Snippet | magenta | text.cursor | the text, line breaks as " ⏎ " | Type it | Copy the text, placeholders filled in (a {clipboard} is read; {ask} fields are left empty) |
 | Command | indigo | moon, lock, trash, xmark.circle, gearshape | what it does | Run | Run |
 | Answer | blue | equal.circle | the sum or conversion as typed | Copy | Copy |
+| Web address (0.2) | orange (a Link line) | globe | "Open example.com" | Open in the default browser | Copy the address |
+| Web search (0.2) | orange (a Link line) | magnifyingglass | "Search Google for cats" | Open the search in the default browser | Copy the search address |
+| CleanShot X (0.2) | indigo (a Command line) | camera.viewfinder | what it does | Open CleanShot's own link | Open CleanShot's own link |
+| System Settings page (0.2) | indigo (a Command line) | gearshape | grey words "System Settings page" | Open that page | Open that page |
+| Battery (0.2) | blue (an Answer line) | battery | "Magic Keyboard — 82 %" | Copy the line | Copy the line |
 
 - A short name or a snippet's typed keyword shows as a grey capsule after the title ("what you type").
 - Colour of a kind shows in the Coloured groups look (headings, tinted icons) and in the preview look (tinted icons, kind word in the panel). In the Slim list the icons are grey and each line names its kind instead ("App · ⌘2").
@@ -114,6 +121,69 @@ The look is kept in the Mac's own settings for the app and applies at once, even
 1. **Slim list** — one list; each line has a grey icon and, instead of its ⌘ number alone, its kind: "Link · ⌘3".
 2. **Coloured groups** — lines gathered under a coloured heading per kind (Apps, Links, Snippets, Commands, Answer); the kind of the best line first; inside a kind the order of the ranking is kept. The ⌘ numbers stay the lines' places in the ranking, so with mixed kinds they may not run 1, 2, 3 down the screen.
 3. **List with a preview** — 780 pt wide; the list on the left, a panel 300 pt wide on the right for the chosen line: icon, name, kind word in its colour, the app's path or the address or the snippet's text (up to 9 lines) or the command's words; "You type" with the capsule; "Picked n time(s)". Under both, a strip of the keys for that kind of line (for example "↩ Open · ⌘↩ Copy the address · ↑ ↓ Move · Esc Close").
+
+### 4.7 Web address in the bar (0.2)
+
+- Typed text counts as a web address when it has no space, and either starts with `http://` or `https://`, or has a dot followed by an ending of at least 2 letters ("example.com", "www.x.se/page", "example.com/a?b=1"). A sum such as "3.5" or "1.25" is no address (the ending must be letters).
+- A line "Open example.com" shows: orange, a Link line, globe symbol, the full address in grey. When the text has no `http://` or `https://`, `https://` is added to what is opened.
+- ↩ opens it in the Mac's default browser; ⌘↩ copies the full address (the bar shows "Copied").
+- The line stands first when its text is a web address; other matches follow. It is not counted in the picks.
+
+### 4.8 Web searches in the bar (0.2)
+
+- A search has a name, a short word and an address with `{query}` where the typed words go. Ready-made: **g** Google (`https://www.google.com/search?q={query}`), **yt** YouTube (`https://www.youtube.com/results?search_query={query}`), **w** Wikipedia (`https://en.wikipedia.org/w/index.php?search={query}`), **m** Apple Maps (`https://maps.apple.com/?q={query}`), **d** DuckDuckGo (`https://duckduckgo.com/?q={query}`).
+- The short word, one space, then at least one word: "g cats" shows "Search Google for cats" (orange, Link line, magnifier). The words are made safe for an address (spaces and signs encoded). The short word is matched with capitals ignored and must be exactly the typed first word.
+- Only the short word typed ("g", or "g "): the line "Search Google for …" shows as a hint; ↩ on it puts "g " in the field so the owner can go on typing.
+- ↩ opens the search in the default browser; ⌘↩ copies the search address.
+- The searches are edited in Settings › Web searches (10). Two searches cannot have the same short word; the editor refuses to save and says which one has it.
+
+### 4.9 CleanShot X lines (0.2)
+
+Shown only when CleanShot X is on the Mac (bundle name `pl.maketheweb.cleanshotx`, found as an installed app). Each is an indigo Command line; ↩ and ⌘↩ open CleanShot's own link (no confirmation).
+
+| Line | Link |
+|---|---|
+| Capture area | `cleanshot://capture-area` |
+| Capture window | `cleanshot://capture-window` |
+| Capture full screen | `cleanshot://capture-fullscreen` |
+| Capture previous area | `cleanshot://capture-previous-area` |
+| Scrolling capture | `cleanshot://scrolling-capture` |
+| Record screen | `cleanshot://record-screen` |
+| Read text from the screen | `cleanshot://capture-text` |
+| History | `cleanshot://open-history` |
+| Hide or show desktop icons | `cleanshot://toggle-desktop-icons` |
+
+Found by the line's title ("clean" finds all nine, because each also matches the word "CleanShot") and by extra words that are matched like a title: screenshot, capture, record, video, ocr, text, scroll, history, desktop icons. The links were checked against CleanShot's public API page on 2 December 2026; all nine exist under these names.
+
+### 4.10 System Settings pages (0.2)
+
+About 40 pages, each a line with the page's name and grey words "System Settings page" (indigo, Command line). ↩ opens that page with `x-apple.systempreferences:<page id>`.
+
+Pages: Wi‑Fi, Bluetooth, Network, Displays, Sound, Battery, Keyboard, Trackpad, Mouse, Notifications, Focus, Privacy & Security, Desktop & Dock, Appearance, Accessibility, Control Centre, Wallpaper, Lock Screen, Touch ID & Password, Users & Groups, Internet Accounts, Printers & Scanners, Software Update, Storage, General, About, Date & Time, Language & Region, Sharing, AirDrop & Handoff, Login Items, Time Machine, Startup Disk, Apple Account, Siri, Spotlight, Screen Time, Headphones, Wallet & Apple Pay.
+
+Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as "and" ("privacy and security"). If the Mac does not know a page id (older or newer macOS), System Settings opens at its start page instead.
+
+### 4.11 Switch day and night look (0.2)
+
+- A command line (indigo, moon symbol) "Switch day and night look", also found by: dark, light, night, day, dark mode, appearance.
+- ↩ switches the whole Mac between light and dark (asks System Events to toggle `dark mode` of `appearance preferences`). No confirmation.
+- The first time, the Mac asks whether Launch Mate may control "System Events" (see 3). Without that, an amber line explains and nothing changes.
+
+### 4.12 Battery (0.2)
+
+- Typing "battery" or the start of it from "bat" ("bat", "batt", "batte" …) shows one blue Answer line per device with a battery; the lines come before other matches.
+- Devices: the Mac itself (from the power sources of the Mac, with "charging" or "on power" added when true), and Bluetooth keyboards, mice, trackpads and headphones that report a level. AirPods show the left, right and case: "AirPods Pro — L 90 % · R 88 % · Case 60 %". A single device reads "Magic Keyboard — 82 %".
+- The levels are read fresh each time the bar opens, in the background (the Mac's own `ioreg` and power-source information; nothing leaves the Mac). The bar never waits for it; lines appear when the reading is done, and the typed text decides what shows.
+- ↩ and ⌘↩ copy the line (the bar shows "Copied").
+- When no device reports a level: one grey line "No device reports its battery right now".
+
+### 4.13 Internet speed test (0.2)
+
+- A command line (indigo, speedometer symbol) "Internet speed test", also found by: speed, internet, speedtest, network speed.
+- ↩ starts the Mac's own `networkQuality` tool (about 20 seconds). The bar stays open and shows a grey line "Testing… about 20 seconds" with a progress spinner. Nothing else is installed; the test talks to Apple's test servers.
+- Then the bar shows blue Answer lines: "Download 245 Mbit/s", "Upload 38 Mbit/s", "Responsiveness: High" (the tool's own word: Low, Medium, High). ↩ on a line copies it.
+- If the bar was closed while the test ran, a small window shows the same three lines when it ends, with a Close button (Esc closes it).
+- The last result is kept in memory (and in the picks-style file `speed.json`). Typing "speed" shows it as three answer lines with the time of the test as grey words ("Tested 14:32"), above the command line. If the test fails (no network, the tool missing), a red line says "The speed test could not run".
 
 ## 5. Answers: sums, units, currency, time zones (`Calc.swift`)
 
@@ -186,6 +256,30 @@ Snippets › "Off in apps…": a list of apps where no keyword expands (stored b
 - Snippet without a name: the first line of its text (40 letters), else "Untitled". Group without a name: "New group".
 - "Remove" hides; see 10.
 
+### 6.7 The snippet picker on its own key (0.2)
+
+- Default key ⌥⌘P (like Alfred's). It opens the bar in "Snippets only": the heading "Snippets only" shows above the lines, and only snippets are found (also those without a keyword and those whose group is switched off, as in 6.1).
+- Nothing typed: the snippets most picked first, then most recent, then name; at most 9. Typing filters them with the usual ranking (4.4), snippets only.
+- ↩ types the snippet where the cursor was (0.15 s after the bar closes, nothing erased, as in 6.3); ⌘↩ copies it. The same key again, or Esc, closes the bar.
+- Settings › The bar has the line "Snippet picker key": the key shown as symbols, "Change…" (then the next key combination with at least ⌘, ⌥ or ⌃ is taken; Esc cancels) and "Off". Kept in the app's own settings.
+- If another app already uses the key (Alfred, for example), the Mac refuses it. The page then says in amber "ⓘ This key is used by another app. The picker does nothing until you change it or free the key." and the key does nothing. Looked at again when the page opens and after every change.
+- Needs no extra permission.
+
+### 6.8 New snippet from marked text (0.2)
+
+- Where: the menu bar menu item "New snippet from marked text", and a bar command line (an indigo Command line with the text.badge.plus symbol) with the same name; also found by "marked", "selection", "new snippet".
+- What it does: reads the text marked in the app in front. First through Accessibility (`kAXSelectedTextAttribute` of the focused element). If that app does not tell, a short copy is used: ⌘C is sent, the clipboard is read after up to 0.4 s, and the clipboard is put back as it was (text, and other kinds of content, restored). If nothing is marked: a grey note "Nothing is marked" in the bar or a short beep from the menu, and nothing opens.
+- Then the snippet editor opens with the text filled in; the name is empty and the keyword is empty; the owner gives a name and a keyword and presses Save (⌘↩) or Cancel (Esc). Nothing is saved before Save. The group is the first group that is on.
+- The text read is never kept or sent anywhere.
+- A link for other apps: `amslaunch://new-snippet?text=…` (text made safe for an address) opens the editor with that text filled in, without reading the marked text. For PopClip or AMS Text Mate.
+
+### 6.9 Alfred warning (0.2)
+
+- Alfred expands snippets too when its "Automatically expand snippets by keyword" is ticked. Then both apps type, and words vanish.
+- How Launch Mate notices: right after it has typed a snippet, it counts Delete presses it did not make itself. More than 2 within 0.8 s means another app took letters away.
+- Then a red line shows, three places: at the top of the Snippets page, in the menu bar menu, and in the bar (above the lines): "Alfred is expanding snippets too — words vanish. Untick Alfred › Features › Snippets › Automatically expand snippets by keyword." A button "I fixed it" next to it takes the line away (it comes back only if it is noticed again). The state is kept in the app's own settings.
+- Also while Alfred is running, the Snippets page shows a small grey reminder: "Alfred is running. Its setting Automatically expand snippets by keyword should be unticked, or both apps type." It goes when Alfred is not running, and is not shown while the red line shows.
+
 ## 7. Links and short names
 
 - A **link**: name, short name (may be empty), target. Kind from the target: starts with `/` or `~` → folder or file; starts with `http://` or `https://` → web page; anything else → page inside an app (for example `amspara://capture`). "Choose a folder or file…" fills in the path; "Try it" opens the target before saving. A link without name gets its target as name.
@@ -202,6 +296,11 @@ Snippets › "Off in apps…": a list of apps where no keyword expands (stored b
 | Empty the Bin | asks Finder to empty the Bin (the Mac asks once for the right to control Finder) | yes: "Everything in the Bin is deleted for good. This cannot be undone." |
 | Quit all apps | asks every open app with a Dock icon to quit, except Launch Mate and Finder; apps with unsaved work ask themselves | yes |
 | Launch Mate settings | opens the settings window | no |
+| Switch day and night look (0.2) | switches the whole Mac between light and dark (4.11) | no |
+| Internet speed test (0.2) | runs `networkQuality` (4.13) | no |
+| New snippet from marked text (0.2) | opens the snippet editor with the marked text (6.8) | no |
+
+CleanShot X lines (4.9), System Settings pages (4.10) and battery lines (4.12) are described in section 4.
 
 ## 9. Bring over from Alfred
 
@@ -218,14 +317,16 @@ Settings › Bring over from Alfred. Copies; Alfred is never changed.
 
 ## 10. Settings pages
 
-Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "Version 0.1 (1)" under it. Pages, each with its own colour: Snippets (magenta), Links (orange), Short names (violet), The bar (blue), Bring over from Alfred (indigo), Permissions (green), Removed (brown), How it works (amber), What's new (pink).
+Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "Version 0.2 (3)" under it. Pages, each with its own colour: Snippets (magenta), Links (orange), Web searches (0.2, coral — a warm red-orange, never the signal red), Short names (violet), The bar (blue), Bring over from Alfred (indigo), Permissions (green), Removed (brown), How it works (amber), What's new (pink). Web searches stands after Links.
 
 - Sheets all have Cancel and Save (Done on lists); ⌘↩ saves a snippet; Esc cancels.
 - **Removed**: groups, snippets, links and short names that were removed, newest first, each with "Bring back". Nothing is deleted: Remove sets a "removed" date. A removed group hides its snippets (they are not marked; bringing the group back returns them).
-- **The bar**: three looks as buttons, a line about the two taps and Esc, the switch Open at login.
+- **The bar**: three looks as buttons, a line about the two taps and Esc, the switch Open at login, and (0.2) the Snippet picker key (6.7) with "Change…", "Off" and the amber line when the key is taken.
+- **Web searches** (0.2): the list of searches (name, short word as a grey capsule, the address). Buttons: New search; click a line to edit it. The editor has Name, Short word, Address (with a note "Put {query} where the words go"; the editor refuses an address without `{query}` or without `http://` or `https://`), "Try it" (opens the address with the word "test"), Remove, Cancel and Save (⌘↩ saves; Esc cancels). "Remove" hides the search and it goes to Removed, where "Bring back" returns it; nothing is deleted. (The five ready-made ones can be edited and removed like the others; a removed one comes back through Removed.)
+- **Removed** (0.2) also holds removed web searches, each with "Bring back". A bring-back that would give two searches the same short word is refused with a line naming the other one.
 - Red line on top: "Could not save your things. Nothing is lost while the app stays open." (the next change tries again; also tried every 2 seconds while the app waits for the Mac's permission). Amber line on top: the file could not be read and a safety copy is in use.
 
-The menu bar menu: Open the bar (tip "Or tap ⌘ twice"), New snippet…, How it works, "Version 0.1 (1)", Settings… (⌘,), Quit AMS Launch Mate (⌘Q); above them, when needed, a red "Could not save your things" and an amber "Allow keys and typing…".
+The menu bar menu: Open the bar (tip "Or tap ⌘ twice"), New snippet…, How it works, "Version 0.1 (1)", Settings… (⌘,), Quit AMS Launch Mate (⌘Q); above them, when needed, a red "Could not save your things", an amber "Allow keys and typing…" and (0.2) the red Alfred line (6.9). (0.2) "New snippet from marked text" stands under "New snippet…", and the version reads "Version 0.2 (3)".
 
 ## 11. Data
 
@@ -240,8 +341,9 @@ Folder: `~/Library/Application Support/AMS Launch Mate` (never in the repository
 | `unreadable-<seconds>.json` | a file that could not be read, put aside, never overwritten |
 | `picks.json` | how often and when each line was picked (kept apart: losing it harms nothing) |
 | `rates.json` | the last currency rates fetched |
+| `speed.json` (0.2) | the last internet speed test: time, download, upload, responsiveness |
 
-**File format 1**: `format`, `groups` (id, name, colour, prefix, suffix, isOn, removedAt), `snippets` (id, groupID, name, keyword, text, auto, removedAt), `links` (id, name, keyword, target, removedAt), `shortNames` (id, short, appPath, removedAt), `offApps` (bundle names). Dates as text with thousandths of a second (`2026-12-02T07:53:10.123Z`); whole-second dates are read too. A missing value gets its default; a value of the wrong kind is an error, so a damaged file is noticed and never read as empty.
+**File format 1**: `format`, `groups` (id, name, colour, prefix, suffix, isOn, removedAt), `snippets` (id, groupID, name, keyword, text, auto, removedAt), `links` (id, name, keyword, target, removedAt), `shortNames` (id, short, appPath, removedAt), `offApps` (bundle names), and (0.2) `searches` (id, name, short, address, removedAt). The format number stays 1: a file from 0.1 has no `searches`, and gets the five ready-made ones (4.8) when it is read; they are saved with the next change. A 0.1 copy of the app reading a 0.2 file ignores `searches`. Dates as text with thousandths of a second (`2026-12-02T07:53:10.123Z`); whole-second dates are read too. A missing value gets its default; a value of the wrong kind is an error, so a damaged file is noticed and never read as empty.
 
 **Loading**: the file; if it cannot be read or has no groups, it is put aside and the safety copy is tried, then the dated copies, newest first; if none is good, a first start (one empty group "My snippets", magenta). An amber line says which copy is in use.
 
@@ -249,7 +351,7 @@ Folder: `~/Library/Application Support/AMS Launch Mate` (never in the repository
 
 ## 12. Check links and test mode
 
-`amslaunch://…` (for checks and pictures): `bar?q=text` (opens the bar with that text), `close`, `settings`, `page/<name>` (snippets, links, shortNames, bar, alfred, permissions, removed, guide, news), `look/<slim|groups|preview>`, `day`, `night`, `system`, `fillin` (shows the fill-in window of the first fill-in snippet), `windows` (writes the window numbers of the bar, the fill-in window and the settings window to `~/Library/Caches/com.schabbauer.AMSLaunchMate/windows.txt`).
+`amslaunch://…` (for checks and pictures): `bar?q=text` (opens the bar with that text), `snippets` (0.2: opens the bar in Snippets only), `new-snippet?text=…` (0.2: the snippet editor with that text), `close`, `settings`, `page/<name>` (snippets, links, shortNames, searches, bar, alfred, permissions, removed, guide, news), `look/<slim|groups|preview>`, `day`, `night`, `system`, `fillin` (shows the fill-in window of the first fill-in snippet), `windows` (writes the window numbers of the bar, the fill-in window and the settings window to `~/Library/Caches/com.schabbauer.AMSLaunchMate/windows.txt`).
 
 Environment:
 - `AMS_LAUNCH_FOLDER=<folder>`: all data in that folder instead of the real one; the app then shows a Dock icon, never watches the keyboard, never uses the keeper, never fetches rates, and the bar stays open when another window is clicked.
@@ -257,7 +359,7 @@ Environment:
 
 ## 13. Tests
 
-`swift test --package-path Core` runs the data tests of the Core package: answers (Calc), ranking, double tap, keywords, placeholders, typing plan, safety copies and loading (Rules), and Alfred reading and merging. Screens are checked by hand with test mode.
+`swift test --package-path Core` runs the data tests of the Core package (0.2 adds: web address and search recognition, `{query}` filling, the ready-made searches added to an old file, battery and `networkQuality` text reading, the more-than-2-deletions rule): answers (Calc), ranking, double tap, keywords, placeholders, typing plan, safety copies and loading (Rules), and Alfred reading and merging. Screens are checked by hand with test mode.
 
 ## 14. Signs
 
@@ -274,6 +376,10 @@ Environment:
 | amber triangle or amber words | needs attention |
 | red words | something went wrong |
 | magnifier with a sparkle in the menu bar | the app's menu |
+| orange line "Open …" or "Search … for …" (0.2) | a web address or a web search; ↩ opens it in the browser |
+| indigo line with grey "System Settings page" (0.2) | that page of System Settings |
+| blue line with a battery or speed figure (0.2) | a reading, ↩ copies it |
+| red line "Alfred is expanding snippets too" (0.2) | another app types snippets too; fix it in Alfred, then "I fixed it" |
 
 ## 15. Known limits (0.1)
 
@@ -285,6 +391,13 @@ Environment:
 - Alfred workflows that need an argument, a script or several steps are skipped, and their names are not shown.
 - The save-problem line is retried only with the owner's next change (and while waiting for the Mac's permission).
 - Mixed number signs such as "1,234.5" are read by which sign comes last; "1,234" alone is read as 1.234.
+
+- (0.2) Web searches and addresses need a default browser. A short word of a search hides nothing else: "g" also finds apps starting with g, after the search line.
+- (0.2) Battery: only devices that tell the Mac their level show; some headphones report nothing. A Bluetooth device switched off or out of reach does not show.
+- (0.2) The speed test is one Apple test of about 20 seconds, not a long measurement; two tests give different numbers. Starting a second while one runs is ignored.
+- (0.2) The Alfred warning is a guess from key deletions; a fast app that deletes by itself may set it off, and "I fixed it" clears it.
+- (0.2) System Settings pages depend on the macOS version; an unknown page opens System Settings at its start.
+- (0.2) The snippet picker key is one fixed key; another app that wins the key (Alfred) leaves it dead.
 
 ## 16. What later versions will add
 

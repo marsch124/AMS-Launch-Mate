@@ -25,6 +25,7 @@ enum Palette {
         case "indigo": return dynamic(day: 0x4B4FD6, night: 0x9A9DFF)
         case "pink": return dynamic(day: 0xD63A72, night: 0xFF8DB4)
         case "brown": return dynamic(day: 0x8A5A2B, night: 0xD0A06A)
+        case "coral": return dynamic(day: 0xC8553D, night: 0xFF8A70)
         default: return .secondary
         }
     }
@@ -43,6 +44,7 @@ enum Palette {
     /// The page colours of the settings window.
     static let snippets = colour(named: "magenta")
     static let links = colour(named: "orange")
+    static let searches = colour(named: "coral")
     static let shortNames = colour(named: "violet")
     static let bar = colour(named: "blue")
     static let alfred = colour(named: "indigo")

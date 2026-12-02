@@ -14,9 +14,13 @@ public struct Candidate: Equatable, Identifiable {
     public var keyword: String
     /// One of the user's own AMS apps: these come first.
     public var isOwn: Bool
+    /// More words that find it ("dark mode" for the day and night switch); never shown.
+    public var also: [String]
 
-    public init(id: String, kind: Kind, title: String, detail: String = "", keyword: String = "", isOwn: Bool = false) {
+    public init(id: String, kind: Kind, title: String, detail: String = "", keyword: String = "", isOwn: Bool = false,
+                also: [String] = []) {
         self.id = id; self.kind = kind; self.title = title; self.detail = detail; self.keyword = keyword; self.isOwn = isOwn
+        self.also = also
     }
 }
 
@@ -78,6 +82,8 @@ public enum Ranking {
     public static func worth(_ c: Candidate, typed: String, uses: Uses, now: Date) -> Double {
         let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)
         var base = Match.score(q, in: c.title)
+        // A word of its own finds it a little lower than its name does.
+        for word in c.also { base = max(base, Match.score(q, in: word) - 10) }
         // A snippet found by its name stands back a little, so apps and links come first
         // (a big pack of snippets must not crowd them out). Found by its keyword it does not.
         if c.kind == .snippet, base > 0 { base = max(1, base - 15) }

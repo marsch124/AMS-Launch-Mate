@@ -1,0 +1,354 @@
+import Foundation
+
+// What 0.2 adds to the bar: web addresses, web searches, ready-made Mac actions (CleanShot, System Settings
+// pages, day and night, speed test, new snippet from marked text), battery levels, and the Alfred warning.
+
+// MARK: A web address typed in the bar
+
+public enum WebAddress {
+    /// "example.com", "www.x.se/page", "https://…" → the address to open (https:// added). nil = not an address.
+    public static func url(from typed: String) -> String? {
+        let t = typed.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty, !t.contains(" ") else { return nil }
+        let lower = t.lowercased()
+        if lower.hasPrefix("http://") || lower.hasPrefix("https://") {
+            return t.count > lower.prefix(while: { $0 != ":" }).count + 3 ? t : nil
+        }
+        // The host: up to the first "/", "?" or "#"; an optional ":port".
+        let host = lower.prefix { $0 != "/" && $0 != "?" && $0 != "#" }.split(separator: ":").first.map(String.init) ?? ""
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count >= 2, !parts.contains(where: \.isEmpty) else { return nil }
+        // Every part letters, digits or "-"; the ending 2+ letters (so "3.5" and "1.2.3" stay sums).
+        guard parts.allSatisfy({ $0.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" } }),
+              let end = parts.last, end.count >= 2, end.allSatisfy(\.isLetter) else { return nil }
+        // A file name is not an address: "notes.txt", "photo.jpg".
+        if parts.count == 2, ["txt", "md", "pdf", "jpg", "jpeg", "png", "doc", "docx", "xls", "xlsx", "zip", "app", "swift", "json"].contains(String(end)) {
+            return nil
+        }
+        return "https://" + t
+    }
+}
+
+// MARK: Web searches ("g cats")
+
+public struct WebSearch: Codable, Identifiable, Equatable {
+    public var id: String
+    public var name: String
+    /// Typed first, then a space and the words ("g").
+    public var keyword: String
+    /// The address with {query} where the words go.
+    public var address: String
+    public var removedAt: Date?
+
+    public init(id: String = UUID().uuidString, name: String, keyword: String, address: String, removedAt: Date? = nil) {
+        self.id = id; self.name = name; self.keyword = keyword; self.address = address; self.removedAt = removedAt
+    }
+
+    enum CodingKeys: String, CodingKey { case id, name, keyword, address, removedAt }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.get(.name, "")
+        keyword = try c.get(.keyword, "")
+        address = try c.get(.address, "")
+        removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
+    }
+
+    /// The five a new file (or a file from 0.1) starts with.
+    public static let starters: [WebSearch] = [
+        WebSearch(id: "search-google", name: "Google", keyword: "g", address: "https://www.google.com/search?q={query}"),
+        WebSearch(id: "search-youtube", name: "YouTube", keyword: "yt", address: "https://www.youtube.com/results?search_query={query}"),
+        WebSearch(id: "search-wikipedia", name: "Wikipedia", keyword: "w", address: "https://en.wikipedia.org/w/index.php?search={query}"),
+        WebSearch(id: "search-maps", name: "Apple Maps", keyword: "m", address: "https://maps.apple.com/?q={query}"),
+        WebSearch(id: "search-duckduckgo", name: "DuckDuckGo", keyword: "d", address: "https://duckduckgo.com/?q={query}"),
+    ]
+
+    /// The address for some words (made safe for an address). nil = the address is broken.
+    public func url(for words: String) -> String? {
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "&+=?#/")
+        guard let q = words.trimmingCharacters(in: .whitespaces).addingPercentEncoding(withAllowedCharacters: allowed) else { return nil }
+        let full = address.contains("{query}") ? address.replacingOccurrences(of: "{query}", with: q) : address + q
+        return URL(string: full) == nil ? nil : full
+    }
+}
+
+public enum Searches {
+    /// "g cats" → (Google, "cats"); "g" alone or "g " → (Google, "") as a hint. nil = no short word fits.
+    public static func match(_ typed: String, in searches: [WebSearch]) -> (search: WebSearch, words: String)? {
+        let t = typed.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty else { return nil }
+        let first = t.prefix { $0 != " " }
+        let rest = t.dropFirst(first.count).trimmingCharacters(in: .whitespaces)
+        let key = Match.plain(String(first))
+        guard let s = searches.first(where: { $0.removedAt == nil && !$0.keyword.isEmpty && Match.plain($0.keyword) == key }) else { return nil }
+        // Only the short word, without a space: a hint only if nothing else is meant (the bar shows it last).
+        return (s, rest)
+    }
+}
+
+// MARK: Ready-made Mac actions
+
+public struct MacAction: Equatable, Identifiable {
+    public enum Does: Equatable {
+        /// Open a link (cleanshot://…, x-apple.systempreferences:…).
+        case open(String)
+        case dayNight, speedTest, newSnippetFromMarked, battery
+    }
+    /// "cleanshot.capture-area", "settings.bluetooth", "daynight".
+    public let id: String
+    public let title: String
+    public let detail: String
+    public let symbol: String
+    /// More words that find it ("screenshot", "dark mode"); never shown.
+    public let also: [String]
+    public let does: Does
+
+    public var candidate: Candidate {
+        Candidate(id: "action:\(id)", kind: .command, title: title, detail: detail, also: also)
+    }
+
+    // CleanShot X's own links (cleanshot.com/docs-api); only offered when CleanShot X is on the Mac.
+    public static let cleanShot: [MacAction] = [
+        ("capture-area", "Capture area", "camera.viewfinder", ["screenshot", "area"]),
+        ("capture-window", "Capture window", "macwindow", ["screenshot", "window"]),
+        ("capture-fullscreen", "Capture full screen", "rectangle.dashed", ["screenshot", "full screen"]),
+        ("capture-previous-area", "Capture previous area", "arrow.counterclockwise", ["screenshot", "again"]),
+        ("scrolling-capture", "Scrolling capture", "arrow.up.and.down.text.horizontal", ["screenshot", "scroll", "long"]),
+        ("record-screen", "Record screen", "record.circle", ["record", "video", "screen recording"]),
+        ("capture-text", "Read text from the screen", "text.viewfinder", ["ocr", "text", "read"]),
+        ("open-history", "History", "clock.arrow.circlepath", ["screenshots", "last"]),
+        ("toggle-desktop-icons", "Hide or show desktop icons", "eye.slash", ["desktop", "icons"]),
+    ].map { MacAction(id: "cleanshot.\($0.0)", title: "CleanShot: \($0.1)", detail: "CleanShot X",
+                      symbol: $0.2, also: $0.3, does: .open("cleanshot://\($0.0)")) }
+
+    /// System Settings pages: (title, page id, symbol, more words).
+    public static let settingsPages: [MacAction] = [
+        ("Wi‑Fi", "com.apple.wifi-settings-extension", "wifi", ["wifi", "wlan", "internet"]),
+        ("Bluetooth", "com.apple.BluetoothSettings", "dot.radiowaves.left.and.right", []),
+        ("Network", "com.apple.Network-Settings.extension", "network", ["vpn", "ethernet"]),
+        ("Displays", "com.apple.Displays-Settings.extension", "display", ["screen", "monitor", "resolution"]),
+        ("Sound", "com.apple.Sound-Settings.extension", "speaker.wave.2", ["volume", "audio", "output"]),
+        ("Battery", "com.apple.Battery-Settings.extension", "battery.75percent", ["energy", "power"]),
+        ("Keyboard", "com.apple.Keyboard-Settings.extension", "keyboard", ["dictation", "text input"]),
+        ("Trackpad", "com.apple.Trackpad-Settings.extension", "rectangle.and.hand.point.up.left", []),
+        ("Mouse", "com.apple.Mouse-Settings.extension", "computermouse", []),
+        ("Notifications", "com.apple.Notifications-Settings.extension", "bell.badge", []),
+        ("Focus", "com.apple.Focus-Settings.extension", "moon", ["do not disturb"]),
+        ("Privacy & Security", "com.apple.settings.PrivacySecurity.extension", "hand.raised", ["permissions", "accessibility list", "input monitoring"]),
+        ("Desktop & Dock", "com.apple.Desktop-Settings.extension", "dock.rectangle", ["dock", "stage manager", "mission control"]),
+        ("Appearance", "com.apple.Appearance-Settings.extension", "circle.lefthalf.filled", ["accent colour"]),
+        ("Accessibility", "com.apple.Accessibility-Settings.extension", "accessibility", ["zoom", "voiceover"]),
+        ("Control Centre", "com.apple.ControlCenter-Settings.extension", "switch.2", ["control center", "menu bar"]),
+        ("Wallpaper", "com.apple.Wallpaper-Settings.extension", "photo", ["background"]),
+        ("Lock Screen", "com.apple.Lock-Screen-Settings.extension", "lock.display", ["screen saver"]),
+        ("Touch ID & Password", "com.apple.Touch-ID-Settings.extension", "touchid", ["fingerprint", "password"]),
+        ("Users & Groups", "com.apple.Users-Groups-Settings.extension", "person.2", ["users"]),
+        ("Internet Accounts", "com.apple.Internet-Accounts-Settings.extension", "at", ["mail accounts"]),
+        ("Printers & Scanners", "com.apple.Print-Scan-Settings.extension", "printer", ["printer"]),
+        ("Software Update", "com.apple.Software-Update-Settings.extension", "arrow.triangle.2.circlepath", ["update", "macos"]),
+        ("Storage", "com.apple.settings.Storage", "internaldrive", ["disk", "space"]),
+        ("General", "com.apple.systempreferences.GeneralSettings", "gearshape", []),
+        ("About this Mac", "com.apple.SystemProfiler.AboutExtension", "info.circle", ["about", "serial"]),
+        ("Date & Time", "com.apple.Date-Time-Settings.extension", "clock", ["time zone"]),
+        ("Language & Region", "com.apple.Localization-Settings.extension", "globe", ["language", "region"]),
+        ("Sharing", "com.apple.Sharing-Settings.extension", "square.and.arrow.up", ["remote", "file sharing"]),
+        ("AirDrop & Handoff", "com.apple.AirDrop-Handoff-Settings.extension", "airplayaudio", ["airdrop", "handoff"]),
+        ("Login Items", "com.apple.LoginItems-Settings.extension", "list.bullet.rectangle", ["startup", "open at login"]),
+        ("Time Machine", "com.apple.Time-Machine-Settings.extension", "clock.arrow.circlepath", ["backup"]),
+        ("Startup Disk", "com.apple.Startup-Disk-Settings.extension", "externaldrive", []),
+        ("Apple Account", "com.apple.systempreferences.AppleIDSettings", "person.crop.circle", ["icloud", "apple id"]),
+        ("Siri", "com.apple.Siri-Settings.extension", "mic", ["apple intelligence"]),
+        ("Spotlight", "com.apple.Spotlight-Settings.extension", "magnifyingglass", []),
+        ("Screen Time", "com.apple.Screen-Time-Settings.extension", "hourglass", []),
+        ("Headphones", "com.apple.HeadphoneSettings", "headphones", ["airpods"]),
+        ("Wallet & Apple Pay", "com.apple.WalletSettingsExtension", "wallet.pass", ["apple pay"]),
+    ].map { title, page, symbol, also in
+        MacAction(id: "settings.\(page)", title: title, detail: "System Settings page", symbol: symbol,
+                  also: also + ["settings"], does: .open("x-apple.systempreferences:\(page)"))
+    }
+
+    public static let dayNight = MacAction(id: "daynight", title: "Switch day and night look",
+                                           detail: "The whole Mac: light ↔ dark", symbol: "circle.lefthalf.filled",
+                                           also: ["dark mode", "light mode", "night", "day", "dark", "light"], does: .dayNight)
+    public static let speedTest = MacAction(id: "speedtest", title: "Internet speed test",
+                                            detail: "About 20 seconds, the Mac's own test", symbol: "speedometer",
+                                            also: ["speed", "internet", "network quality"], does: .speedTest)
+    public static let newSnippet = MacAction(id: "newsnippet", title: "New snippet from marked text",
+                                             detail: "The text you marked becomes a snippet", symbol: "text.badge.plus",
+                                             also: ["snippet", "marked", "selection"], does: .newSnippetFromMarked)
+
+    /// Every action the bar offers; CleanShot's only when it is on the Mac.
+    public static func all(cleanShot: Bool) -> [MacAction] {
+        [dayNight, speedTest, newSnippet] + (cleanShot ? Self.cleanShot : []) + settingsPages
+    }
+}
+
+// MARK: Battery levels
+
+public struct BatteryLevel: Equatable {
+    public var device: String
+    /// "82 %", or "L 90 % · R 85 % · Case 60 %".
+    public var level: String
+    public init(device: String, level: String) { self.device = device; self.level = level }
+}
+
+public enum Batteries {
+    /// True when the typed text asks for battery levels ("bat", "battery", "batteries", "akku").
+    public static func asked(_ typed: String) -> Bool {
+        let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)
+        guard q.count >= 3 else { return false }
+        return ["battery", "batteries", "akku"].contains { $0.hasPrefix(q) }
+    }
+
+    /// `pmset -g batt`: "-InternalBattery-0 (id=…)\t95%; AC attached; …" → the Mac's own level.
+    public static func mac(pmset text: String) -> BatteryLevel? {
+        guard text.contains("InternalBattery"), let r = text.range(of: #"(\d{1,3})%"#, options: .regularExpression) else { return nil }
+        let pct = text[r].dropLast()
+        let charging = text.contains("; charging")
+        return BatteryLevel(device: "This Mac", level: "\(pct) %" + (charging ? " · charging" : ""))
+    }
+
+    /// `ioreg -r -l -k BatteryPercent`: Apple keyboards, mice and trackpads (and some others).
+    public static func hid(ioreg text: String) -> [BatteryLevel] {
+        var out: [BatteryLevel] = []
+        var name: String?
+        var pct: String?
+        func flush() {
+            if let name, let pct, !out.contains(where: { $0.device == name }) { out.append(BatteryLevel(device: name, level: "\(pct) %")) }
+            name = nil; pct = nil
+        }
+        for raw in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("+-o") { flush(); continue }
+            if let v = value(line, key: "Product") { name = v.trimmingCharacters(in: CharacterSet(charactersIn: "\"")) }
+            if let v = value(line, key: "BatteryPercent"), Int(v) != nil { pct = v }
+        }
+        flush()
+        return out
+    }
+
+    private static func value(_ line: String, key: String) -> String? {
+        let start = "\"\(key)\" = "
+        guard line.hasPrefix(start) else { return nil }
+        return String(line.dropFirst(start.count)).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// `system_profiler SPBluetoothDataType`: connected Bluetooth devices that tell their level (AirPods: left,
+    /// right, case; others: "Battery Level").
+    public static func bluetooth(profiler text: String) -> [BatteryLevel] {
+        var out: [BatteryLevel] = []
+        var inConnected = false
+        var name: String?
+        var parts: [String] = []
+        func flush() {
+            if let name, !parts.isEmpty { out.append(BatteryLevel(device: name, level: parts.joined(separator: " · "))) }
+            name = nil; parts = []
+        }
+        for raw in text.split(separator: "\n") {
+            let indent = raw.prefix { $0 == " " }.count
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line == "Connected:" { flush(); inConnected = true; continue }
+            if line == "Not Connected:" || (indent <= 6 && line.hasSuffix(":")) { flush(); inConnected = false; continue }
+            guard inConnected else { continue }
+            if line.hasSuffix(":"), !line.contains(": ") { flush(); name = String(line.dropLast()); continue }
+            guard line.contains("Battery Level:"), let r = line.range(of: #"\d{1,3}\s?%"#, options: .regularExpression) else { continue }
+            let pct = line[r].replacingOccurrences(of: " ", with: "").dropLast()
+            let which: String
+            if line.hasPrefix("Left") { which = "L " } else if line.hasPrefix("Right") { which = "R " }
+            else if line.hasPrefix("Case") { which = "Case " } else { which = "" }
+            parts.append("\(which)\(pct) %")
+        }
+        flush()
+        return out
+    }
+}
+
+// MARK: Internet speed test
+
+public struct SpeedResult: Equatable {
+    public var downMbit: Double
+    public var upMbit: Double
+    /// "High", "Medium", "Low" or "".
+    public var responsiveness: String
+    public init(downMbit: Double, upMbit: Double, responsiveness: String) {
+        self.downMbit = downMbit; self.upMbit = upMbit; self.responsiveness = responsiveness
+    }
+
+    public var lines: [String] {
+        var l = ["Download \(Self.number(downMbit)) Mbit/s", "Upload \(Self.number(upMbit)) Mbit/s"]
+        if !responsiveness.isEmpty { l.append("Responsiveness: \(responsiveness)") }
+        return l
+    }
+    static func number(_ v: Double) -> String { v >= 100 ? String(Int(v.rounded())) : String(format: "%.1f", v) }
+
+    /// `networkQuality -c` prints JSON: dl_throughput / ul_throughput in bits per second, responsiveness in
+    /// round trips per minute (RPM). nil = not a result.
+    public static func parse(json data: Data) -> SpeedResult? {
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let dl = (obj["dl_throughput"] as? NSNumber)?.doubleValue,
+              let ul = (obj["ul_throughput"] as? NSNumber)?.doubleValue else { return nil }
+        var word = ""
+        if let rpm = (obj["responsiveness"] as? NSNumber)?.doubleValue ?? (obj["dl_responsiveness"] as? NSNumber)?.doubleValue {
+            word = rpm >= 1000 ? "High" : rpm >= 300 ? "Medium" : "Low"
+        }
+        return SpeedResult(downMbit: dl / 1_000_000, upMbit: ul / 1_000_000, responsiveness: word)
+    }
+}
+
+// MARK: A key of its own (the snippet picker)
+
+public struct HotKey: Codable, Equatable {
+    /// The Mac's key code (35 = P) and the modifier keys as Carbon flags (cmd 256, shift 512, option 2048, control 4096).
+    public var keyCode: Int
+    public var modifiers: Int
+    public init(keyCode: Int, modifiers: Int) { self.keyCode = keyCode; self.modifiers = modifiers }
+
+    public static let command = 256, shift = 512, option = 2048, control = 4096
+    /// ⌥⌘P, like Alfred's snippet viewer.
+    public static let snippetPickerDefault = HotKey(keyCode: 35, modifiers: option | command)
+
+    /// A key needs ⌘, ⌃ or ⌥, so plain typing never sets it off.
+    public var isUsable: Bool { modifiers & (Self.command | Self.control | Self.option) != 0 }
+
+    /// "⌥⌘P", in Apple's order: ⌃ ⌥ ⇧ ⌘.
+    public func text(letter: String) -> String {
+        var s = ""
+        if modifiers & Self.control != 0 { s += "⌃" }
+        if modifiers & Self.option != 0 { s += "⌥" }
+        if modifiers & Self.shift != 0 { s += "⇧" }
+        if modifiers & Self.command != 0 { s += "⌘" }
+        return s + letter.uppercased()
+    }
+}
+
+// MARK: Another app expands the same keyword (Alfred)
+
+/// Right after Launch Mate expands a keyword, deletions it did not make (another app taking the keyword away
+/// too) mean two apps expand the same snippets: words vanish.
+public struct DoubleExpansion {
+    public var window: Double
+    public var limit: Int
+    private var since: Double?
+    private var count = 0
+
+    public init(window: Double = 0.8, limit: Int = 3) { self.window = window; self.limit = limit }
+
+    /// Launch Mate just found a keyword.
+    public mutating func expanded(at time: Double) { since = time; count = 0 }
+
+    /// A Delete key that Launch Mate did not press (and not a held key repeating). True = another app is
+    /// expanding too (said once per expansion). An app deletes in a burst; a hand cannot press Delete three
+    /// times within a quarter of a second.
+    public mutating func foreignDelete(at time: Double) -> Bool {
+        guard let start = since else { return false }
+        guard time - start <= window else { since = nil; return false }
+        if let first = burstStart, time - first <= 0.25 { count += 1 } else { burstStart = time; count = 1 }
+        if count >= limit { since = nil; burstStart = nil; return true }
+        return false
+    }
+    private var burstStart: Double?
+
+    /// The user typed a letter: their own deletions afterwards are editing, not another app.
+    public mutating func typed() { since = nil; burstStart = nil }
+}

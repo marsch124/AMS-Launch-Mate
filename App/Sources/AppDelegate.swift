@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let tap = KeyTap()
     private var watch: Timer?
     private var askedForTyping = false
+    private let pickerKey = GlobalKey(number: 1)
 
     override init() { super.init(); AppDelegate.shared = self }
 
@@ -83,7 +84,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
             return !self.model.library.offApps.contains(front)
         }
+        tap.onDoubleExpansion = { [weak self] in self?.model.alfredDoubles = true }
         tap.setKeywords(from: model.library)
+        if !testing { registerPickerKey() }
         model.onLibraryChange = { [weak self] in
             guard let self else { return }
             self.tap.setKeywords(from: self.model.library)
@@ -124,6 +127,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     var keysAreWatched: Bool { tap.isRunning }
 
+    /// The snippet picker's own key (Settings › The bar). Another app may use it already: the page says so.
+    func registerPickerKey() {
+        // A test copy never takes the key from the real app.
+        guard AppModel.testFolder == nil else { model.pickerKeyTaken = false; return }
+        let ok = pickerKey.register(PickerKey.key) { [weak self] in self?.openSnippetPicker() }
+        model.pickerKeyTaken = !ok
+    }
+    /// While a new key is being pressed on Settings › The bar, the old one must not fire.
+    func pausePickerKey() { pickerKey.unregister() }
+
+    func openSnippetPicker() {
+        if bar.isOpen && bar.state.snippetsOnly { bar.close() } else { bar.open(snippetsOnly: true) }
+    }
+
+    /// The marked text becomes a new snippet: the editor opens with it filled in.
+    @objc func newSnippetFromMarked() {
+        bar.close()
+        MarkedText.read { [weak self] text in self?.openNewSnippet(text: text) }
+    }
+
+    func openNewSnippet(text: String) {
+        openSettings(page: "snippets")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            NotificationCenter.default.post(name: Notification.Name("newSnippetText"), object: text)
+        }
+    }
+
     // MARK: Menu bar menu
 
     static func symbol(_ name: String) -> NSImage? {
@@ -140,6 +170,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(warn)
             menu.addItem(.separator())
         }
+        if model.alfredDoubles {
+            let warn = item("Alfred is expanding snippets too", #selector(newSnippet), symbol: "exclamationmark.triangle")
+            warn.attributedTitle = NSAttributedString(string: "Alfred is expanding snippets too", attributes: [.foregroundColor: NSColor.systemRed])
+            menu.addItem(warn)
+            menu.addItem(.separator())
+        }
         if AppModel.testFolder == nil, !(Permission.keys.isGiven && Permission.typing.isGiven) {
             menu.addItem(item("Allow keys and typing…", #selector(openPermissions), symbol: "exclamationmark.triangle"))
             menu.addItem(.separator())
@@ -147,7 +183,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let open = item("Open the bar", #selector(toggleBar), symbol: "magnifyingglass")
         open.toolTip = "Or tap ⌘ twice"
         menu.addItem(open)
+        let picker = item("Pick a snippet", #selector(pickSnippetFromMenu), symbol: "text.cursor")
+        picker.toolTip = PickerKey.key == nil ? "Its own key is off (Settings › The bar)" : "Or press \(PickerKey.text)"
+        menu.addItem(picker)
         menu.addItem(item("New snippet…", #selector(newSnippet), symbol: "plus"))
+        menu.addItem(item("New snippet from marked text", #selector(newSnippetFromMarked), symbol: "text.badge.plus"))
         menu.addItem(item("How it works", #selector(openGuide), symbol: "book"))
         menu.addItem(.separator())
         let v = NSMenuItem(title: "Version \(Guide.version) (\(Guide.build))", action: nil, keyEquivalent: "")
@@ -171,6 +211,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func openGuide() { openSettings(page: "guide") }
     @objc private func newSnippet() { openSettings(page: "snippets") }
     @objc private func quit() { NSApp.terminate(nil) }
+    @objc private func pickSnippetFromMenu() { bar.open(snippetsOnly: true) }
 
     // MARK: Windows
 
@@ -223,6 +264,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             bar.close()
             if alt { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             else { NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) }
+        case .link where line.id.hasPrefix("searchhint:"):
+            bar.retype(line.keyword + " ")
+            return
+        case .link where line.id.hasPrefix("web:") || line.id.hasPrefix("search:"):
+            if alt { copy(line.detail); bar.flash("Copied"); return }
+            bar.close()
+            if let url = URL(string: line.detail) { NSWorkspace.shared.open(url) }
         case .link:
             guard let link = model.link(for: line) else { return }
             if alt { copy(link.target); bar.flash("Copied"); return }
@@ -238,9 +286,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             bar.close()
             // The app the user was in has the keyboard again a moment after the bar is gone.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.type(snippet, erase: 0) }
+        case .command where line.id.hasPrefix("action:"):
+            guard let action = model.action(for: line) else { return }
+            perform(action)
         case .command:
             bar.close()
             if let command = Command(rawValue: String(line.id.dropFirst("command:".count))) { perform(command) }
+        case .answer where line.id == "battery:reading" || line.id == "speed:running" || line.id == "battery:none":
+            return
         case .answer:
             copy(line.title)
             bar.flash("Copied")
@@ -299,6 +352,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !Typist.type(rendered, erase: erase), !askedForTyping {
             askedForTyping = true
             openSettings(page: "permissions")
+        }
+    }
+
+    // MARK: Ready-made actions (0.2)
+
+    private func perform(_ action: MacAction) {
+        switch action.does {
+        case .open(let link):
+            bar.close()
+            if let url = URL(string: link) { NSWorkspace.shared.open(url) }
+        case .dayNight:
+            bar.close()
+            DispatchQueue.global(qos: .userInitiated).async { DayNight.toggle() }
+        case .newSnippetFromMarked:
+            newSnippetFromMarked()
+        case .battery:
+            bar.retype("battery")
+        case .speedTest:
+            startSpeedTest()
+        }
+    }
+
+    /// About 20 seconds. The bar shows "Testing…" and then the answer; if the bar was closed meanwhile,
+    /// a small window shows it.
+    private func startSpeedTest() {
+        guard !model.speedRunning else { bar.retype("speed"); return }
+        model.speedRunning = true
+        bar.retype("speed")
+        let demo = AppModel.isDemo
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result = demo ? SpeedResult(downMbit: 245, upMbit: 38.4, responsiveness: "High") : SpeedTester.run()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if let result { self.model.speed = (result, Date()) }
+                self.model.speedRunning = false
+                if !self.bar.isOpen {
+                    let alert = NSAlert()
+                    alert.messageText = result == nil ? "The speed test did not work" : "Internet speed"
+                    alert.informativeText = result?.lines.joined(separator: "\n") ?? "Is the Mac online? Try again in a moment."
+                    alert.addButton(withTitle: "OK")
+                    NSApp.activate(ignoringOtherApps: true)
+                    alert.runModal()
+                }
+            }
         }
     }
 
@@ -361,6 +458,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let look = part.flatMap(BarLook.init(rawValue:)) { model.look = look; bar.lookChanged() }
         case "day", "night", "system":
             NSApp.appearance = host == "day" ? NSAppearance(named: .aqua) : host == "night" ? NSAppearance(named: .darkAqua) : nil
+        case "new-snippet":   // from PopClip or AMS Text Mate: amslaunch://new-snippet?text=…
+            openNewSnippet(text: url.queryItems?.first { $0.name == "text" }?.value ?? "")
+        case "snippets": bar.open(snippetsOnly: true)
         case "fillin":   // for pictures: the fill-in window of the first fill-in snippet
             if let s = model.library.activeSnippets.first(where: { !Placeholders.fields(in: $0.text).isEmpty }) {
                 fillIn.ask(title: s.name, fields: Placeholders.fields(in: s.text)) { _ in }

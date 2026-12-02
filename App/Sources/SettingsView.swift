@@ -7,12 +7,13 @@ import LaunchCore
 // SwiftUI has a `Link` too; in this file `Link` means the user's link.
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case snippets, links, shortNames, bar, alfred, permissions, removed, guide, news
+    case snippets, links, searches, shortNames, bar, alfred, permissions, removed, guide, news
     var id: String { rawValue }
     var title: String {
         switch self {
         case .snippets: return "Snippets"
         case .links: return "Links"
+        case .searches: return "Web searches"
         case .shortNames: return "Short names"
         case .bar: return "The bar"
         case .alfred: return "Bring over from Alfred"
@@ -26,6 +27,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .snippets: return "text.cursor"
         case .links: return "link"
+        case .searches: return "magnifyingglass.circle"
         case .shortNames: return "abc"
         case .bar: return "magnifyingglass"
         case .alfred: return "square.and.arrow.down"
@@ -39,6 +41,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .snippets: return Palette.snippets
         case .links: return Palette.links
+        case .searches: return Palette.searches
         case .shortNames: return Palette.shortNames
         case .bar: return Palette.bar
         case .alfred: return Palette.alfred
@@ -90,6 +93,7 @@ struct SettingsView: View {
         switch page {
         case .snippets: SnippetsPage(model: model)
         case .links: LinksPage(model: model)
+        case .searches: SearchesPage(model: model)
         case .shortNames: ShortNamesPage(model: model)
         case .bar: BarPage(model: model)
         case .alfred: AlfredPage(model: model)
@@ -252,6 +256,22 @@ private struct SnippetsPage: View {
                     .buttonStyle(.borderedProminent).tint(Palette.snippets)
                     .accessibilityIdentifier("newSnippet")
             }
+            if model.alfredDoubles {
+                HStack(spacing: 8) {
+                    Label("Alfred is expanding snippets too — words vanish. In Alfred › Features › Snippets, untick “Automatically expand snippets by keyword”.",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout).foregroundStyle(.red)
+                    Spacer(minLength: 4)
+                    Button { model.alfredDoubles = false } label: { Label("I fixed it", systemImage: "checkmark") }
+                        .buttonStyle(.bordered).accessibilityIdentifier("alfredFixed")
+                }
+                .padding(.horizontal, 12).padding(.bottom, 6)
+            } else if alfredRuns {
+                Label("Alfred runs too: keep its “Automatically expand snippets by keyword” unticked (Features › Snippets).",
+                      systemImage: "info.circle")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .padding(.horizontal, 12).padding(.bottom, 4)
+            }
             HStack(alignment: .top, spacing: 0) {
                 groupColumn.frame(width: 220)
                 Divider()
@@ -281,11 +301,20 @@ private struct SnippetsPage: View {
             case .offApps: OffAppsSheet(model: model)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("newSnippetText"))) { note in
+            newSnippet(text: note.object as? String ?? "")
+        }
     }
 
-    private func newSnippet() {
+    private var alfredRuns: Bool {
+        NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier?.hasPrefix("com.runningwithcrayons.Alfred") == true }
+    }
+
+    private func newSnippet(text: String = "") {
         guard let g = current ?? groups.first else { return }
-        sheet = .snippet(Snippet(groupID: g.id, name: "", keyword: "", text: ""), isNew: true)
+        // A name from the first words of the marked text; the user changes it if they like.
+        let name = String(firstLine(text).trimmingCharacters(in: .whitespaces).prefix(40))
+        sheet = .snippet(Snippet(groupID: g.id, name: name, keyword: "", text: text), isNew: true)
     }
 
     private var groupColumn: some View {
@@ -857,6 +886,7 @@ private struct BarPage: View {
                     }
                 }
                 Text("Two taps on ⌘ open the bar. Esc closes it.").font(.callout).foregroundStyle(.secondary)
+                PickerKeyRow(model: model)
                 Toggle("Open at login", isOn: Binding(get: { atLogin }, set: { on in
                     LoginItem.set(on)
                     atLogin = LoginItem.isOn
@@ -1041,6 +1071,10 @@ private struct RemovedPage: View {
             out.append(RemovedRow(id: "l\(l.id)", kind: "Link", name: l.name, symbol: "link", date: d,
                                   bringBack: { model.setRemoved(false, link: l.id) }))
         } }
+        for w in lib.searches { if let d = w.removedAt {
+            out.append(RemovedRow(id: "w\(w.id)", kind: "Web search", name: w.name, symbol: "magnifyingglass", date: d,
+                                  bringBack: { model.setRemoved(false, search: w.id) }))
+        } }
         for n in lib.shortNames { if let d = n.removedAt {
             out.append(RemovedRow(id: "n\(n.id)", kind: "Short name", name: n.short, symbol: "abc", date: d,
                                   bringBack: { model.setRemoved(false, shortName: n.id) }))
@@ -1073,5 +1107,183 @@ private struct RemovedPage: View {
                 .padding(.horizontal, 4)
             }
         }
+    }
+}
+
+// MARK: - The snippet picker's key
+
+private struct PickerKeyRow: View {
+    @ObservedObject var model: AppModel
+    @State private var listening = false
+    @State private var monitor: Any?
+    @State private var shown = PickerKey.text
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Snippet picker").font(.headline)
+            HStack(spacing: 8) {
+                Text("Its own key opens the bar with snippets only:").font(.callout)
+                KeyCap(text: listening ? "Press the new key…" : shown)
+                Button { listening ? stop() : listen() } label: {
+                    Label(listening ? "Cancel" : "Change…", systemImage: listening ? "xmark" : "keyboard")
+                        .frame(minWidth: 84)
+                }
+                .buttonStyle(.bordered).accessibilityIdentifier("pickerKeyChange")
+                Button { set(nil, letter: PickerKey.letter) } label: { Label("Off", systemImage: "nosign").frame(minWidth: 84) }
+                    .buttonStyle(.bordered).disabled(PickerKey.key == nil)
+                    .accessibilityIdentifier("pickerKeyOff")
+            }
+            if listening {
+                Text("Hold ⌘, ⌥ or ⌃ (and ⇧ if you like) and press a letter or number. Esc cancels.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else if model.pickerKeyTaken {
+                Label("Another app uses \(shown) already (Alfred?). Choose another key, or free it in that app.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption).foregroundStyle(Palette.colour(named: "amber"))
+            }
+        }
+        .onDisappear { stop() }
+    }
+
+    private func listen() {
+        listening = true
+        AppDelegate.shared.pausePickerKey()
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if Int(event.keyCode) == 53 { stop(); return nil }   // Esc
+            let mods = PickerKey.carbon(event.modifierFlags)
+            let key = HotKey(keyCode: Int(event.keyCode), modifiers: mods)
+            guard key.isUsable, let letter = event.charactersIgnoringModifiers?.uppercased(), !letter.isEmpty else { return nil }
+            set(key, letter: letter)
+            return nil
+        }
+    }
+
+    private func set(_ key: HotKey?, letter: String) {
+        PickerKey.key = key
+        PickerKey.letter = letter
+        stop()
+    }
+
+    private func stop() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        AppDelegate.shared.registerPickerKey()
+        listening = false
+        shown = PickerKey.text
+    }
+}
+
+// MARK: - Web searches
+
+private struct SearchSheet: Identifiable {
+    let search: WebSearch
+    let isNew: Bool
+    var id: String { search.id }
+}
+
+private struct SearchesPage: View {
+    @ObservedObject var model: AppModel
+    @State private var sheet: SearchSheet?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(page: .searches) {
+                Button {
+                    sheet = SearchSheet(search: WebSearch(name: "", keyword: "", address: "https://"), isNew: true)
+                } label: { Label("New web search", systemImage: "plus") }
+                    .buttonStyle(.borderedProminent).tint(Palette.searches).accessibilityIdentifier("newSearch")
+            }
+            Text("In the bar: the short word, a space, then the words — “g red cats”.")
+                .font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 4)
+            if model.library.activeSearches.isEmpty {
+                Text("No web searches.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
+                Spacer()
+            } else {
+                List {
+                    ForEach(model.library.activeSearches) { w in
+                        Button { sheet = SearchSheet(search: w, isNew: false) } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "magnifyingglass").foregroundStyle(Palette.searches).frame(width: 20)
+                                Text(w.name).font(.body).lineLimit(1)
+                                KeyCap(text: w.keyword)
+                                Text(w.address).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("search-\(w.keyword)")
+                    }
+                }
+                .listStyle(.plain)
+                .padding(.horizontal, 4)
+            }
+        }
+        .sheet(item: $sheet) { SearchEditor(model: model, search: $0.search, isNew: $0.isNew) }
+    }
+}
+
+private struct SearchEditor: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: WebSearch
+    let isNew: Bool
+
+    init(model: AppModel, search: WebSearch, isNew: Bool) {
+        self.model = model
+        self.isNew = isNew
+        _draft = State(initialValue: search)
+    }
+
+    private var taken: String? {
+        let k = draft.keyword.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !k.isEmpty else { return nil }
+        return model.library.activeSearches.first { $0.id != draft.id && $0.keyword.lowercased() == k }?.name
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(isNew ? "New web search" : "Web search", systemImage: "magnifyingglass")
+                .font(.title3.bold()).foregroundStyle(Palette.searches)
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Name")
+                TextField("Google", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("searchName")
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Short word (typed first, then a space)")
+                TextField("g", text: $draft.keyword).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("searchKeyword")
+                if let taken {
+                    Text("“\(taken)” uses this short word already.").font(.caption).foregroundStyle(Palette.colour(named: "amber"))
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Address — {query} is where your words go")
+                TextField("https://www.google.com/search?q={query}", text: $draft.address)
+                    .textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("searchAddress")
+            }
+            Button {
+                if let link = draft.url(for: "test"), let url = URL(string: link) { NSWorkspace.shared.open(url) }
+            } label: { Label("Try it with “test”", systemImage: "arrow.up.right.square") }
+                .buttonStyle(.bordered).accessibilityIdentifier("searchTry")
+            SheetFooter(tint: Palette.searches, removeTitle: isNew ? nil : "Remove",
+                        onRemove: { model.setRemoved(true, search: draft.id); dismiss() },
+                        saveID: "saveSearch", onSave: save, onCancel: { dismiss() })
+        }
+        .padding(14)
+        .frame(width: 460)
+    }
+
+    private func save() {
+        var w = draft
+        w.name = w.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        w.keyword = w.keyword.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: " ", with: "")
+        w.address = w.address.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !w.keyword.isEmpty, taken == nil else { return }
+        if w.name.isEmpty { w.name = w.keyword }
+        model.save(search: w)
+        dismiss()
     }
 }

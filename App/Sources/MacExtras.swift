@@ -1,0 +1,175 @@
+import AppKit
+import Carbon.HIToolbox
+import LaunchCore
+
+// The Mac side of what 0.2 adds: a key of its own, the marked text, battery levels, the speed test,
+// day and night.
+
+// MARK: A key of its own (the snippet picker)
+
+/// One key for the whole Mac, through Apple's hot-key service (needs no permission). Another app that took
+/// the same key first wins: then `register` says so.
+final class GlobalKey {
+    private var ref: EventHotKeyRef?
+    private static var handlerInstalled = false
+    private static var actions: [UInt32: () -> Void] = [:]
+    private let number: UInt32
+
+    init(number: UInt32) { self.number = number }
+
+    /// True = the key works. False = another app uses it already.
+    @discardableResult
+    func register(_ key: HotKey?, action: @escaping () -> Void) -> Bool {
+        unregister()
+        guard let key, key.isUsable else { return true }
+        Self.installHandler()
+        Self.actions[number] = action
+        let id = EventHotKeyID(signature: OSType(0x414D_534C), id: number)
+        let status = RegisterEventHotKey(UInt32(key.keyCode), UInt32(key.modifiers), id, GetEventDispatcherTarget(), 0, &ref)
+        if status != noErr { ref = nil; return false }
+        return true
+    }
+
+    func unregister() {
+        if let ref { UnregisterEventHotKey(ref) }
+        ref = nil
+    }
+
+    private static func installHandler() {
+        guard !handlerInstalled else { return }
+        handlerInstalled = true
+        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetEventDispatcherTarget(), { _, event, _ in
+            var id = EventHotKeyID()
+            GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+                              MemoryLayout<EventHotKeyID>.size, nil, &id)
+            let n = id.id
+            DispatchQueue.main.async { GlobalKey.actions[n]?() }
+            return noErr
+        }, 1, &spec, nil, nil)
+    }
+}
+
+/// The snippet picker's key, as chosen on Settings › The bar.
+enum PickerKey {
+    static var key: HotKey? {
+        get {
+            if UserDefaults.standard.bool(forKey: "pickerKeyOff") { return nil }
+            guard let data = UserDefaults.standard.data(forKey: "pickerKey"),
+                  let k = try? JSONDecoder().decode(HotKey.self, from: data) else { return .snippetPickerDefault }
+            return k
+        }
+        set {
+            UserDefaults.standard.set(newValue == nil, forKey: "pickerKeyOff")
+            if let k = newValue, let data = try? JSONEncoder().encode(k) { UserDefaults.standard.set(data, forKey: "pickerKey") }
+        }
+    }
+    static var letter: String {
+        get { UserDefaults.standard.string(forKey: "pickerKeyLetter") ?? "P" }
+        set { UserDefaults.standard.set(newValue, forKey: "pickerKeyLetter") }
+    }
+    /// "⌥⌘P", or "Off".
+    static var text: String { key.map { $0.text(letter: letter) } ?? "Off" }
+
+    /// NSEvent's modifier keys as the hot-key service counts them.
+    static func carbon(_ flags: NSEvent.ModifierFlags) -> Int {
+        var m = 0
+        if flags.contains(.command) { m |= HotKey.command }
+        if flags.contains(.shift) { m |= HotKey.shift }
+        if flags.contains(.option) { m |= HotKey.option }
+        if flags.contains(.control) { m |= HotKey.control }
+        return m
+    }
+}
+
+// MARK: The text marked in the app in front
+
+enum MarkedText {
+    /// Asks the app in front through Accessibility; if it does not tell, a short ⌘C is used and the
+    /// clipboard is put back as it was. Calls back on the main thread with "" when nothing is marked.
+    static func read(_ done: @escaping (String) -> Void) {
+        if let text = viaAccessibility(), !text.isEmpty { done(text); return }
+        guard CGPreflightPostEventAccess() else { done(""); return }
+        let board = NSPasteboard.general
+        let before = board.changeCount
+        let saved: [NSPasteboardItem] = (board.pasteboardItems ?? []).map { item in
+            let copy = NSPasteboardItem()
+            for type in item.types { if let data = item.data(forType: type) { copy.setData(data, forType: type) } }
+            return copy
+        }
+        let source = CGEventSource(stateID: .combinedSessionState)
+        for down in [true, false] {
+            let e = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: down)
+            e?.flags = .maskCommand
+            e?.setIntegerValueField(.eventSourceUserData, value: Typist.mark)
+            e?.post(tap: .cgSessionEventTap)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            let text = board.changeCount != before ? (board.string(forType: .string) ?? "") : ""
+            if board.changeCount != before {
+                board.clearContents()
+                if !saved.isEmpty { board.writeObjects(saved) }
+            }
+            done(text)
+        }
+    }
+
+    private static func viaAccessibility() -> String? {
+        let system = AXUIElementCreateSystemWide()
+        var focused: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
+              let element = focused else { return nil }
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element as! AXUIElement, kAXSelectedTextAttribute as CFString, &value) == .success
+        else { return nil }
+        return value as? String
+    }
+}
+
+// MARK: Battery levels, read in the background
+
+enum BatteryReader {
+    static func read() -> [BatteryLevel] {
+        var out: [BatteryLevel] = []
+        if let mac = Batteries.mac(pmset: run("/usr/bin/pmset", ["-g", "batt"])) { out.append(mac) }
+        out += Batteries.hid(ioreg: run("/usr/sbin/ioreg", ["-r", "-l", "-k", "BatteryPercent"]))
+        for b in Batteries.bluetooth(profiler: run("/usr/sbin/system_profiler", ["SPBluetoothDataType"]))
+        where !out.contains(where: { $0.device == b.device }) { out.append(b) }
+        return out
+    }
+
+    static func run(_ tool: String, _ args: [String]) -> String {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: tool)
+        task.arguments = args
+        let pipe = Pipe()
+        task.standardOutput = pipe
+        task.standardError = FileHandle.nullDevice
+        guard (try? task.run()) != nil else { return "" }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        task.waitUntilExit()
+        return String(decoding: data, as: UTF8.self)
+    }
+}
+
+// MARK: Internet speed test (the Mac's own networkQuality)
+
+enum SpeedTester {
+    static func run() -> SpeedResult? {
+        let text = BatteryReader.run("/usr/bin/networkQuality", ["-c"])
+        return SpeedResult.parse(json: Data(text.utf8))
+    }
+}
+
+// MARK: Day and night for the whole Mac
+
+enum DayNight {
+    /// Asks System Events to switch (the Mac asks once whether Launch Mate may). False = it did not work.
+    @discardableResult
+    static func toggle() -> Bool {
+        var error: NSDictionary?
+        NSAppleScript(source: "tell application \"System Events\" to tell appearance preferences to set dark mode to not dark mode")?
+            .executeAndReturnError(&error)
+        return error == nil
+    }
+}

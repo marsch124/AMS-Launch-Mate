@@ -63,6 +63,20 @@ final class AppModel: ObservableObject {
     @Published var look: BarLook {
         didSet { UserDefaults.standard.set(look.rawValue, forKey: "barLook") }
     }
+    /// Battery levels, read each time the bar opens. nil = not read yet.
+    @Published var batteries: [BatteryLevel]?
+    /// The last speed test and when; `speedRunning` while one runs.
+    @Published var speed: (result: SpeedResult, at: Date)?
+    @Published var speedRunning = false
+    /// Another app (Alfred) took letters away right after a snippet: two apps expand the same keywords.
+    @Published var alfredDoubles = UserDefaults.standard.bool(forKey: "alfredDoubles") {
+        didSet { UserDefaults.standard.set(alfredDoubles, forKey: "alfredDoubles") }
+    }
+    /// The snippet picker's key is used by another app already.
+    @Published var pickerKeyTaken = false
+    /// CleanShot X is on this Mac (its cleanshot:// links work).
+    var hasCleanShot: Bool { NSWorkspace.shared.urlForApplication(toOpen: URL(string: "cleanshot://capture-area")!) != nil }
+
     /// Called after every change to the library (the key watcher learns the new keywords).
     var onLibraryChange: (() -> Void)?
 
@@ -153,6 +167,15 @@ final class AppModel: ObservableObject {
     }
     func setRemoved(_ removed: Bool, shortName id: String) {
         change { lib in if let i = lib.shortNames.firstIndex(where: { $0.id == id }) { lib.shortNames[i].removedAt = removed ? Date() : nil } }
+    }
+    func save(search: WebSearch) {
+        change { lib in
+            if let i = lib.searches.firstIndex(where: { $0.id == search.id }) { lib.searches[i] = search }
+            else { lib.searches.append(search) }
+        }
+    }
+    func setRemoved(_ removed: Bool, search id: String) {
+        change { lib in if let i = lib.searches.firstIndex(where: { $0.id == id }) { lib.searches[i].removedAt = removed ? Date() : nil } }
     }
     func setSnippetsOff(_ off: Bool, inApp bundleID: String) {
         change { lib in
@@ -263,17 +286,90 @@ final class AppModel: ObservableObject {
                       detail: s.text.replacingOccurrences(of: "\n", with: " ⏎ "), keyword: library.typedKeyword(of: s) ?? "")
         }
         all += Command.allCases.map(\.candidate)
+        all += MacAction.all(cleanShot: cleanShotCached).map(\.candidate)
         return all
     }
+    private lazy var cleanShotCached = hasCleanShot
 
-    /// The lines for what is typed: a sum or conversion first, then the best names.
-    func results(for typed: String) -> [Candidate] {
+    func action(for candidate: Candidate) -> MacAction? {
+        guard candidate.id.hasPrefix("action:") else { return nil }
+        let id = String(candidate.id.dropFirst("action:".count))
+        return MacAction.all(cleanShot: true).first { $0.id == id }
+    }
+
+    /// Reads the battery levels in the background (each time the bar opens).
+    func readBatteries() {
+        guard !AppModel.isDemo else {
+            batteries = [BatteryLevel(device: "This Mac", level: "87 %"), BatteryLevel(device: "Magic Keyboard", level: "64 %"),
+                         BatteryLevel(device: "AirPods Pro", level: "Case 70 % · L 95 % · R 92 %")]
+            return
+        }
+        Task.detached(priority: .utility) {
+            let found = BatteryReader.read()
+            await MainActor.run { self.batteries = found }
+        }
+    }
+
+    /// The lines for what is typed: a sum or conversion, a web address, a web search, battery levels and the
+    /// speed test first, then the best names. `snippetsOnly`: the snippet picker.
+    func results(for typed: String, snippetsOnly: Bool = false) -> [Candidate] {
+        if snippetsOnly { return snippetResults(for: typed) }
         var lines: [Candidate] = []
         if let answer = Calc.answer(typed, rates: rates) {
             lines.append(Candidate(id: "answer:\(answer.text)", kind: .answer, title: answer.text, detail: answer.detail))
         }
-        lines += Ranking.results(typed: typed, candidates: candidates, uses: uses, limit: 9 - lines.count)
-        return lines
+        if let url = WebAddress.url(from: typed) {
+            lines.append(Candidate(id: "web:\(url)", kind: .link, title: "Open \(typed.trimmingCharacters(in: .whitespaces))", detail: url))
+        }
+        var hint: Candidate?
+        if let hit = Searches.match(typed, in: library.searches) {
+            if hit.words.isEmpty {
+                hint = Candidate(id: "searchhint:\(hit.search.id)", kind: .link, title: "Search \(hit.search.name) for …",
+                                 detail: "Type a space, then the words", keyword: hit.search.keyword)
+            } else {
+                lines.append(Candidate(id: "search:\(hit.search.id):\(hit.words)", kind: .link,
+                                       title: "Search \(hit.search.name) for “\(hit.words)”", detail: hit.search.url(for: hit.words) ?? "",
+                                       keyword: hit.search.keyword))
+            }
+        }
+        if Batteries.asked(typed) {
+            if let batteries {
+                if batteries.isEmpty {
+                    lines.append(Candidate(id: "battery:none", kind: .answer, title: "No device reports its battery right now"))
+                }
+                for b in batteries.prefix(6) {
+                    lines.append(Candidate(id: "battery:\(b.device)", kind: .answer, title: "\(b.device) — \(b.level)", detail: "Battery"))
+                }
+            } else {
+                lines.append(Candidate(id: "battery:reading", kind: .answer, title: "Reading battery levels…"))
+            }
+        }
+        let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)
+        if q.count >= 3, "speed".hasPrefix(q) || "internet".hasPrefix(q) {
+            if speedRunning {
+                lines.append(Candidate(id: "speed:running", kind: .answer, title: "Testing… about 20 seconds", detail: "Internet speed"))
+            } else if let speed {
+                let at = speed.at.formatted(date: .omitted, time: .shortened)
+                for l in speed.result.lines {
+                    lines.append(Candidate(id: "speed:\(l)", kind: .answer, title: l, detail: "Speed test at \(at)"))
+                }
+            }
+        }
+        lines += Ranking.results(typed: typed, candidates: candidates, uses: uses, limit: max(1, 9 - lines.count - (hint == nil ? 0 : 1)))
+        if let hint { lines.append(hint) }
+        return Array(lines.prefix(9))
+    }
+
+    /// The snippet picker: only snippets; nothing typed = most picked first, then by name.
+    private func snippetResults(for typed: String) -> [Candidate] {
+        let all = candidates.filter { $0.kind == .snippet }
+        if typed.trimmingCharacters(in: .whitespaces).isEmpty {
+            let picked = Ranking.results(typed: "", candidates: all, uses: uses, limit: 9)
+            let rest = all.filter { c in !picked.contains { $0.id == c.id } }
+                .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+            return Array((picked + rest).prefix(9))
+        }
+        return Ranking.results(typed: typed, candidates: all, uses: uses, limit: 9)
     }
 
     func app(for candidate: Candidate) -> AppEntry? { apps.first { $0.key == candidate.id } }

@@ -73,11 +73,30 @@ enum GuideData {
             GuideLine("So do money (100 usd in sek) and times (3pm in Tokyo)."),
             GuideLine("↩ copies the answer."),
         ]),
+        GuidePart(title: "Web addresses and searches", symbol: "magnifyingglass.circle", colour: Palette.searches, picture: "guide-web", lines: [
+            GuideLine("Type a web address, such as example.com, and ↩ opens it."),
+            GuideLine("Type a short word, a space and words to search: g red cats."),
+            GuideLine("Ready: g Google, yt YouTube, w Wikipedia, m Maps, d DuckDuckGo."),
+            GuideLine("Add or change them in Settings › Web searches."),
+        ]),
+        GuidePart(title: "Mac actions", symbol: "command", colour: Palette.colour(for: .command), picture: "guide-actions", lines: [
+            GuideLine("Type a System Settings page by name, such as Bluetooth, to open it."),
+            GuideLine("CleanShot lines take a screenshot, record the screen or read text."),
+            GuideLine("Switch day and night look turns the whole Mac light or dark."),
+            GuideLine("Type battery for the levels of the Mac, keyboard, mouse and AirPods."),
+            GuideLine("Internet speed test measures in about 20 seconds."),
+        ]),
         GuidePart(title: "Snippets", symbol: "text.cursor", colour: Palette.snippets, picture: "guide-snippets", lines: [
             GuideLine("Type a keyword in any app and it turns into your text."),
             GuideLine("The text is typed for you; the clipboard is never touched."),
             GuideLine("A group has a colour, an on/off switch and an optional sign in front, such as ;."),
             GuideLine("Snippets rest in password fields and in apps you switch them off for."),
+        ]),
+        GuidePart(title: "Snippet picker and new snippets", symbol: "text.badge.plus", colour: Palette.snippets, picture: "guide-picker", lines: [
+            GuideLine("⌥⌘P opens the bar with snippets only; ↩ types the one you pick."),
+            GuideLine("Change or switch off that key in Settings › The bar."),
+            GuideLine("Mark text in any app, then choose New snippet from marked text."),
+            GuideLine("A red line warns when Alfred expands the same keywords too."),
         ]),
         GuidePart(title: "Fill-in snippets", symbol: "questionmark.bubble", colour: Palette.colour(named: "brown"), picture: "guide-fillin", lines: [
             GuideLine("Write {ask:Name} in a snippet to be asked for a word."),
@@ -118,7 +137,9 @@ enum GuideData {
         GuideSign(sample: .symbol("link", Palette.colour(for: .link)), meaning: "Orange: a link."),
         GuideSign(sample: .symbol("text.cursor", Palette.colour(for: .snippet)), meaning: "Magenta: a snippet."),
         GuideSign(sample: .symbol("command", Palette.colour(for: .command)), meaning: "Indigo: a Mac command."),
-        GuideSign(sample: .symbol("equal.circle", Palette.colour(for: .answer)), meaning: "Blue: an answer to a sum or a conversion."),
+        GuideSign(sample: .symbol("equal.circle", Palette.colour(for: .answer)), meaning: "Blue: an answer — a sum, a conversion, a battery level or a speed."),
+        GuideSign(sample: .symbol("magnifyingglass", Palette.colour(for: .link)), meaning: "Orange magnifier: a web search."),
+        GuideSign(sample: .words("Snippets only", Palette.snippets), meaning: "The bar is the snippet picker: only snippets are found."),
         GuideSign(sample: .capsule("rl"), meaning: "What you type: a short name or a snippet keyword."),
         GuideSign(sample: .words("↩ Open", .primary), meaning: "What Return does with the chosen line: Open, Type it, Run or Copy."),
         GuideSign(sample: .words("⌘1", .secondary), meaning: "That line's own key; ⌘ with the number takes it at once."),
@@ -127,12 +148,35 @@ enum GuideData {
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
         GuideSign(sample: .symbol("checkmark.circle", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied or done."),
         GuideSign(sample: .symbol("exclamationmark.triangle", Palette.colour(named: "amber")), meaning: "Amber triangle or amber words: needs your attention."),
-        GuideSign(sample: .words("Red words", Palette.colour(named: "red")), meaning: "Something went wrong."),
+        GuideSign(sample: .words("Red words", Palette.colour(named: "red")), meaning: "Something went wrong, such as Alfred expanding the same snippets."),
         GuideSign(sample: .symbol("sparkle.magnifyingglass", .primary), meaning: "The menu bar icon: click it for the menu."),
     ]
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.2", date: "2 December 2026", sections: [
+            ("New in the bar", [
+                "Web addresses: type example.com (or any address) and ↩ opens it in your browser; ⌘↩ copies it.",
+                "Web searches: a short word, a space, then words — g red cats searches Google. Ready-made: g Google, yt YouTube, w Wikipedia, m Apple Maps, d DuckDuckGo. Typing only the short word shows a hint line; ↩ on it adds the space for you.",
+                "System Settings pages by name: 39 pages, such as Bluetooth, Displays, Sound, Battery, Keyboard, Wi‑Fi or Privacy & Security. Typing settings lists them.",
+                "CleanShot X: capture area, window or full screen, previous area, scrolling capture, record screen, read text from the screen, history, hide or show desktop icons. Found by clean, screenshot, record or ocr. Only shown when CleanShot X is on the Mac.",
+                "Switch day and night look: turns the whole Mac light or dark (also found by dark mode). The Mac asks once whether Launch Mate may control System Events.",
+                "Battery: type battery (or bat) to see the level of the Mac, Apple keyboards, mice and trackpads, and connected AirPods (left, right, case). Read fresh each time the bar opens. ↩ copies a line.",
+                "Internet speed test: about 20 seconds with the Mac's own test; the bar shows Testing… then download, upload and responsiveness. Closed the bar meanwhile? A small window shows the answer. Typing speed later shows the last result and its time.",
+            ]),
+            ("Snippets", [
+                "Snippet picker: its own key, ⌥⌘P, opens the bar with snippets only (most picked first); ↩ types the one you pick. Also in the menu bar menu as Pick a snippet.",
+                "The picker's key can be changed (Change…, then press the new key) or switched off on Settings › The bar. If another app already uses the key, for example Alfred, the page says so in amber.",
+                "New snippet from marked text: mark text in any app, then choose it in the menu bar menu or the bar. The snippet window opens with the text filled in; give it a keyword and Save.",
+                "Other apps can hand text over too: amslaunch://new-snippet?text=… (for PopClip or AMS Text Mate).",
+                "Alfred warning: if Alfred expands the same keywords again (words vanish), a red line says so in the bar, the menu and on the Snippets page, with how to fix it and an I fixed it button. While Alfred runs, the Snippets page shows a small reminder.",
+            ]),
+            ("Settings", [
+                "New page Web searches: add, change and Remove searches; removed ones wait on the Removed page.",
+                "The bar page has a new Snippet picker row.",
+                "How it works: three new parts — Web addresses and searches, Mac actions, Snippet picker and new snippets — each with a picture by day and night. Signs in this app: web search, Snippets only, and wider meanings for blue and red.",
+            ]),
+        ]),
         Release(version: "0.1.1", date: "2 December 2026", sections: [
             ("Opening the app", [
                 "New: opening AMS Launch Mate by its name (in Alfred, Spotlight or Finder) while it is running now shows its settings window. Before, nothing happened, because the app lives in the menu bar and has no window of its own.",

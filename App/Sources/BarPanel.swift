@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import Carbon.HIToolbox
 import LaunchCore
+import Combine
 
 /// A window that takes the keyboard without bringing the app to the front, so the app the user was in stays
 /// in front (and gets the snippet's text afterwards).
@@ -39,6 +40,8 @@ final class BarState: ObservableObject {
     @Published var note: String?
     /// Counts up each time the bar opens, so the text field takes the keyboard again.
     @Published var opened = 0
+    /// The snippet picker: only snippets are found.
+    @Published var snippetsOnly = false
 }
 
 @MainActor
@@ -55,9 +58,19 @@ final class BarController: NSObject, NSWindowDelegate {
     /// For pictures: the bar stays open when another window is clicked.
     var staysOpen = false
 
+    private var watching: [AnyCancellable] = []
+
     init(model: AppModel) {
         self.model = model
         super.init()
+        // Battery levels and the speed test arrive later: the lines follow while the bar is open.
+        let later = model.$batteries.map { _ in () }.merge(with: model.$speedRunning.map { _ in () })
+        watching.append(later.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] in
+            guard let self, self.isOpen else { return }
+            let keep = self.state.selected
+            self.typed(self.state.typed)
+            self.state.selected = min(keep, max(0, self.state.lines.count - 1))
+        })
     }
 
     var isOpen: Bool { panel?.isVisible == true }
@@ -66,8 +79,10 @@ final class BarController: NSObject, NSWindowDelegate {
 
     func toggle() { isOpen ? close() : open() }
 
-    func open(typed text: String = "") {
+    func open(typed text: String = "", snippetsOnly: Bool = false) {
         model.refreshApps()
+        model.readBatteries()
+        state.snippetsOnly = snippetsOnly
         if panel == nil {
             let p = FloatingPanel.make()
             p.delegate = self
@@ -99,6 +114,12 @@ final class BarController: NSObject, NSWindowDelegate {
         }
     }
 
+    /// Puts new words in the field (a search's short word and a space).
+    func retype(_ text: String) {
+        typed(text)
+        state.opened += 1
+    }
+
     func close() {
         guard isOpen else { return }
         panel?.orderOut(nil)
@@ -118,14 +139,14 @@ final class BarController: NSObject, NSWindowDelegate {
 
     private func typed(_ text: String) {
         state.typed = text
-        state.lines = ordered(model.results(for: text))
+        state.lines = ordered(model.results(for: text, snippetsOnly: state.snippetsOnly))
         state.selected = 0
         state.note = nil
     }
 
     /// With coloured groups the lines stand group by group, so ↓ and ⌘1–9 follow what is seen.
     private func ordered(_ lines: [Candidate]) -> [Candidate] {
-        model.look == .groups ? Ranking.grouped(lines).flatMap(\.lines) : lines
+        model.look == .groups && !state.snippetsOnly ? Ranking.grouped(lines).flatMap(\.lines) : lines
     }
 
     private func move(_ by: Int) {
@@ -157,6 +178,7 @@ final class BarController: NSObject, NSWindowDelegate {
 struct BarField: NSViewRepresentable {
     @Binding var text: String
     var opened: Int
+    var placeholder = "Type a name, a sum, a web address or a snippet"
     var onMove: (Int) -> Void
     var onReturn: () -> Void
     var onEscape: () -> Void
@@ -169,7 +191,7 @@ struct BarField: NSViewRepresentable {
         field.drawsBackground = false
         field.focusRingType = .none
         field.font = .systemFont(ofSize: NSFont.preferredFont(forTextStyle: .title2).pointSize)
-        field.placeholderString = "Type a name, a sum or a snippet"
+        field.placeholderString = placeholder
         field.delegate = context.coordinator
         field.setAccessibilityIdentifier("barField")
         return field
@@ -177,6 +199,7 @@ struct BarField: NSViewRepresentable {
 
     func updateNSView(_ field: NSTextField, context: Context) {
         context.coordinator.parent = self
+        if field.placeholderString != placeholder { field.placeholderString = placeholder }
         if field.stringValue != text { field.stringValue = text }
         if context.coordinator.opened != opened {
             context.coordinator.opened = opened
@@ -233,20 +256,35 @@ struct BarView: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").font(.title2).foregroundStyle(.secondary)
+                if state.snippetsOnly {
+                    Image(systemName: "text.cursor").font(.title2).foregroundStyle(Palette.snippets)
+                        .help("Snippets only")
+                }
                 BarField(text: Binding(get: { state.typed }, set: { onType($0) }), opened: state.opened,
+                         placeholder: state.snippetsOnly ? "Snippets only — type a name or keyword" : "Type a name, a sum, a web address or a snippet",
                          onMove: onMove, onReturn: { onRun(state.selected, false) }, onEscape: onClose)
                 if let note = state.note {
                     Label(note, systemImage: "checkmark.circle").font(.callout).foregroundStyle(.green)
+                } else if state.snippetsOnly {
+                    Text("Snippets only").font(.callout).foregroundStyle(Palette.snippets)
                 } else {
                     Text("⌘ ⌘").font(.callout).foregroundStyle(.tertiary).help("Two taps on ⌘ open and close the bar")
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
 
+            if model.alfredDoubles {
+                Label("Alfred is expanding snippets too — words vanish. Settings › Snippets says how to fix it.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption).foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14).padding(.bottom, 6)
+            }
+
             if !state.lines.isEmpty {
                 Divider()
-                switch look {
-                case .slim: list(tinted: false, kindWords: true)
+                switch state.snippetsOnly && look == .groups ? .slim : look {
+                case .slim: list(tinted: state.snippetsOnly, kindWords: !state.snippetsOnly)
                 case .groups: groups
                 case .preview:
                     HStack(alignment: .top, spacing: 0) {
@@ -318,6 +356,9 @@ struct BarView: View {
 
     /// What Return does with a line.
     static func verb(for line: Candidate) -> String {
+        if line.id.hasPrefix("searchhint:") { return "Start" }
+        if line.id.hasPrefix("search:") { return "Search" }
+        if line.id == "battery:reading" || line.id == "speed:running" { return "Wait" }
         switch line.kind {
         case .app, .link: return "Open"
         case .snippet: return "Type it"
@@ -330,6 +371,7 @@ struct BarView: View {
     static func keyLine(for line: Candidate) -> String {
         switch line.kind {
         case .app: return "↩ Open  ·  ⌘↩ Show in Finder  ·  ↑ ↓ Move  ·  Esc Close"
+        case .link where line.id.hasPrefix("searchhint:"): return "↩ Start the search  ·  ↑ ↓ Move  ·  Esc Close"
         case .link: return "↩ Open  ·  ⌘↩ Copy the address  ·  ↑ ↓ Move  ·  Esc Close"
         case .snippet: return "↩ Type it where the cursor was  ·  ⌘↩ Copy the text  ·  Esc Close"
         case .command: return "↩ Run  ·  ↑ ↓ Move  ·  Esc Close"
@@ -366,13 +408,18 @@ struct LineIcon: View {
 
     private var symbol: String {
         switch line.kind {
+        case .link where line.id.hasPrefix("search"): return "magnifyingglass"
         case .link:
             switch model.link(for: line)?.kind {
             case .folderOrFile: return "folder"
             case .appPage: return "app.badge"
             default: return "globe"
             }
-        case .command: return Command(rawValue: String(line.id.dropFirst("command:".count)))?.symbol ?? line.kind.symbol
+        case .command:
+            if let action = model.action(for: line) { return action.symbol }
+            return Command(rawValue: String(line.id.dropFirst("command:".count)))?.symbol ?? line.kind.symbol
+        case .answer where line.id.hasPrefix("battery:"): return "battery.75percent"
+        case .answer where line.id.hasPrefix("speed:"): return "speedometer"
         default: return line.kind.symbol
         }
     }

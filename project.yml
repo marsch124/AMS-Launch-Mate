@@ -18,11 +18,11 @@ targets:
       path: App/Config/Info.plist
       properties:
         CFBundleDisplayName: AMS Launch Mate
-        CFBundleShortVersionString: "0.1.1"
-        CFBundleVersion: "2"
+        CFBundleShortVersionString: "0.2"
+        CFBundleVersion: "3"
         CFBundleIconFile: AppIcon
         LSUIElement: true
-        NSAppleEventsUsageDescription: AMS Launch Mate asks Finder to empty the Bin when you choose that command.
+        NSAppleEventsUsageDescription: AMS Launch Mate asks Finder to empty the Bin, and System Events to switch between day and night look, when you choose those commands.
         CFBundleURLTypes:
           - CFBundleURLName: com.schabbauer.AMSLaunchMate
             CFBundleURLSchemes: [amslaunch]
@@ -32,8 +32,8 @@ targets:
         PRODUCT_NAME: AMS Launch Mate
         PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSLaunchMate
         SWIFT_VERSION: "5.0"
-        MARKETING_VERSION: "0.1.1"
-        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "0.2"
+        CURRENT_PROJECT_VERSION: "3"
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: Apple Development
         DEVELOPMENT_TEAM: D24ENP83QQ

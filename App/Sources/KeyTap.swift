@@ -54,12 +54,15 @@ final class KeyTap {
     var onDoubleCommand: (() -> Void)?
     /// A snippet keyword was just finished. Called on the main thread.
     var onSnippet: ((Expander.Hit) -> Void)?
+    /// Another app took letters away right after a snippet (Alfred expanding the same keyword). Main thread.
+    var onDoubleExpansion: (() -> Void)?
     /// False = keywords are not watched right now (the bar is open, snippets are off in the app in front).
     var watchesSnippets: () -> Bool = { true }
 
     private var port: CFMachPort?
     private var expander = Expander(keywords: [])
     private var taps = DoubleTap()
+    private var doubles = DoubleExpansion()
 
     var isRunning: Bool { port != nil }
 
@@ -105,6 +108,12 @@ final class KeyTap {
             }
         case .keyDown:
             taps.reset()
+            let time = Double(event.timestamp) / 1_000_000_000
+            let code0 = Int(event.getIntegerValueField(.keyboardEventKeycode))
+            if code0 == kVK_Delete, event.getIntegerValueField(.keyboardEventAutorepeat) == 0,
+               doubles.foreignDelete(at: time) {
+                DispatchQueue.main.async { self.onDoubleExpansion?() }
+            }
             guard watchesSnippets(), !expander.isEmpty else { expander.reset(); return }
             let flags = event.flags
             if flags.contains(.maskCommand) || flags.contains(.maskControl) { expander.reset(); return }
@@ -119,7 +128,11 @@ final class KeyTap {
                 var chars = [UniChar](repeating: 0, count: 8)
                 event.keyboardGetUnicodeString(maxStringLength: 8, actualStringLength: &length, unicodeString: &chars)
                 guard length > 0 else { return }
-                if let hit = expander.type(String(utf16CodeUnits: chars, count: length)) { onSnippet?(hit) }
+                doubles.typed()
+                if let hit = expander.type(String(utf16CodeUnits: chars, count: length)) {
+                    doubles.expanded(at: time)
+                    onSnippet?(hit)
+                }
             }
         default:   // a mouse click: the cursor may be somewhere else now
             taps.reset()
