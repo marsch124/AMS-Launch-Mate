@@ -44,6 +44,8 @@ struct GuideSign: Identifiable {
         case words(String, Color)
         case capsule(String)
         case dot(Color)
+        /// The menu bar rocket (drawn by the app; Apple has no rocket symbol).
+        case rocket
     }
     let id = UUID()
     let sample: Sample
@@ -198,11 +200,18 @@ enum GuideData {
         GuideSign(sample: .symbol("tray.full", Palette.files), meaning: "A small tray: the file is in the collection."),
         GuideSign(sample: .symbol("keyboard", Palette.keys), meaning: "Sky: the Keys page. A grey cap with a key on it is the key that opens the thing."),
         GuideSign(sample: .words("Hyper C", Palette.keys), meaning: "Hyper on a cap: Caps Lock held, or ⌃⌥⇧⌘ together, with that key."),
-        GuideSign(sample: .symbol("sparkle.magnifyingglass", .primary), meaning: "The menu bar icon: click it for the menu."),
+        GuideSign(sample: .rocket, meaning: "The rocket in the menu bar: click it for the menu."),
     ]
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.4.1", date: "2 December 2026", sections: [
+            ("Changed", [
+                "The menu bar icon is now a small rocket taking off. Before it was a magnifier with a sparkle.",
+                "The rocket follows the Mac's day and night look, like the other icons in the menu bar.",
+                "How it works › Signs in this app shows the rocket.",
+            ]),
+        ]),
         Release(version: "0.4", date: "2 December 2026", sections: [
             ("A key of its own", [
                 "New Settings page Keys, between Short names and The bar. Its second block, Your keys, is a list: each row has the key cap (Hyper C, ⌃⌥K, ⌥⌘F5), the name of the thing, and in grey what it is: App, Link, Folder or file, Web address or Apple Shortcut.",
@@ -368,7 +377,7 @@ enum GuideData {
                 "What you picked in the bar is kept apart, so losing it never harms your things.",
             ]),
             ("On the Mac", [
-                "Lives in the menu bar (a magnifier with a sparkle). The menu opens the bar, a new snippet, How it works, Settings and Quit.",
+                "Lives in the menu bar (a small rocket taking off). The menu opens the bar, a new snippet, How it works, Settings and Quit.",
                 "Two permissions, asked once: Input Monitoring to notice keys, Accessibility to type. The Permissions page shows each, with a button to allow it and one to reopen the app.",
                 "Without Accessibility nothing is erased or typed; a snippet chosen in the bar goes to the clipboard instead.",
                 "Open at login is on from the first start. A keeper opens the app again if it stops unexpectedly, and Quit ends it for good.",
@@ -518,6 +527,8 @@ private struct SignsGrid: View {
                 .background(.quaternary, in: Capsule())
         case .dot(let colour):
             Circle().fill(colour).frame(width: 10, height: 10)
+        case .rocket:
+            Image(nsImage: RocketIcon.image()).renderingMode(.template).foregroundStyle(.primary)
         }
     }
 }

@@ -66,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if UserDefaults.standard.object(forKey: placeKey) == nil { UserDefaults.standard.set(310, forKey: placeKey) }
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.autosaveName = "launchMate"
-        statusItem.button?.image = Self.symbol("sparkle.magnifyingglass")
+        statusItem.button?.image = RocketIcon.image()
         statusItem.button?.setAccessibilityLabel("AMS Launch Mate")
         let menu = NSMenu()
         menu.delegate = self
