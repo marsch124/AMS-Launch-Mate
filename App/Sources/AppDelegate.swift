@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var watch: Timer?
     private let timerDone = TimerDoneWindow()
     private var countdown: Timer?
+    private var shaker: Timer?
     private var timerLengths: [String: Int] = [:]
     private var askedForTyping = false
     private let pickerKey = GlobalKey(number: 1)
@@ -404,10 +405,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             statusItem.length = NSStatusItem.squareLength
             statusItem.button?.title = ""
             statusItem.button?.imagePosition = .imageOnly
+            shaker?.invalidate(); shaker = nil
+            statusItem.button?.image = RocketIcon.image()
             return
         }
         statusItem.length = NSStatusItem.variableLength
         statusItem.button?.imagePosition = .imageLeft
+        if shaker == nil {   // the rocket shakes and its flame flickers while a timer runs
+            var step = 0
+            shaker = Timer.scheduledTimer(withTimeInterval: 0.09, repeats: true) { [weak self] _ in
+                step += 1
+                self?.statusItem.button?.image = RocketIcon.image(phase: 1 + step % 6)
+            }
+        }
         func tick() {
             let left = max(0, Int(next.timeIntervalSinceNow.rounded(.up)))
             let t = left >= 3600 ? String(format: "%d:%02d:%02d", left / 3600, left % 3600 / 60, left % 60) : String(format: "%d:%02d", left / 60, left % 60)

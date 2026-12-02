@@ -20,7 +20,10 @@ enum RocketIcon {
         p.fill()
     }
 
-    static func image(size: CGFloat = 18) -> NSImage {
+    /// `phase` 0 = still (also the flame as before); 1...6 = one step of the shaking rocket shown while a timer runs (0.5.1).
+    static func image(size: CGFloat = 18, phase: Int = 0) -> NSImage {
+        let shakes: [(CGFloat, CGFloat, CGFloat)] = [(0, 0, 1), (0.5, 0.3, 1.25), (-0.5, -0.3, 0.8), (0.3, -0.5, 1.3), (-0.4, 0.4, 0.85), (0.5, -0.2, 1.2), (-0.3, 0.5, 0.9)]
+        let (dx, dy, flameScale) = shakes[phase % shakes.count]
         let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
             guard let g = NSGraphicsContext.current?.cgContext else { return false }
             let s = rect.width / 18
@@ -32,7 +35,7 @@ enum RocketIcon {
             g.saveGState()
             defer { g.restoreGState() }
             // Lean the rocket 45° to the upper right, around the middle of the box.
-            g.translateBy(x: 9.6, y: 9.4)
+            g.translateBy(x: 9.6 + dx, y: 9.4 + dy)
             g.rotate(by: -.pi / 4)
             g.translateBy(x: -9, y: -9)
             NSColor.textColor.setStroke()
@@ -74,6 +77,11 @@ enum RocketIcon {
             flame.curve(to: NSPoint(x: 9, y: 1.0), controlPoint1: NSPoint(x: 7.6, y: 3.8), controlPoint2: NSPoint(x: 8.4, y: 2.4))
             flame.curve(to: NSPoint(x: 10.4, y: 5.6), controlPoint1: NSPoint(x: 9.6, y: 2.4), controlPoint2: NSPoint(x: 10.4, y: 3.8))
             flame.close()
+            // The flame stretches and shrinks from its top while the rocket shakes.
+            var stretch = AffineTransform(translationByX: 0, byY: 5.6)
+            stretch.scale(x: 1, y: flameScale)
+            stretch.translate(x: 0, y: -5.6)
+            flame.transform(using: stretch)
             flame.fill()
             return true
         }
