@@ -414,14 +414,14 @@ final class AppModel: ObservableObject {
         if let secs = TimerAsk.seconds(from: typed) {
             lines.append(Candidate(id: "timer:start:\(secs)", kind: .answer, title: "Start a timer for \(TimerAsk.words(secs))", detail: "Timer"))
         }
-        if TimerAsk.asked(typed) || TimerAsk.seconds(from: typed) != nil {
+        if TimerAsk.asked(typed) || TimerAsk.seconds(from: typed) != nil || typed.trimmingCharacters(in: .whitespaces).isEmpty {
             for t in timers where t.end > Date() {
                 let left = Int(t.end.timeIntervalSinceNow.rounded(.up))
                 lines.append(Candidate(id: "timer:stop:\(t.id)", kind: .answer,
                                        title: "Timer ends at \(t.end.formatted(date: .omitted, time: .shortened)) — \(TimerAsk.words(left)) left",
                                        detail: "↩ stops it"))
             }
-            if timers.isEmpty, TimerAsk.seconds(from: typed) == nil {
+            if timers.isEmpty, TimerAsk.seconds(from: typed) == nil, !typed.trimmingCharacters(in: .whitespaces).isEmpty {
                 lines.append(Candidate(id: "timer:hint", kind: .answer, title: "Type timer 3 for a 3 minute timer", detail: "Timer"))
             }
         }

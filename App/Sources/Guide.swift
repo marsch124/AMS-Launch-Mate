@@ -210,7 +210,8 @@ enum GuideData {
             ("New", [
                 "Timer: type timer 3 in the bar and press Return — a 3 minute timer starts. Before: no timer in the bar.",
                 "A number alone means minutes (timer 1.5 = 90 seconds); add s, min or h for seconds, minutes or hours (timer 45s, timer 2h).",
-                "When the time is up, the Mac plays a sound and a window says \"Timer finished\".",
+                "While a timer runs, the time left shows in the menu bar beside the rocket, and at the top of the bar when you open it empty.",
+                "When the time is up, a large bright green window blinks in the middle of the screen with \"Timer finished\" and the Mac plays a sound; click or press any key to close it. Before: a small grey message window.",
                 "Type timer alone to see the running timers; Return on one stops it.",
                 "A timer lives while the app runs; quit the app and the timer is gone.",
             ]),

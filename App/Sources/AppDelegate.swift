@@ -33,6 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let fillIn = FillInController()
     private let tap = KeyTap()
     private var watch: Timer?
+    private let timerDone = TimerDoneWindow()
+    private var countdown: Timer?
     private var askedForTyping = false
     private let pickerKey = GlobalKey(number: 1)
     private let hyperTap = HyperTap()
@@ -381,6 +383,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let secs = Int(line.id.dropFirst("timer:start:".count)) { startTimer(secs) }
         case .answer where line.id.hasPrefix("timer:stop:"):
             model.timers.removeAll { "timer:stop:\($0.id)" == line.id }
+            updateCountdown()
             bar.flash("Timer stopped")
         case .answer where line.id == "timer:hint":
             return
@@ -392,22 +395,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// The menu bar shows the time left of the next timer, beside the rocket (0.5.1).
+    private func updateCountdown() {
+        countdown?.invalidate(); countdown = nil
+        guard let next = model.timers.map(\.end).min() else {
+            statusItem.length = NSStatusItem.squareLength
+            statusItem.button?.title = ""
+            statusItem.button?.imagePosition = .imageOnly
+            return
+        }
+        statusItem.length = NSStatusItem.variableLength
+        statusItem.button?.imagePosition = .imageLeft
+        func tick() {
+            let left = max(0, Int(next.timeIntervalSinceNow.rounded(.up)))
+            let t = left >= 3600 ? String(format: "%d:%02d:%02d", left / 3600, left % 3600 / 60, left % 60) : String(format: "%d:%02d", left / 60, left % 60)
+            statusItem.button?.title = " " + t
+        }
+        tick()
+        countdown = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in tick() }
+    }
+
     /// A timer (0.5): the bar says it is set and closes; at the end the Mac plays a sound and a window says so.
     private func startTimer(_ seconds: Int) {
         let id = UUID().uuidString
         let end = Date().addingTimeInterval(TimeInterval(seconds))
         model.timers.append((id, end))
+        updateCountdown()
         bar.flash("Timer set: \(TimerAsk.words(seconds))")
         DispatchQueue.main.asyncAfter(deadline: .now() + TimeInterval(seconds)) { [weak self] in
             guard let self, self.model.timers.contains(where: { $0.id == id }) else { return }   // stopped meanwhile
             self.model.timers.removeAll { $0.id == id }
-            (NSSound(named: "Glass") ?? NSSound(named: "Ping"))?.play()
-            let alert = NSAlert()
-            alert.messageText = "Timer finished"
-            alert.informativeText = "Your \(TimerAsk.words(seconds)) timer has ended."
-            alert.addButton(withTitle: "OK")
-            NSApp.activate(ignoringOtherApps: true)
-            alert.runModal()
+            self.updateCountdown()
+            self.timerDone.show(seconds)
         }
     }
 
@@ -587,6 +606,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         switch host {
         case "bar": bar.open(typed: url.queryItems?.first { $0.name == "q" }?.value ?? "")
         case "close": bar.close()
+        case "timer":   // check link: amslaunch://timer?s=8 starts a timer of 8 seconds
+            if let v = url.queryItems?.first(where: { $0.name == "s" })?.value, let n = Int(v) { startTimer(n) }
         case "settings": openSettings(page: nil)
         case "page": openSettings(page: part)
         case "look":

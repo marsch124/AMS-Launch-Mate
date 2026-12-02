@@ -174,3 +174,67 @@ enum DayNight {
         return error == nil
     }
 }
+
+// MARK: Timer finished window (0.5.1): large, bright green, blinking
+
+final class TimerDoneWindow {
+    private var panel: NSPanel?
+    private var blink: Timer?
+    private var keys: Any?
+
+    func show(_ seconds: Int) {
+        close()
+        let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let size = NSSize(width: screen.width * 0.7, height: screen.height * 0.7)
+        let frame = NSRect(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2, width: size.width, height: size.height)
+        let p = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.level = .screenSaver
+        p.isOpaque = true
+        p.hasShadow = true
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        let view = NSView(frame: NSRect(origin: .zero, size: size))
+        view.wantsLayer = true
+        view.layer?.cornerRadius = 28
+        func label(_ text: String, _ fontSize: CGFloat, _ y: CGFloat) -> NSTextField {
+            let t = NSTextField(labelWithString: text)
+            t.font = .systemFont(ofSize: fontSize, weight: .bold)
+            t.textColor = .black
+            t.alignment = .center
+            t.frame = NSRect(x: 20, y: y, width: size.width - 40, height: fontSize * 1.3)
+            return t
+        }
+        view.addSubview(label("Timer finished", size.height * 0.16, size.height * 0.5))
+        view.addSubview(label("Time is up: \(TimerAsk.words(seconds))", size.height * 0.06, size.height * 0.36))
+        view.addSubview(label("Click anywhere or press any key to close", size.height * 0.035, size.height * 0.12))
+        let closer = NSButton(frame: view.bounds)
+        closer.isTransparent = true
+        closer.target = self
+        closer.action = #selector(dismiss)
+        view.addSubview(closer)
+        p.contentView = view
+        p.orderFrontRegardless()
+        panel = p
+        var on = false
+        let bright = NSColor(srgbRed: 0.1, green: 1.0, blue: 0.2, alpha: 1)
+        let pale = NSColor(srgbRed: 0.72, green: 1.0, blue: 0.72, alpha: 1)
+        var beats = 0
+        blink = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: true) { [weak self] _ in
+            on.toggle()
+            view.layer?.backgroundColor = (on ? bright : pale).cgColor
+            beats += 1
+            if beats % 6 == 1 { (NSSound(named: "Glass") ?? NSSound(named: "Ping"))?.play() }
+            _ = self
+        }
+        blink?.fire()
+        keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] _ in self?.dismiss(); return nil }
+    }
+
+    @objc private func dismiss() { close() }
+
+    func close() {
+        blink?.invalidate(); blink = nil
+        if let keys { NSEvent.removeMonitor(keys) }
+        keys = nil
+        panel?.orderOut(nil); panel = nil
+    }
+}
