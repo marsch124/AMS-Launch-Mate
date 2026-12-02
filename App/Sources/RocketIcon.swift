@@ -3,11 +3,33 @@ import AppKit
 /// The menu bar icon: a small rocket taking off (Apple's symbols have no rocket). Drawn as a template,
 /// so the Mac colours it for day and night like every other menu bar icon.
 enum RocketIcon {
+    /// A four-pointed star: long thin rays with a waist, like a twinkle.
+    private static func star(at c: NSPoint, radius r: CGFloat) {
+        let w = r * 0.28
+        let p = NSBezierPath()
+        p.move(to: NSPoint(x: c.x, y: c.y + r))
+        p.line(to: NSPoint(x: c.x + w, y: c.y + w))
+        p.line(to: NSPoint(x: c.x + r, y: c.y))
+        p.line(to: NSPoint(x: c.x + w, y: c.y - w))
+        p.line(to: NSPoint(x: c.x, y: c.y - r))
+        p.line(to: NSPoint(x: c.x - w, y: c.y - w))
+        p.line(to: NSPoint(x: c.x - r, y: c.y))
+        p.line(to: NSPoint(x: c.x - w, y: c.y + w))
+        p.close()
+        p.fill()
+    }
+
     static func image(size: CGFloat = 18) -> NSImage {
         let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
             guard let g = NSGraphicsContext.current?.cgContext else { return false }
             let s = rect.width / 18
             g.scaleBy(x: s, y: s)
+            NSColor.black.setFill()
+            // Two small four-pointed stars in the free corners (upper left, lower right).
+            star(at: NSPoint(x: 3.6, y: 14.6), radius: 2.1)
+            star(at: NSPoint(x: 15.0, y: 3.4), radius: 1.5)
+            g.saveGState()
+            defer { g.restoreGState() }
             // Lean the rocket 45° to the upper right, around the middle of the box.
             g.translateBy(x: 9.6, y: 9.4)
             g.rotate(by: -.pi / 4)
