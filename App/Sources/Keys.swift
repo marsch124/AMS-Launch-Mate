@@ -1,6 +1,8 @@
 import SwiftUI
 import AppKit
 import Carbon.HIToolbox
+import IOKit
+import IOKit.hid
 import LaunchCore
 
 // The Mac side of what 0.4 adds: the Hyper key on Caps Lock, keys of their own, Apple Shortcuts, the card.
@@ -35,8 +37,22 @@ enum CapsLockSwitch {
     static func set(on: Bool) -> HyperMapping.State {
         if let new = HyperMapping.change(read(), on: on) {
             _ = BatteryReader.run("/usr/bin/hidutil", ["property", "--set", HyperMapping.json(new)])
+            // 0.8.1: capital letters must never stay on when Caps Lock changes its job (a latched Caps Lock
+            // cannot be switched off by a key that is now F18).
+            clearCapsLatch()
         }
         return HyperMapping.state(read())
+    }
+
+    /// Switches the Mac's "capital letters on" state (and its light) off.
+    static func clearCapsLatch() {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching(kIOHIDSystemClass))
+        guard service != 0 else { return }
+        defer { IOObjectRelease(service) }
+        var connect: io_connect_t = 0
+        guard IOServiceOpen(service, mach_task_self_, UInt32(kIOHIDParamConnectType), &connect) == KERN_SUCCESS else { return }
+        defer { IOServiceClose(connect) }
+        _ = IOHIDSetModifierLockState(connect, Int32(kIOHIDCapsLockState), false)
     }
 }
 

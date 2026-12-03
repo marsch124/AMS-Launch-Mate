@@ -380,6 +380,7 @@ Settings › Keys, second block "Your keys". A key of its own opens one thing fr
 Settings › Keys, first block "Hyper key".
 
 - Three switches: "Caps Lock is the Hyper key" (starts **off**; the owner switches it on himself), "A short tap is Escape" (on) and "Holding it for a second shows the card of your keys" (on). The last two work only while the first is on.
+- **No latched capitals (0.8.1)**: each time the Caps Lock remapping changes (switch on, switch off, app quits) the Mac's "capital letters on" state is cleared (IOHIDSetModifierLockState), because a latched Caps Lock cannot be undone by a key that now sends F18.
 - **Hyper** is ⌃⌥⇧⌘ held together. While Caps Lock is held, any other key pressed counts as Hyper plus that key, so "Hyper C" is a key like any other.
 - **A short tap** on Caps Lock alone, let go within 0.3 s, sends Escape (when its switch is on).
 - **Holding it alone** for 1 second shows the card of keys (7.3). A press of another key during that time makes it a Hyper press and no card shows.

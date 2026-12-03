@@ -208,6 +208,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.8.1", date: "3 December 2026", sections: [
+            ("Fixed", [
+                "Capital letters no longer get stuck. Before: switching on \"Caps Lock is the Hyper key\" could leave all letters in capitals, and the Caps Lock key could not switch them off. Now: whenever Caps Lock changes its job (switch on, switch off, quitting the app) the capitals are switched off by themselves.",
+            ]),
+        ]),
         Release(version: "0.8", date: "3 December 2026", sections: [
             ("New", [
                 "The list in the bar scrolls: scroll with the mouse or the trackpad, or keep pressing ↓. Before: only the first 9 lines showed and the rest could not be reached. Now: up to 40 lines (typing ams shows all your AMS apps).",
