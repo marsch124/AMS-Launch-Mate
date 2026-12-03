@@ -39,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var timerLengths: [String: Int] = [:]
     private var askedForTyping = false
     private let pickerKey = GlobalKey(number: 1)
+    private let launcherKey = GlobalKey(number: 2)
     private let hyperTap = HyperTap()
     private lazy var ownKeys = OwnKeyCenter(model: model)
     private lazy var card = CardController(model: model)
@@ -179,7 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// While a new key is being pressed in Settings, no key of the user's own may fire.
-    func pauseOwnKeys() { ownKeys.pause(); pickerKey.unregister() }
+    func pauseOwnKeys() { ownKeys.pause(); pickerKey.unregister(); launcherKey.unregister() }
     func resumeOwnKeys() { ownKeys.resume(); registerPickerKey() }
 
     func showCard() { bar.close(); card.show(sticky: true) }
@@ -193,12 +194,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The snippet picker's own key (Settings › The bar). Another app may use it already: the page says so.
     func registerPickerKey() {
         // A test copy never takes the key from the real app.
-        guard AppModel.testFolder == nil else { model.pickerKeyTaken = false; return }
+        guard AppModel.testFolder == nil else { model.pickerKeyTaken = false; model.launcherKeyTaken = false; return }
         let ok = pickerKey.register(PickerKey.key) { [weak self] in self?.openSnippetPicker() }
         model.pickerKeyTaken = !ok
+        let launcherOk = launcherKey.register(LauncherKey.key) { [weak self] in self?.bar.toggle() }
+        model.launcherKeyTaken = !launcherOk
     }
     /// While a new key is being pressed on Settings › The bar, the old one must not fire.
-    func pausePickerKey() { pickerKey.unregister() }
+    func pausePickerKey() { pickerKey.unregister(); launcherKey.unregister() }
 
     func openSnippetPicker() {
         if bar.isOpen && bar.state.snippetsOnly { bar.close() } else { bar.open(snippetsOnly: true) }

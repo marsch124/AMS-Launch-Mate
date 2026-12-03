@@ -206,6 +206,14 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.6", date: "3 December 2026", sections: [
+            ("New", [
+                "Launcher key: Settings › The bar has a new row \"Launcher key\". Press Change…, then the keys you want (for example ⌘ Space) and the bar opens with them. Before: only two taps on ⌘ opened the bar.",
+                "The two taps on ⌘ keep working beside it. Off removes the new key again.",
+                "Space can now be part of a key (it shows as ⌘Space).",
+                "⌘ Space belongs to Spotlight: switch Spotlight's key off first (System Settings › Keyboard › Keyboard Shortcuts › Spotlight), else the row says another app uses it.",
+            ]),
+        ]),
         Release(version: "0.5", date: "2 December 2026", sections: [
             ("New", [
                 "Timer: type timer 3 in the bar and press Return — a 3 minute timer starts. Before: no timer in the bar.",
@@ -346,7 +354,7 @@ enum GuideData {
         ]),
         Release(version: "0.1", date: "2 December 2026", sections: [
             ("The bar", [
-                "Tap ⌘ twice, quickly and with no other key in between, to open the bar in any app. The same two taps close it again, and so does Esc.",
+                "Tap ⌘ twice, quickly and with no other key in between, to open the bar in any app. The same two taps close it again, and so does Esc. Settings › The bar also has a Launcher key (for example ⌘ Space) that does the same.",
                 "The bar floats over the app you were in, so that app stays in front and gets the text afterwards.",
                 "Type to find apps, links, snippets and Mac commands. Capital letters, accents and spaces at the ends do not matter.",
                 "A name is found from its start, from the start of any word, from the first letters of its words (fs finds Financial Steward) or from letters in order.",

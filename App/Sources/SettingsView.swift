@@ -894,6 +894,7 @@ private struct BarPage: View {
                     }
                 }
                 Text("Two taps on ⌘ open the bar. Esc closes it.").font(.callout).foregroundStyle(.secondary)
+                PickerKeyRow(model: model, launcher: true)
                 PickerKeyRow(model: model)
                 Toggle("Open at login", isOn: Binding(get: { atLogin }, set: { on in
                     LoginItem.set(on)
@@ -1126,34 +1127,36 @@ private struct RemovedPage: View {
 
 private struct PickerKeyRow: View {
     @ObservedObject var model: AppModel
+    var launcher = false
     @State private var listening = false
     @State private var monitor: Any?
-    @State private var shown = PickerKey.text
+    @State private var shown = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Snippet picker").font(.headline)
+            Text(launcher ? "Launcher key" : "Snippet picker").font(.headline)
             HStack(spacing: 8) {
-                Text("Its own key opens the bar with snippets only:").font(.callout)
+                Text(launcher ? "A key that opens the bar (the two taps on ⌘ keep working):" : "Its own key opens the bar with snippets only:").font(.callout)
                 KeyCap(text: listening ? "Press the new key…" : shown)
                 Button { listening ? stop() : listen() } label: {
                     Label(listening ? "Cancel" : "Change…", systemImage: listening ? "xmark" : "keyboard")
                         .frame(minWidth: 84)
                 }
-                .buttonStyle(.bordered).accessibilityIdentifier("pickerKeyChange")
-                Button { set(nil, letter: PickerKey.letter) } label: { Label("Off", systemImage: "nosign").frame(minWidth: 84) }
-                    .buttonStyle(.bordered).disabled(PickerKey.key == nil)
-                    .accessibilityIdentifier("pickerKeyOff")
+                .buttonStyle(.bordered).accessibilityIdentifier(launcher ? "launcherKeyChange" : "pickerKeyChange")
+                Button { set(nil, letter: letter) } label: { Label("Off", systemImage: "nosign").frame(minWidth: 84) }
+                    .buttonStyle(.bordered).disabled(current == nil)
+                    .accessibilityIdentifier(launcher ? "launcherKeyOff" : "pickerKeyOff")
             }
             if listening {
                 Text("Hold ⌘, ⌥ or ⌃ (and ⇧ if you like) and press a letter or number. Esc cancels.")
                     .font(.caption).foregroundStyle(.secondary)
-            } else if model.pickerKeyTaken {
-                Label("Another app uses \(shown) already (Alfred?). Choose another key, or free it in that app.",
+            } else if launcher ? model.launcherKeyTaken : model.pickerKeyTaken {
+                Label("Another app uses \(shown) already (Spotlight or Alfred?). Choose another key, or free it in that app.",
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.caption).foregroundStyle(Palette.colour(named: "amber"))
             }
         }
+        .onAppear { shown = text }
         .onDisappear { stop() }
     }
 
@@ -1164,15 +1167,17 @@ private struct PickerKeyRow: View {
             if Int(event.keyCode) == 53 { stop(); return nil }   // Esc
             let mods = PickerKey.carbon(event.modifierFlags)
             let key = HotKey(keyCode: Int(event.keyCode), modifiers: mods)
-            guard key.isUsable, let letter = event.charactersIgnoringModifiers?.uppercased(), !letter.isEmpty else { return nil }
+            let typed = event.keyCode == 49 ? "Space" : (event.charactersIgnoringModifiers?.uppercased() ?? "")
+            guard key.isUsable, !typed.isEmpty else { return nil }
+            let letter = typed
             set(key, letter: letter)
             return nil
         }
     }
 
     private func set(_ key: HotKey?, letter: String) {
-        PickerKey.key = key
-        PickerKey.letter = letter
+        if launcher { LauncherKey.key = key; LauncherKey.letter = letter }
+        else { PickerKey.key = key; PickerKey.letter = letter }
         stop()
     }
 
@@ -1181,8 +1186,12 @@ private struct PickerKeyRow: View {
         monitor = nil
         AppDelegate.shared.registerPickerKey()
         listening = false
-        shown = PickerKey.text
+        shown = text
     }
+
+    private var current: HotKey? { launcher ? LauncherKey.key : PickerKey.key }
+    private var letter: String { launcher ? LauncherKey.letter : PickerKey.letter }
+    private var text: String { launcher ? LauncherKey.text : PickerKey.text }
 }
 
 // MARK: - Web searches

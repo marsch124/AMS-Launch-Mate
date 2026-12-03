@@ -51,6 +51,26 @@ final class GlobalKey {
     }
 }
 
+/// The key that opens the bar (Settings › The bar). Off until chosen: the two taps on ⌘ always work too.
+enum LauncherKey {
+    static var key: HotKey? {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: "launcherKey"),
+                  let k = try? JSONDecoder().decode(HotKey.self, from: data) else { return nil }
+            return k
+        }
+        set {
+            if let k = newValue, let data = try? JSONEncoder().encode(k) { UserDefaults.standard.set(data, forKey: "launcherKey") }
+            else { UserDefaults.standard.removeObject(forKey: "launcherKey") }
+        }
+    }
+    static var letter: String {
+        get { UserDefaults.standard.string(forKey: "launcherKeyLetter") ?? "Space" }
+        set { UserDefaults.standard.set(newValue, forKey: "launcherKeyLetter") }
+    }
+    static var text: String { key.map { $0.text(letter: letter) } ?? "Off" }
+}
+
 /// The snippet picker's key, as chosen on Settings › The bar.
 enum PickerKey {
     static var key: HotKey? {

@@ -80,6 +80,7 @@ final class ExtrasTests: XCTestCase {
 
     func testHotKeyText() {
         XCTAssertEqual(HotKey.snippetPickerDefault.text(letter: "p"), "⌥⌘P")
+        XCTAssertEqual(HotKey(keyCode: 49, modifiers: HotKey.command).text(letter: "Space"), "⌘Space")
         XCTAssertFalse(HotKey(keyCode: 35, modifiers: HotKey.shift).isUsable)
     }
 

@@ -76,6 +76,7 @@ final class AppModel: ObservableObject {
     }
     /// The snippet picker's key is used by another app already.
     @Published var pickerKeyTaken = false
+    @Published var launcherKeyTaken = false
     /// CleanShot X is on this Mac (its cleanshot:// links work).
     var hasCleanShot: Bool { NSWorkspace.shared.urlForApplication(toOpen: URL(string: "cleanshot://capture-area")!) != nil }
 
