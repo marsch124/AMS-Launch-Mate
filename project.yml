@@ -18,8 +18,8 @@ targets:
       path: App/Config/Info.plist
       properties:
         CFBundleDisplayName: AMS Launch Mate
-        CFBundleShortVersionString: "0.4.3"
-        CFBundleVersion: "8"
+        CFBundleShortVersionString: "0.6"
+        CFBundleVersion: "10"
         CFBundleIconFile: AppIcon
         LSUIElement: true
         NSDocumentsFolderUsageDescription: AMS Launch Mate keeps your snippets and links in a folder of Documents, so your other Mac has the same.
