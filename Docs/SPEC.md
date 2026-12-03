@@ -244,6 +244,9 @@ Settings › The bar, row "Launcher key" (identifiers `launcherKeyChange`, `laun
 ### 4.19 AMS apps group (0.7)
 `AMSApps` (Core/AMSApps.swift). Group `ams-apps`, red, group prefix `ams`; one snippet per app named "AMS …" (id `ams-app-<words>`, text = the name, `auto` on). Keyword = two letters: first letters of the first two words, else the first free of (w1[0]+w2[1], w1[1]+w2[0], w1[0]+w1[1], …); one-word names use their first two letters. Always two letters so no keyword is the start of another; a typed word that is already taken by any active snippet is skipped. `sync` runs after every scan of the apps (not in the demo/test copy): adds a snippet for each installed "AMS …" app that has none (names with "(" ignored), never re-adds a removed one (it looks at removed lines too), never edits a line, gives a keyword to bar-only lines in the group from before 0.7, restores an empty group prefix to `ams`. A removed group is left alone. iPhone-only apps are not found on the Mac. Tests: AMSAppsTests.
 
+### 4.20 Own settings line (0.7.1)
+Command `ownsettings` (`MacAction.ownSettings`, first in `MacAction.all`): title "Settings — AMS Launch Mate", found by sett, settings, preferences, launch mate; ↩ closes the bar and opens the Settings window.
+
 ## 5. Answers: sums, units, currency, time zones (`Calc.swift`)
 
 The text must be at most 100 characters and 30 words. Tried in this order: time zone, conversion, sum. The first that fits shows as the answer line; if none fits, no answer line.

@@ -96,7 +96,7 @@ public struct MacAction: Equatable, Identifiable {
     public enum Does: Equatable {
         /// Open a link (cleanshot://…, x-apple.systempreferences:…).
         case open(String)
-        case dayNight, speedTest, newSnippetFromMarked, battery
+        case dayNight, speedTest, newSnippetFromMarked, battery, openSettings
     }
     /// "cleanshot.capture-area", "settings.bluetooth", "daynight".
     public let id: String
@@ -181,9 +181,13 @@ public struct MacAction: Equatable, Identifiable {
                                              detail: "The text you marked becomes a snippet", symbol: "text.badge.plus",
                                              also: ["snippet", "marked", "selection"], does: .newSnippetFromMarked)
 
+    public static let ownSettings = MacAction(id: "ownsettings", title: "Settings — AMS Launch Mate",
+                                              detail: "Snippets, links, keys, guide", symbol: "gearshape",
+                                              also: ["settings", "preferences", "launch mate", "setup", "options"], does: .openSettings)
+
     /// Every action the bar offers; CleanShot's only when it is on the Mac.
     public static func all(cleanShot: Bool) -> [MacAction] {
-        [dayNight, speedTest, newSnippet] + (cleanShot ? Self.cleanShot : []) + settingsPages
+        [ownSettings, dayNight, speedTest, newSnippet] + (cleanShot ? Self.cleanShot : []) + settingsPages
     }
 }
 

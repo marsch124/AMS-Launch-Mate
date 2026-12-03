@@ -208,6 +208,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.7.1", date: "3 December 2026", sections: [
+            ("New", [
+                "Type sett (or settings) in the bar: the first line is now \"Settings — AMS Launch Mate\"; ↩ opens this app's Settings. Before: the bar only offered the Mac's System Settings pages.",
+            ]),
+        ]),
         Release(version: "0.7", date: "3 December 2026", sections: [
             ("New", [
                 "Group \"AMS apps\": one snippet for each of your 46 AMS apps. Type AMS in the bar and they all show; ↩ types the name. Before: no snippets for your apps.",

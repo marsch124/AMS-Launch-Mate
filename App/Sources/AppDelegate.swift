@@ -546,6 +546,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             newSnippetFromMarked()
         case .battery:
             bar.retype("battery")
+        case .openSettings:
+            bar.close()
+            openSettings(page: nil)
         case .speedTest:
             startSpeedTest()
         }
