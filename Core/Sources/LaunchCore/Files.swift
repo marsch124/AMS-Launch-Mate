@@ -96,7 +96,7 @@ public enum FileRanking {
     }
 
     /// The best files for a name search: name fit plus recency; noise left out.
-    public static func byName(_ hits: [FileHit], words: [String], now: Date = Date(), limit: Int = 9) -> [FileHit] {
+    public static func byName(_ hits: [FileHit], words: [String], now: Date = Date(), limit: Int = 40) -> [FileHit] {
         var scored: [(hit: FileHit, worth: Double)] = []
         for h in hits where !FilePlace.isNoise(h.path) {
             let f = fit(words, name: h.name)
@@ -112,7 +112,7 @@ public enum FileRanking {
     }
 
     /// Files found by the words inside them: last opened first.
-    public static func byUse(_ hits: [FileHit], limit: Int = 9) -> [FileHit] {
+    public static func byUse(_ hits: [FileHit], limit: Int = 40) -> [FileHit] {
         let clean = hits.filter { !FilePlace.isNoise($0.path) }
         return Array(clean.sorted { a, b in
             let (x, y) = (a.lastUsed ?? .distantPast, b.lastUsed ?? .distantPast)
@@ -123,7 +123,7 @@ public enum FileRanking {
 
     /// What is in a folder, narrowed by what was typed after the last "/": names that start with it first,
     /// then names that hold it; folders and files by name. Hidden things only when a "." was typed first.
-    public static func inFolder(_ entries: [FileHit], rest: String, limit: Int = 9) -> [FileHit] {
+    public static func inFolder(_ entries: [FileHit], rest: String, limit: Int = 40) -> [FileHit] {
         let q = Match.plain(rest)
         let shown = entries.filter { rest.hasPrefix(".") || !$0.name.hasPrefix(".") }
         func byName(_ a: FileHit, _ b: FileHit) -> Bool { a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending }

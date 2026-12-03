@@ -441,21 +441,24 @@ final class AppModel: ObservableObject {
                 }
             }
         }
-        lines += Ranking.results(typed: typed, candidates: candidates, uses: uses, limit: max(1, 9 - lines.count - (hint == nil ? 0 : 1)))
+        lines += Ranking.results(typed: typed, candidates: candidates, uses: uses, limit: max(1, AppModel.maxLines - lines.count - (hint == nil ? 0 : 1)))
         if let hint { lines.append(hint) }
-        return Array(lines.prefix(9))
+        return Array(lines.prefix(AppModel.maxLines))
     }
+
+    /// How many lines the bar lists; the list scrolls after about nine.
+    static let maxLines = 40
 
     /// The snippet picker: only snippets; nothing typed = most picked first, then by name.
     private func snippetResults(for typed: String) -> [Candidate] {
         let all = candidates.filter { $0.kind == .snippet }
         if typed.trimmingCharacters(in: .whitespaces).isEmpty {
-            let picked = Ranking.results(typed: "", candidates: all, uses: uses, limit: 9)
+            let picked = Ranking.results(typed: "", candidates: all, uses: uses, limit: AppModel.maxLines)
             let rest = all.filter { c in !picked.contains { $0.id == c.id } }
                 .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-            return Array((picked + rest).prefix(9))
+            return Array((picked + rest).prefix(AppModel.maxLines))
         }
-        return Ranking.results(typed: typed, candidates: all, uses: uses, limit: 9)
+        return Ranking.results(typed: typed, candidates: all, uses: uses, limit: AppModel.maxLines)
     }
 
     private func fileLines(_ hits: [FileHit]?, empty: String) -> [Candidate] {

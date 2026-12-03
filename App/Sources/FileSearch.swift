@@ -139,7 +139,7 @@ final class FileSearch: ObservableObject {
             let hits = paths.filter { p in
                 let name = Match.plain((p as NSString).lastPathComponent)
                 return words.allSatisfy { name.contains($0) }
-            }.prefix(9).map { p -> FileHit in
+            }.prefix(AppModel.maxLines).map { p -> FileHit in
                 var isDir: ObjCBool = false
                 FileManager.default.fileExists(atPath: p, isDirectory: &isDir)
                 return FileHit(path: p, isFolder: isDir.boolValue && !NSWorkspace.shared.isFilePackage(atPath: p))

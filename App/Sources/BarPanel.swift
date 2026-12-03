@@ -397,11 +397,11 @@ struct BarView: View {
             if !state.lines.isEmpty {
                 Divider()
                 switch state.snippetsOnly && look == .groups ? .slim : look {
-                case .slim: list(tinted: state.snippetsOnly, kindWords: !state.snippetsOnly)
-                case .groups: groups
+                case .slim: scrolling { list(tinted: state.snippetsOnly, kindWords: !state.snippetsOnly) }
+                case .groups: scrolling { groups }
                 case .preview:
                     HStack(alignment: .top, spacing: 0) {
-                        list(tinted: true, kindWords: false).frame(maxWidth: .infinity)
+                        scrolling { list(tinted: true, kindWords: false) }.frame(maxWidth: .infinity)
                         Divider()
                         PreviewPane(line: chosen, model: model).frame(width: 300)
                     }
@@ -423,6 +423,19 @@ struct BarView: View {
         .background(GeometryReader { Color.clear.preference(key: HeightKey.self, value: $0.size.height) })
         .onPreferenceChange(HeightKey.self) { onHeight($0) }
         .onChange(of: model.look) { _, _ in onHeight(0) }
+    }
+
+    /// The lines scroll after about nine; ↑ ↓ keep the chosen line in sight.
+    private func scrolling<Content: View>(@ViewBuilder _ make: () -> Content) -> some View {
+        let content = make()
+        return ScrollViewReader { proxy in
+            ScrollView(.vertical, showsIndicators: true) { content }
+                .frame(maxHeight: 340)
+                .fixedSize(horizontal: false, vertical: true)
+                .onChange(of: state.selected) { _, new in
+                    withAnimation(.easeOut(duration: 0.1)) { proxy.scrollTo("barRow-\(new)") }
+                }
+        }
     }
 
     private func list(tinted: Bool, kindWords: Bool) -> some View {
@@ -461,7 +474,7 @@ struct BarView: View {
             Text(line.detail).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).layoutPriority(0)
             Spacer(minLength: 6)
             // The chosen line says what Return does; the others show their own key.
-            Text(isChosen ? (Self.verb(for: line).isEmpty ? "" : "↩ " + Self.verb(for: line)) : (kindWord ? line.kind.word + " · " : "") + "⌘\(index + 1)")
+            Text(isChosen ? (Self.verb(for: line).isEmpty ? "" : "↩ " + Self.verb(for: line)) : (kindWord ? line.kind.word + " · " : "") + (index < 9 ? "⌘\(index + 1)" : ""))
                 .font(.caption).foregroundStyle(isChosen ? .primary : .secondary).lineLimit(1).layoutPriority(1)
         }
         .padding(.horizontal, 8).padding(.vertical, 4)
@@ -471,6 +484,7 @@ struct BarView: View {
         .onTapGesture { onRun(index, false) }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("barRow-\(index)")
+        .id("barRow-\(index)")
     }
 
     /// What Return does with a line.

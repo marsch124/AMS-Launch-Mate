@@ -208,6 +208,15 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.8", date: "3 December 2026", sections: [
+            ("New", [
+                "The list in the bar scrolls: scroll with the mouse or the trackpad, or keep pressing ↓. Before: only the first 9 lines showed and the rest could not be reached. Now: up to 40 lines (typing ams shows all your AMS apps).",
+                "↑ ↓ keep the chosen line in sight; the bar stays the same height (about nine lines) and the list moves inside it.",
+            ]),
+            ("Changed", [
+                "Lines 10 and further have no ⌘ number (⌘1 to ⌘9 still take the first nine at once); choose them with ↓ or a click.",
+            ]),
+        ]),
         Release(version: "0.7.1", date: "3 December 2026", sections: [
             ("New", [
                 "Type sett (or settings) in the bar: the first line is now \"Settings — AMS Launch Mate\"; ↩ opens this app's Settings. Before: the bar only offered the Mac's System Settings pages.",
@@ -374,7 +383,7 @@ enum GuideData {
                 "Type to find apps, links, snippets and Mac commands. Capital letters, accents and spaces at the ends do not matter.",
                 "A name is found from its start, from the start of any word, from the first letters of its words (fs finds Financial Steward) or from letters in order.",
                 "Your own apps, the ones called AMS …, come first. What you pick often, and what you picked this week, rises.",
-                "Up to nine lines show. ↑ ↓ and Tab move, ↩ does what the chosen line says, a click does the same, and ⌘1 to ⌘9 take that line at once.",
+                "Nine lines show, up to 40 are found: scroll, or ↑ ↓ and Tab move, ↩ does what the chosen line says, a click does the same, and ⌘1 to ⌘9 take that line at once.",
                 "The chosen line says what Return does: Open, Type it, Run or Copy. The others show their own ⌘ number.",
                 "⌘↩ does the other thing: an app is shown in Finder, a link's address is copied, a snippet's text is copied.",
                 "With nothing typed, the bar shows what you picked most.",

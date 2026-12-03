@@ -102,7 +102,7 @@ public enum Ranking {
     }
 
     /// The best lines for the typed text, best first. Nothing typed: what was picked most.
-    public static func results(typed: String, candidates: [Candidate], uses: Uses, now: Date = Date(), limit: Int = 9) -> [Candidate] {
+    public static func results(typed: String, candidates: [Candidate], uses: Uses, now: Date = Date(), limit: Int = 40) -> [Candidate] {
         let q = typed.trimmingCharacters(in: .whitespaces)
         if q.isEmpty {
             var picked: [(line: Candidate, use: Use)] = []

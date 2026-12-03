@@ -247,6 +247,9 @@ Settings › The bar, row "Launcher key" (identifiers `launcherKeyChange`, `laun
 ### 4.20 Own settings line (0.7.1)
 Command `ownsettings` (`MacAction.ownSettings`, first in `MacAction.all`): title "Settings — AMS Launch Mate", found by sett, settings, preferences, launch mate; ↩ closes the bar and opens the Settings window.
 
+### 4.21 Scrolling list (0.8)
+`AppModel.maxLines` = 40 (was 9) caps the lines of the bar, the snippet picker and file lists (`Ranking.results`, `FileRanking` default limit 40). `BarView.scrolling` wraps the list (all three looks; in Preview only the list, not the preview pane) in a vertical ScrollView, `maxHeight` 340 (about nine lines), height fits the content when shorter. Each row has `.id("barRow-<index>")`; a change of `state.selected` scrolls to it. Rows from the 10th on show no ⌘ number; ⌘1–⌘9 are unchanged.
+
 ## 5. Answers: sums, units, currency, time zones (`Calc.swift`)
 
 The text must be at most 100 characters and 30 words. Tried in this order: time zone, conversion, sum. The first that fits shows as the answer line; if none fits, no answer line.
