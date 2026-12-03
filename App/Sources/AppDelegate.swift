@@ -307,6 +307,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             settingsWindow = w
         }
         bar.close()
+        if let w = settingsWindow { Self.fitOnScreen(w) }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
         if let page {
@@ -314,6 +315,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 NotificationCenter.default.post(name: Notification.Name("showPage"), object: page)
             }
         }
+    }
+
+    /// Puts the whole window on the screen the pointer is on: shrinks it if it is larger than the
+    /// screen, moves it in if any edge is outside, and centres it if it was not on that screen at all.
+    static func fitOnScreen(_ w: NSWindow) {
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? w.screen ?? NSScreen.main
+        guard let area = screen?.visibleFrame else { return }
+        var f = w.frame
+        f.size.width = min(f.width, area.width)
+        f.size.height = min(f.height, area.height)
+        if !area.intersects(f) || f.midX < area.minX || f.midX > area.maxX {
+            f.origin = NSPoint(x: area.midX - f.width / 2, y: area.midY - f.height / 2)
+        }
+        if f.maxX > area.maxX { f.origin.x = area.maxX - f.width }
+        if f.minX < area.minX { f.origin.x = area.minX }
+        if f.maxY > area.maxY { f.origin.y = area.maxY - f.height }
+        if f.minY < area.minY { f.origin.y = area.minY }
+        if f != w.frame { w.setFrame(f, display: true) }
     }
 
     /// Closes the app and opens it again (the Mac wants that after a new permission).

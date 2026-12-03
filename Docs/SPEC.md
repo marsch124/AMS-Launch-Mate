@@ -377,6 +377,10 @@ Settings › Keys, second block "Your keys". A key of its own opens one thing fr
 - The keys are in the shared iCloud file (11.1, file format 3) and join Macs thing by thing like the rest.
 - Needs Accessibility only for Hyper (7.2); other keys use the Mac's own hot-key list.
 
+### 7.1b Settings window position (0.8.3)
+
+Every time the Settings window is opened it is fitted to the visible area of the screen the pointer is on: smaller if larger than the screen, moved in if an edge is outside, centred if it was on another screen. (`AppDelegate.fitOnScreen`)
+
 ### 7.2 The Hyper key on Caps Lock (0.4)
 
 Settings › Keys, first block "Hyper key".

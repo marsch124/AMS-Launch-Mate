@@ -207,6 +207,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.8.3", date: "3 December 2026", sections: [
+            ("Fixed", [
+                "The Settings window now always opens fully on your screen. Before: it could open partly off the right edge (the Keys page lost its right side, \"Show the card\" was cut off). Now: each time it opens it is moved inside the screen you are working on, and made smaller if the screen is smaller than the window.",
+            ]),
+        ]),
         Release(version: "0.8.2", date: "3 December 2026", sections: [
             ("New", [
                 "Settings › Keys has a new button, Fix stuck capitals. One click and everything you type is in small letters again. Before: when the letters got stuck in capitals there was no way to fix it from the app.",
