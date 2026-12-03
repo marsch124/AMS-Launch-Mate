@@ -1322,6 +1322,7 @@ private struct KeysPage: View {
     @State private var sheet: KeySheet?
     @State private var tapIsEscape = HyperSettings.tapIsEscape
     @State private var showsCard = HyperSettings.showsCard
+    @State private var capsFixed = false
 
     private var amber: Color { Palette.colour(named: "amber") }
 
@@ -1345,6 +1346,21 @@ private struct KeysPage: View {
                 .toggleStyle(.switch).accessibilityIdentifier("hyperOn")
                 Text("Hold Caps Lock and press a key: it counts as ⌃⌥⇧⌘ held together. Caps Lock stops writing capitals while this is on.")
                     .font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Button {
+                        CapsLockSwitch.clearCapsLatch()
+                        capsFixed = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { capsFixed = false }
+                    } label: { Label("Fix stuck capitals", systemImage: "capslock.fill") }
+                    .buttonStyle(.borderedProminent).tint(Palette.keys).accessibilityIdentifier("fixCaps")
+                    if capsFixed {
+                        Label("Done: letters are small again.", systemImage: "checkmark.circle.fill")
+                            .font(.caption).foregroundStyle(.green)
+                    } else {
+                        Text("Use it when everything you type comes out in CAPITAL LETTERS.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 if model.hyperOn, model.hyperState == .takenByOther {
                     Label("Another tool has changed Caps Lock already. Launch Mate leaves it alone.", systemImage: "exclamationmark.triangle.fill")
                         .font(.caption).foregroundStyle(amber)

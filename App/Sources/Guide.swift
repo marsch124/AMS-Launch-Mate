@@ -207,6 +207,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.8.2", date: "3 December 2026", sections: [
+            ("New", [
+                "Settings › Keys has a new button, Fix stuck capitals. One click and everything you type is in small letters again. Before: when the letters got stuck in capitals there was no way to fix it from the app.",
+            ]),
+        ]),
         Release(version: "0.8.1", date: "3 December 2026", sections: [
             ("Fixed", [
                 "Capital letters no longer get stuck. Before: switching on \"Caps Lock is the Hyper key\" could leave all letters in capitals, and the Caps Lock key could not switch them off. Now: whenever Caps Lock changes its job (switch on, switch off, quitting the app) the capitals are switched off by themselves.",
