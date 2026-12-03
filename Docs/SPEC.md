@@ -176,7 +176,14 @@ Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as
 - Devices: the Mac itself (from the power sources of the Mac, with "charging" or "on power" added when true), and Bluetooth keyboards, mice, trackpads and headphones that report a level. AirPods show the left, right and case: "AirPods Pro — L 90 % · R 88 % · Case 60 %". A single device reads "Magic Keyboard — 82 %".
 - The levels are read fresh each time the bar opens, in the background (the Mac's own `ioreg` and power-source information; nothing leaves the Mac). The bar never waits for it; lines appear when the reading is done, and the typed text decides what shows.
 - ↩ and ⌘↩ copy the line (the bar shows "Copied").
-- When no device reports a level: one grey line "No device reports its battery right now".
+- When nothing is connected that reports: one grey line "Nothing connected reports a battery right now".
+- 0.9: also typed as "bluetooth" or "devices". Every connected Bluetooth device is listed (from `system_profiler SPBluetoothDataType`, with its Minor Type as the kind: "AirPods Pro (Headphones) — …"). A device without a level reads "… — connected, no level reported". Order: the Mac, devices with a level, devices without. The same name from `ioreg` and Bluetooth shows once (the reading with a level wins; `Batteries.merge`). Up to 14 lines. One reading at a time; the previous reading stays until the new one arrives.
+
+### 4.12b Hardening (0.9)
+
+- Every external tool runs through `Shell.run(tool, args, seconds:)`: standard input closed, output read to the end, the tool terminated when the time limit passes (pmset 5 s, ioreg 8 s, system_profiler 12 s, shortcuts 15 s, launchctl 10 s, hidutil 5 s, networkQuality 60 s).
+- Key-listener watchdog: every 5 s and 2 s after wake from sleep, `KeyTap.checkAlive` and `HyperTap.checkAlive` test that the event tap is valid, enabled and still permitted; a disabled tap is enabled again, an invalid one or one without permission is rebuilt. HyperTap also clears the held Hyper state and swallowed keys.
+- Already in place and unchanged: the file is written atomically; a safety copy before each change and one dated copy per day for 30 days; an unreadable file is set aside, never overwritten; an empty library never replaces a good one; the keeper restarts the app after a crash; only one copy runs.
 
 ### 4.13 Internet speed test (0.2)
 

@@ -44,16 +44,9 @@ enum KeeperJob {
 
     @discardableResult
     private static func launchctl(_ arguments: [String]) -> (code: Int32, text: String) {
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/bin/launchctl")
-        task.arguments = arguments
-        let pipe = Pipe()
-        task.standardOutput = pipe
-        task.standardError = FileHandle.nullDevice
-        do { try task.run() } catch { return (-1, "") }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        task.waitUntilExit()
-        return (task.terminationStatus, String(data: data, encoding: .utf8) ?? "")
+        var code: Int32 = -1
+        let text = Shell.run("/bin/launchctl", arguments, seconds: 10, status: &code)
+        return (code, text)
     }
 
     /// The Mac knows the start order (for this login).

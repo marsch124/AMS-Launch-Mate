@@ -86,7 +86,7 @@ enum GuideData {
             GuideLine("Type a System Settings page by name, such as Bluetooth, to open it."),
             GuideLine("CleanShot lines take a screenshot, record the screen or read text."),
             GuideLine("Switch day and night look turns the whole Mac light or dark."),
-            GuideLine("Type battery for the levels of the Mac, keyboard, mouse and AirPods."),
+            GuideLine("Type batt for every connected device: Mac, keyboard, mouse, headphones, speakers."),
             GuideLine("Internet speed test measures in about 20 seconds."),
             GuideLine("Type timer 3 for a 3 minute timer; timer 30s or timer 2h also work."),
         ]),
@@ -207,6 +207,16 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.9", date: "3 December 2026", sections: [
+            ("New", [
+                "Typing bat, batt, bluetooth or devices now lists every connected device, with its kind: \"AirPods Pro (Headphones) — Case 70 % · L 95 % · R 92 %\", \"Magic Mouse — 45 %\". Before: only devices that told their level were shown, and only 6 lines. Now: a connected device that does not tell its level (many speakers and headsets) is still listed, last, as \"connected, no level reported\"; up to 14 lines; the same device is never shown twice.",
+                "The last reading stays on screen while a fresh one is being read, and two readings never run at the same time.",
+            ]),
+            ("Safer", [
+                "Every Mac tool the app calls (battery, Bluetooth, speed test, Shortcuts list, Caps Lock change, launch agent) now has a time limit and is stopped when it hangs. Before: a stuck tool could freeze the part of the app waiting for it, for good. Now: the longest wait is 5–60 seconds, then the app goes on.",
+                "A watchdog looks at the key listeners every 5 seconds and right after the Mac wakes. Before: if the Mac switched a listener off without saying so, two ⌘ taps, snippets or the Hyper key stayed dead until a restart. Now: a switched-off listener is switched on again, a dead one is made anew, within 5 seconds. The Hyper watcher also drops any half-held key when this happens, so no key can stay stuck.",
+            ]),
+        ]),
         Release(version: "0.8.3", date: "3 December 2026", sections: [
             ("Fixed", [
                 "The Settings window now always opens fully on your screen. Before: it could open partly off the right edge (the Keys page lost its right side, \"Show the card\" was cut off). Now: each time it opens it is moved inside the screen you are working on, and made smaller if the screen is smaller than the window.",
@@ -374,7 +384,7 @@ enum GuideData {
                 "System Settings pages by name: 39 pages, such as Bluetooth, Displays, Sound, Battery, Keyboard, Wi‑Fi or Privacy & Security. Typing settings lists them.",
                 "CleanShot X: capture area, window or full screen, previous area, scrolling capture, record screen, read text from the screen, history, hide or show desktop icons. Found by clean, screenshot, record or ocr. Only shown when CleanShot X is on the Mac.",
                 "Switch day and night look: turns the whole Mac light or dark (also found by dark mode). The Mac asks once whether Launch Mate may control System Events.",
-                "Battery: type battery (or bat) to see the level of the Mac, Apple keyboards, mice and trackpads, and connected AirPods (left, right, case). Read fresh each time the bar opens. ↩ copies a line.",
+                "Battery (0.9): type bat, batt, bluetooth or devices to see everything connected: the Mac, keyboards, mice, trackpads, headphones (AirPods left, right, case), speakers. A device that does not tell its level is still listed, as \"connected, no level reported\", at the end. Read fresh each time the bar opens. ↩ copies a line.",
                 "Internet speed test: about 20 seconds with the Mac's own test; the bar shows Testing… then download, upload and responsiveness. Closed the bar meanwhile? A small window shows the answer. Typing speed later shows the last result and its time.",
             ]),
             ("Snippets", [

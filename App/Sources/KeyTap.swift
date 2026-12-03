@@ -66,6 +66,14 @@ final class KeyTap {
 
     var isRunning: Bool { port != nil }
 
+    /// Looked at every few seconds: the Mac can switch a listener off without saying so (sleep, a busy
+    /// moment, a permission change). A switched-off one is switched on again; a dead one is made anew.
+    func checkAlive() {
+        guard let port else { return }
+        if !CFMachPortIsValid(port) || !CGPreflightListenEventAccess() { self.port = nil; _ = start(); return }
+        if !CGEvent.tapIsEnabled(tap: port) { CGEvent.tapEnable(tap: port, enable: true) }
+    }
+
     func setKeywords(from library: Library) { expander = Expander(library: library) }
     func forgetTyped() { expander.reset() }
 

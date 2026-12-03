@@ -151,24 +151,39 @@ enum MarkedText {
 
 enum BatteryReader {
     static func read() -> [BatteryLevel] {
-        var out: [BatteryLevel] = []
-        if let mac = Batteries.mac(pmset: run("/usr/bin/pmset", ["-g", "batt"])) { out.append(mac) }
-        out += Batteries.hid(ioreg: run("/usr/sbin/ioreg", ["-r", "-l", "-k", "BatteryPercent"]))
-        for b in Batteries.bluetooth(profiler: run("/usr/sbin/system_profiler", ["SPBluetoothDataType"]))
-        where !out.contains(where: { $0.device == b.device }) { out.append(b) }
-        return out
+        // Each tool may hang (system_profiler sometimes does): it gets its time, then the rest is shown anyway.
+        let mac = Batteries.mac(pmset: Shell.run("/usr/bin/pmset", ["-g", "batt"], seconds: 5)).map { [$0] } ?? []
+        let hid = Batteries.hid(ioreg: Shell.run("/usr/sbin/ioreg", ["-r", "-l", "-k", "BatteryPercent"], seconds: 8))
+        let bt = Batteries.bluetooth(profiler: Shell.run("/usr/sbin/system_profiler", ["SPBluetoothDataType"], seconds: 12))
+        return Batteries.merge([mac, hid, bt])
     }
 
-    static func run(_ tool: String, _ args: [String]) -> String {
+    static func run(_ tool: String, _ args: [String]) -> String { Shell.run(tool, args, seconds: 20) }
+}
+
+/// Runs one of the Mac's own tools and gives up on it after a time limit, so a stuck tool never stalls the app.
+enum Shell {
+    static func run(_ tool: String, _ args: [String], seconds: Double) -> String {
+        var status: Int32 = 0
+        return run(tool, args, seconds: seconds, status: &status)
+    }
+
+    static func run(_ tool: String, _ args: [String], seconds: Double, status: inout Int32) -> String {
+        status = -1
         let task = Process()
         task.executableURL = URL(fileURLWithPath: tool)
         task.arguments = args
         let pipe = Pipe()
         task.standardOutput = pipe
         task.standardError = FileHandle.nullDevice
+        task.standardInput = FileHandle.nullDevice
         guard (try? task.run()) != nil else { return "" }
+        let killer = DispatchWorkItem { if task.isRunning { task.terminate() } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + seconds, execute: killer)
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         task.waitUntilExit()
+        killer.cancel()
+        status = task.terminationStatus
         return String(decoding: data, as: UTF8.self)
     }
 }
@@ -177,7 +192,7 @@ enum BatteryReader {
 
 enum SpeedTester {
     static func run() -> SpeedResult? {
-        let text = BatteryReader.run("/usr/bin/networkQuality", ["-c"])
+        let text = Shell.run("/usr/bin/networkQuality", ["-c"], seconds: 60)
         return SpeedResult.parse(json: Data(text.utf8))
     }
 }

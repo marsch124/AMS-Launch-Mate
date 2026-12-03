@@ -65,11 +65,23 @@ final class ExtrasTests: XCTestCase {
                       Right Battery Level: 85 %
                   Speaker:
                       Address: 01
+                      Minor Type: Loudspeaker
               Not Connected:
                   Old AirPods:
                       Left Battery Level: 100 %
         """
-        XCTAssertEqual(Batteries.bluetooth(profiler: profiler), [BatteryLevel(device: "AirPods Pro", level: "Case 60 % · L 90 % · R 85 %")])
+        XCTAssertEqual(Batteries.bluetooth(profiler: profiler), [BatteryLevel(device: "AirPods Pro", level: "Case 60 % · L 90 % · R 85 %"),
+                                                          BatteryLevel(device: "Speaker", level: "", kind: "Loudspeaker")])
+        // Merged: Mac first, levels before level-less, one line per device.
+        let merged = Batteries.merge([[BatteryLevel(device: "This Mac", level: "80 %")],
+                                      [BatteryLevel(device: "Speaker", level: "", kind: "Loudspeaker"),
+                                       BatteryLevel(device: "Magic Mouse", level: "45 %")],
+                                      [BatteryLevel(device: "magic mouse", level: "", kind: "Mouse")]])
+        XCTAssertEqual(merged.map(\.device), ["This Mac", "Magic Mouse", "Speaker"])
+        XCTAssertEqual(merged[1].kind, "Mouse")
+        XCTAssertEqual(merged[2].title, "Speaker (Loudspeaker) — connected, no level reported")
+        XCTAssertEqual(BatteryLevel(device: "AirPods Pro", level: "90 %", kind: "Headphones").title, "AirPods Pro (Headphones) — 90 %")
+        XCTAssertTrue(Batteries.asked("batt") && Batteries.asked("blue") && Batteries.asked("dev"))
     }
 
     func testSpeedResult() {

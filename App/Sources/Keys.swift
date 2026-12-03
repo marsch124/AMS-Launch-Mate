@@ -29,14 +29,14 @@ enum HyperSettings {
 /// The Mac's own key remapping: Caps Lock → F18 while Hyper is on. Other tools' remappings stay as they are.
 enum CapsLockSwitch {
     static func read() -> [HyperMapping.Pair] {
-        HyperMapping.parse(BatteryReader.run("/usr/bin/hidutil", ["property", "--get", "UserKeyMapping"]))
+        HyperMapping.parse(Shell.run("/usr/bin/hidutil", ["property", "--get", "UserKeyMapping"], seconds: 5))
     }
 
     /// Sets it and says what the Mac has afterwards.
     @discardableResult
     static func set(on: Bool) -> HyperMapping.State {
         if let new = HyperMapping.change(read(), on: on) {
-            _ = BatteryReader.run("/usr/bin/hidutil", ["property", "--set", HyperMapping.json(new)])
+            _ = Shell.run("/usr/bin/hidutil", ["property", "--set", HyperMapping.json(new)], seconds: 5)
             // 0.8.1: capital letters must never stay on when Caps Lock changes its job (a latched Caps Lock
             // cannot be switched off by a key that is now F18).
             clearCapsLatch()
@@ -75,6 +75,14 @@ final class HyperTap {
     private static let hyperFlags: CGEventFlags = [.maskControl, .maskAlternate, .maskShift, .maskCommand]
 
     var isRunning: Bool { port != nil }
+
+    /// Looked at every few seconds (see KeyTap.checkAlive). This watcher can stop keys, so a dead one must
+    /// never stay: a switched-off one is switched on again, a dead one is made anew.
+    func checkAlive() {
+        guard let port else { return }
+        if !CFMachPortIsValid(port) || !CGPreflightPostEventAccess() { stop(); _ = start(); return }
+        if !CGEvent.tapIsEnabled(tap: port) { CGEvent.tapEnable(tap: port, enable: true); hyper.reset(); swallowed = [] }
+    }
 
     func start() -> Bool {
         if port != nil { return true }
@@ -249,7 +257,7 @@ final class OwnKeyCenter {
 
 enum ShortcutRunner {
     static func list() -> [String] {
-        Shortcuts.parse(list: BatteryReader.run("/usr/bin/shortcuts", ["list"]))
+        Shortcuts.parse(list: Shell.run("/usr/bin/shortcuts", ["list"], seconds: 15))
     }
 
     /// Starts the Shortcut and does not wait for it.

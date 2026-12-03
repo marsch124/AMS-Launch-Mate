@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let fillIn = FillInController()
     private let tap = KeyTap()
     private var watch: Timer?
+    private var guardTimer: Timer?
     private let timerDone = TimerDoneWindow()
     private var countdown: Timer?
     private var shaker: Timer?
@@ -133,6 +134,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// The key watcher starts as soon as the Mac allows it; until then this looks again every two seconds.
     private func startWatchingKeys() {
+        startWatchdog()
         if tap.start() { return }
         watch = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] timer in
             Task { @MainActor in
@@ -140,6 +142,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.model.retrySave()
                 if self.tap.start() { timer.invalidate(); self.watch = nil }
             }
+        }
+    }
+
+    /// Every 5 seconds, and at once after the Mac wakes: are the key listeners still alive?
+    private func startWatchdog() {
+        guard guardTimer == nil else { return }
+        guardTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.tap.checkAlive(); self?.hyperTap.checkAlive() }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self?.tap.checkAlive(); self?.hyperTap.checkAlive() }
         }
     }
 

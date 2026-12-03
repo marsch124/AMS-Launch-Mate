@@ -197,15 +197,25 @@ public struct BatteryLevel: Equatable {
     public var device: String
     /// "82 %", or "L 90 % · R 85 % · Case 60 %".
     public var level: String
-    public init(device: String, level: String) { self.device = device; self.level = level }
+    /// "Headphones", "Keyboard", "Mouse" … when the Mac says what it is; "" otherwise.
+    public var kind: String
+    public init(device: String, level: String, kind: String = "") { self.device = device; self.level = level; self.kind = kind }
+
+    /// The device does not tell its level (it is connected, that is all).
+    public var hasLevel: Bool { !level.isEmpty }
+    /// The line in the bar: "AirPods Pro (Headphones) — L 90 % · R 85 %".
+    public var title: String {
+        let name = kind.isEmpty || device.localizedCaseInsensitiveContains(kind) ? device : "\(device) (\(kind))"
+        return "\(name) — \(hasLevel ? level : "connected, no level reported")"
+    }
 }
 
 public enum Batteries {
-    /// True when the typed text asks for battery levels ("bat", "battery", "batteries", "akku").
+    /// True when the typed text asks for battery levels ("bat", "batt", "battery", "akku", "bluetooth", "devices").
     public static func asked(_ typed: String) -> Bool {
         let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)
         guard q.count >= 3 else { return false }
-        return ["battery", "batteries", "akku"].contains { $0.hasPrefix(q) }
+        return ["battery", "batteries", "akku", "bluetooth", "devices"].contains { $0.hasPrefix(q) }
     }
 
     /// `pmset -g batt`: "-InternalBattery-0 (id=…)\t95%; AC attached; …" → the Mac's own level.
@@ -235,6 +245,20 @@ public enum Batteries {
         return out
     }
 
+    /// Puts the readings together: the Mac first, a reading with a level beats one without, the same device
+    /// twice (ioreg + Bluetooth) shows once, devices without a level come last.
+    public static func merge(_ lists: [[BatteryLevel]]) -> [BatteryLevel] {
+        var out: [BatteryLevel] = []
+        for item in lists.joined() {
+            if let i = out.firstIndex(where: { $0.device.caseInsensitiveCompare(item.device) == .orderedSame }) {
+                if !out[i].hasLevel, item.hasLevel { out[i].level = item.level }
+                if out[i].kind.isEmpty { out[i].kind = item.kind }
+            } else { out.append(item) }
+        }
+        return out.filter { $0.device == "This Mac" } + out.filter { $0.device != "This Mac" && $0.hasLevel }
+            + out.filter { $0.device != "This Mac" && !$0.hasLevel }
+    }
+
     private static func value(_ line: String, key: String) -> String? {
         let start = "\"\(key)\" = "
         guard line.hasPrefix(start) else { return nil }
@@ -248,9 +272,10 @@ public enum Batteries {
         var inConnected = false
         var name: String?
         var parts: [String] = []
+        var kind = ""
         func flush() {
-            if let name, !parts.isEmpty { out.append(BatteryLevel(device: name, level: parts.joined(separator: " · "))) }
-            name = nil; parts = []
+            if let name { out.append(BatteryLevel(device: name, level: parts.joined(separator: " · "), kind: kind)) }
+            name = nil; parts = []; kind = ""
         }
         for raw in text.split(separator: "\n") {
             let indent = raw.prefix { $0 == " " }.count
@@ -259,6 +284,7 @@ public enum Batteries {
             if line == "Not Connected:" || (indent <= 6 && line.hasSuffix(":")) { flush(); inConnected = false; continue }
             guard inConnected else { continue }
             if line.hasSuffix(":"), !line.contains(": ") { flush(); name = String(line.dropLast()); continue }
+            if line.hasPrefix("Minor Type:") { kind = String(line.dropFirst("Minor Type:".count)).trimmingCharacters(in: .whitespaces); continue }
             guard line.contains("Battery Level:"), let r = line.range(of: #"\d{1,3}\s?%"#, options: .regularExpression) else { continue }
             let pct = line[r].replacingOccurrences(of: " ", with: "").dropLast()
             let which: String

@@ -65,6 +65,7 @@ final class AppModel: ObservableObject {
     }
     /// Battery levels, read each time the bar opens. nil = not read yet.
     @Published var batteries: [BatteryLevel]?
+    private var readingBatteries = false
     /// The last speed test and when; `speedRunning` while one runs.
     @Published var speed: (result: SpeedResult, at: Date)?
     @Published var speedRunning = false
@@ -362,12 +363,16 @@ final class AppModel: ObservableObject {
     func readBatteries() {
         guard !AppModel.isDemo else {
             batteries = [BatteryLevel(device: "This Mac", level: "87 %"), BatteryLevel(device: "Magic Keyboard", level: "64 %"),
-                         BatteryLevel(device: "AirPods Pro", level: "Case 70 % · L 95 % · R 92 %")]
+                         BatteryLevel(device: "AirPods Pro", level: "Case 70 % · L 95 % · R 92 %", kind: "Headphones"),
+                         BatteryLevel(device: "Magic Mouse", level: "45 %"), BatteryLevel(device: "Desk Speaker", level: "", kind: "Loudspeaker")]
             return
         }
+        // One reading at a time; what was read last stays on screen until the new one arrives.
+        guard !readingBatteries else { return }
+        readingBatteries = true
         Task.detached(priority: .utility) {
             let found = BatteryReader.read()
-            await MainActor.run { self.batteries = found }
+            await MainActor.run { self.batteries = found; self.readingBatteries = false }
         }
     }
 
@@ -407,10 +412,10 @@ final class AppModel: ObservableObject {
         if Batteries.asked(typed) {
             if let batteries {
                 if batteries.isEmpty {
-                    lines.append(Candidate(id: "battery:none", kind: .answer, title: "No device reports its battery right now"))
+                    lines.append(Candidate(id: "battery:none", kind: .answer, title: "Nothing connected reports a battery right now"))
                 }
-                for b in batteries.prefix(6) {
-                    lines.append(Candidate(id: "battery:\(b.device)", kind: .answer, title: "\(b.device) — \(b.level)", detail: "Battery"))
+                for b in batteries.prefix(14) {
+                    lines.append(Candidate(id: "battery:\(b.device)", kind: .answer, title: b.title, detail: b.hasLevel ? "Battery" : "Connected"))
                 }
             } else {
                 lines.append(Candidate(id: "battery:reading", kind: .answer, title: "Reading battery levels…"))
