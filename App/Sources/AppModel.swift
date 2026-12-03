@@ -286,7 +286,11 @@ final class AppModel: ObservableObject {
         let demo = AppModel.isDemo
         Task.detached(priority: .userInitiated) {
             let found = AppIndex.scan(onlyApple: demo)
-            await MainActor.run { if found != self.apps { self.apps = found } }
+            await MainActor.run {
+                if found != self.apps { self.apps = found }
+                // A new "AMS …" app on this Mac gets its snippet by itself (group "AMS apps").
+                if !demo { self.change { AMSApps.sync(&$0, appNames: found.map(\.name)) } }
+            }
         }
     }
 

@@ -241,6 +241,9 @@ Typing `timer ` and a number makes one blue answer line (symbol `timer`): "Start
 ### 4.18 Launcher key (0.6)
 Settings › The bar, row "Launcher key" (identifiers `launcherKeyChange`, `launcherKeyOff`): one extra key that toggles the bar, like two taps on ⌘, which keep working. Stored in the Mac's own settings (`launcherKey` as a `HotKey`, `launcherKeyLetter`); off until chosen. Registered through the same hot-key service as the snippet picker (`GlobalKey` number 2, no permission needed); a key another app owns gives the amber line "Another app uses … already (Spotlight or Alfred?)". It needs ⌘, ⌃ or ⌥. Space (key code 49) is allowed and shows as `⌘Space`. ⌘ Space belongs to Spotlight until its key is switched off (System Settings › Keyboard › Keyboard Shortcuts › Spotlight).
 
+### 4.19 AMS apps group (0.7)
+`AMSApps` (Core/AMSApps.swift). Group `ams-apps`, red, group prefix `ams`; one snippet per app named "AMS …" (id `ams-app-<words>`, text = the name, `auto` on). Keyword = two letters: first letters of the first two words, else the first free of (w1[0]+w2[1], w1[1]+w2[0], w1[0]+w1[1], …); one-word names use their first two letters. Always two letters so no keyword is the start of another; a typed word that is already taken by any active snippet is skipped. `sync` runs after every scan of the apps (not in the demo/test copy): adds a snippet for each installed "AMS …" app that has none (names with "(" ignored), never re-adds a removed one (it looks at removed lines too), never edits a line, gives a keyword to bar-only lines in the group from before 0.7, restores an empty group prefix to `ams`. A removed group is left alone. iPhone-only apps are not found on the Mac. Tests: AMSAppsTests.
+
 ## 5. Answers: sums, units, currency, time zones (`Calc.swift`)
 
 The text must be at most 100 characters and 30 words. Tried in this order: time zone, conversion, sum. The first that fits shows as the answer line; if none fits, no answer line.

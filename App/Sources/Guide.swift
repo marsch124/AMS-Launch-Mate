@@ -122,6 +122,8 @@ enum GuideData {
             GuideLine("Change or switch off that key in Settings › The bar."),
             GuideLine("Mark text in any app, then choose New snippet from marked text."),
             GuideLine("A red line warns when Alfred expands the same keywords too."),
+            GuideLine("Type ams and two letters (amsdm) to get AMS Deck Mate; type AMS in the bar to list all your apps."),
+            GuideLine("A new AMS app on this Mac gets its line by itself."),
         ]),
         GuidePart(title: "Fill-in snippets", symbol: "questionmark.bubble", colour: Palette.colour(named: "brown"), picture: "guide-fillin", lines: [
             GuideLine("Write {ask:Name} in a snippet to be asked for a word."),
@@ -206,6 +208,14 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.7", date: "3 December 2026", sections: [
+            ("New", [
+                "Group \"AMS apps\": one snippet for each of your 46 AMS apps. Type AMS in the bar and they all show; ↩ types the name. Before: no snippets for your apps.",
+                "Short words: type ams and two letters, for example amsdm becomes AMS Deck Mate, amsdc becomes AMS Dictation Companion, amswo becomes AMS Workouts. Always two letters, and no two apps share them.",
+                "A new AMS app installed on this Mac gets its line and short word by itself, within a minute of the next time the bar looks for apps. A line you remove stays removed; a line you change is left alone.",
+                "Apps that live only on the iPhone are not seen on the Mac: add those by hand in Snippets.",
+            ]),
+        ]),
         Release(version: "0.6", date: "3 December 2026", sections: [
             ("New", [
                 "Launcher key: Settings › The bar has a new row \"Launcher key\". Press Change…, then the keys you want (for example ⌘ Space) and the bar opens with them. Before: only two taps on ⌘ opened the bar.",
