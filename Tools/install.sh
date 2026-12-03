@@ -6,7 +6,7 @@ xcodegen generate >/dev/null
 rm -rf build
 xcodebuild -scheme "AMS Launch Mate" -configuration Release -derivedDataPath build build 2>&1 | grep -E "error:|BUILD"
 # One place for the version (project.yml MARKETING_VERSION); stop if the built app or What's new disagrees.
-WANT=$(grep -m1 'MARKETING_VERSION' project.yml | sed 's/.*"\(.*\)".*/\1/')
+WANT=$(grep -m1 'MARKETING_VERSION: "' project.yml | sed 's/.*"\(.*\)".*/\1/')
 GOT=$(plutil -extract CFBundleShortVersionString raw "build/Build/Products/Release/AMS Launch Mate.app/Contents/Info.plist")
 NEWS=$(grep -m1 'Release(version:' App/Sources/Guide.swift | sed 's/.*version: "\([^"]*\)".*/\1/')
 if [ "$WANT" != "$GOT" ] || [ "$WANT" != "$NEWS" ]; then echo "STOP: version mismatch — project.yml $WANT, built app $GOT, What's new $NEWS"; exit 1; fi
