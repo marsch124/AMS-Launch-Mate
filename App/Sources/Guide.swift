@@ -66,7 +66,7 @@ enum GuideData {
         GuidePart(title: "The bar", symbol: "magnifyingglass", colour: Palette.bar, picture: "guide-bar", lines: [
             GuideLine("Tap ⌘ twice, quickly, in any app to open the bar."),
             GuideLine("Type a few letters: apps, links, snippets and Mac commands appear."),
-            GuideLine("↩ does what the chosen line says, ⌘1 to ⌘9 take a line at once, Esc closes."),
+            GuideLine("↩ does what the chosen line says, Esc closes. What you pick often moves to the top."),
             GuideLine("Your own AMS apps come first, and what you pick often rises."),
             GuideLine("Type a space first to find files and folders on the Mac."),
         ]),
@@ -190,7 +190,6 @@ enum GuideData {
         GuideSign(sample: .words("Snippets only", Palette.snippets), meaning: "The bar is the snippet picker: only snippets are found."),
         GuideSign(sample: .capsule("rl"), meaning: "What you type: a short name or a snippet keyword."),
         GuideSign(sample: .words("↩ Open", .primary), meaning: "What Return does with the chosen line: Open, Type it, Run or Copy."),
-        GuideSign(sample: .words("⌘1", .secondary), meaning: "That line's own key; ⌘ with the number takes it at once."),
         GuideSign(sample: .words("⌘ ⌘", .secondary), meaning: "Two taps on ⌘ open and close the bar."),
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
@@ -213,13 +212,19 @@ enum GuideData {
                 "Capital letters no longer get stuck. Before: switching on \"Caps Lock is the Hyper key\" could leave all letters in capitals, and the Caps Lock key could not switch them off. Now: whenever Caps Lock changes its job (switch on, switch off, quitting the app) the capitals are switched off by themselves.",
             ]),
         ]),
+        Release(version: "0.8.1", date: "3 December 2026", sections: [
+            ("Changed", [
+                "The ⌘1 to ⌘9 keys and the small ⌘ numbers beside the lines are gone. Before: the first nine lines each had a ⌘ number. Now: the bar learns instead — what you pick most often, and most lately, stands at the top, so ↩ takes it at once.",
+                "In the Slim list each line still names its kind (App, Link …).",
+            ]),
+        ]),
         Release(version: "0.8", date: "3 December 2026", sections: [
             ("New", [
                 "The list in the bar scrolls: scroll with the mouse or the trackpad, or keep pressing ↓. Before: only the first 9 lines showed and the rest could not be reached. Now: up to 40 lines (typing ams shows all your AMS apps).",
                 "↑ ↓ keep the chosen line in sight; the bar stays the same height (about nine lines) and the list moves inside it.",
             ]),
             ("Changed", [
-                "Lines 10 and further have no ⌘ number (⌘1 to ⌘9 still take the first nine at once); choose them with ↓ or a click.",
+                "",
             ]),
         ]),
         Release(version: "0.7.1", date: "3 December 2026", sections: [
@@ -388,8 +393,8 @@ enum GuideData {
                 "Type to find apps, links, snippets and Mac commands. Capital letters, accents and spaces at the ends do not matter.",
                 "A name is found from its start, from the start of any word, from the first letters of its words (fs finds Financial Steward) or from letters in order.",
                 "Your own apps, the ones called AMS …, come first. What you pick often, and what you picked this week, rises.",
-                "Nine lines show, up to 40 are found: scroll, or ↑ ↓ and Tab move, ↩ does what the chosen line says, a click does the same, and ⌘1 to ⌘9 take that line at once.",
-                "The chosen line says what Return does: Open, Type it, Run or Copy. The others show their own ⌘ number.",
+                "Nine lines show, up to 40 are found: scroll, or ↑ ↓ and Tab move, ↩ does what the chosen line says, and a click does the same.",
+                "The chosen line says what Return does: Open, Type it, Run or Copy. What you pick most often rises to the top by itself.",
                 "⌘↩ does the other thing: an app is shown in Finder, a link's address is copied, a snippet's text is copied.",
                 "With nothing typed, the bar shows what you picked most.",
                 "Four Mac commands: Sleep, Lock the Mac, Empty the Bin and Quit all apps. The last two ask first. A fifth line opens Launch Mate's settings.",

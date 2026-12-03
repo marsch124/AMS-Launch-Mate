@@ -56,7 +56,6 @@ A personal app. It is installed straight on the Mac, not through TestFlight.
 | ↓ / Tab | next line (from the last, goes to the first); since 0.3, Tab on an app line shows its last files and on a folder goes inside (4.14) |
 | ↩ | the chosen line's action |
 | ⌘↩ | the other action (see the table below) |
-| ⌘1 … ⌘9 | the action of that line, as ↩ does |
 | click on a line | as ↩ |
 | Esc | close |
 
@@ -79,7 +78,7 @@ Up to 9 lines show. The chosen line shows "↩ " and its verb; the others show "
 | File (0.3) | olive (`Palette.files`), heading "Files" | the file's own icon from the Mac (for a file that is not there, the icon of its kind); a collected file also carries a small tray mark (`tray.full`) in the files colour | the folder the file sits in, home folder written `~`; iCloud Drive's long place reads "iCloud Drive" | Open | Show in Finder (see 4.14) |
 
 - A short name or a snippet's typed keyword shows as a grey capsule after the title ("what you type").
-- Colour of a kind shows in the Coloured groups look (headings, tinted icons) and in the preview look (tinted icons, kind word in the panel). In the Slim list the icons are grey and each line names its kind instead ("App · ⌘2").
+- Colour of a kind shows in the Coloured groups look (headings, tinted icons) and in the preview look (tinted icons, kind word in the panel). In the Slim list the icons are grey and each line names its kind instead ("App").
 - Every pick is counted (also a snippet that expands by typing) and kept in the picks file.
 - Where a pick goes: an app is opened; a link is opened (web and app links by address, folders and files by path, `~` expanded); a snippet is typed into the app that had the keyboard before the bar (0.15 s after the bar closes); a command runs.
 
@@ -110,7 +109,7 @@ Lines are sorted by worth, best first; equal worth: by title, A to Z. The best 9
 
 Only the title and the short name or keyword are matched, never the detail. Commands have no short name.
 
-In the look "Coloured groups" the lines stand group by group (the group of the best line first); ↓, ↑ and ⌘1–9 follow that order, so the numbers always run down the screen.
+In the look "Coloured groups" the lines stand group by group (the group of the best line first); ↓ and ↑ follow that order.
 
 ### 4.5 Empty bar
 
@@ -120,8 +119,8 @@ Nothing typed: no answer; the lines that were ever picked, most picks first, the
 
 The look is kept in the Mac's own settings for the app and applies at once, even while the bar is open. The bar starts with Coloured groups.
 
-1. **Slim list** — one list; each line has a grey icon and, instead of its ⌘ number alone, its kind: "Link · ⌘3".
-2. **Coloured groups** — lines gathered under a coloured heading per kind (Apps, Links, Snippets, Commands, Answer); the kind of the best line first; inside a kind the order of the ranking is kept. The ⌘ numbers stay the lines' places in the ranking, so with mixed kinds they may not run 1, 2, 3 down the screen.
+1. **Slim list** — one list; each line has a grey icon and, instead of its ⌘ number alone, its kind: "Link".
+2. **Coloured groups** — lines gathered under a coloured heading per kind (Apps, Links, Snippets, Commands, Answer); the kind of the best line first; inside a kind the order of the ranking is kept.
 3. **List with a preview** — 780 pt wide; the list on the left, a panel 300 pt wide on the right for the chosen line: icon, name, kind word in its colour, the app's path or the address or the snippet's text (up to 9 lines) or the command's words; "You type" with the capsule; "Picked n time(s)". Under both, a strip of the keys for that kind of line (for example "↩ Open · ⌘↩ Copy the address · ↑ ↓ Move · Esc Close").
 
 ### 4.7 Web address in the bar (0.2)
@@ -248,7 +247,10 @@ Settings › The bar, row "Launcher key" (identifiers `launcherKeyChange`, `laun
 Command `ownsettings` (`MacAction.ownSettings`, first in `MacAction.all`): title "Settings — AMS Launch Mate", found by sett, settings, preferences, launch mate; ↩ closes the bar and opens the Settings window.
 
 ### 4.21 Scrolling list (0.8)
-`AppModel.maxLines` = 40 (was 9) caps the lines of the bar, the snippet picker and file lists (`Ranking.results`, `FileRanking` default limit 40). `BarView.scrolling` wraps the list (all three looks; in Preview only the list, not the preview pane) in a vertical ScrollView, `maxHeight` 340 (about nine lines), height fits the content when shorter. Each row has `.id("barRow-<index>")`; a change of `state.selected` scrolls to it. Rows from the 10th on show no ⌘ number; ⌘1–⌘9 are unchanged.
+`AppModel.maxLines` = 40 (was 9) caps the lines of the bar, the snippet picker and file lists (`Ranking.results`, `FileRanking` default limit 40). `BarView.scrolling` wraps the list (all three looks; in Preview only the list, not the preview pane) in a vertical ScrollView, `maxHeight` 340 (about nine lines), height fits the content when shorter. Each row has `.id("barRow-<index>")`; a change of `state.selected` scrolls to it. 
+
+### 4.22 No ⌘ numbers (0.8.1)
+⌘1–⌘9 and the ⌘ numbers beside lines are removed. Order comes from `Ranking.worth`: match quality + up to 20 for how often a line was picked (4·log2(1+count)) + 5 if picked in the last 7 days; with nothing typed, the picked lines by count then last use. Picks are recorded when a line is run.
 
 ## 5. Answers: sums, units, currency, time zones (`Calc.swift`)
 
@@ -536,7 +538,6 @@ Environment:
 | violet / orange / magenta / indigo / blue line or heading | an app / a link / a snippet / a Mac command / an answer |
 | grey capsule with letters | what you type: a short name or a snippet keyword |
 | ↩ and a verb on the chosen line | what Return does (Open, Type it, Run, Copy) |
-| ⌘1 … ⌘9 | that line's own key |
 | ⌘ ⌘ | two taps on ⌘ |
 | coloured dot | a snippet group |
 | "bar only" | a snippet that is found in the bar but not typed by keyword |
