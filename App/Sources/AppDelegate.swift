@@ -49,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         let testing = AppModel.testFolder != nil
+        model.lastRunUnclean = HealthLog.starting()
         if !testing {
             // Only one copy: the one that started first stays.
             if KeeperJob.mustQuitForEarlierCopy() { NSApp.terminate(nil); return }
@@ -148,6 +149,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Every 5 seconds, and at once after the Mac wakes: are the key listeners still alive?
     private func startWatchdog() {
         guard guardTimer == nil else { return }
+        let revived: (String) -> Void = { [weak self] name in
+            let warn = HealthLog.listenerRestarted(name)
+            Task { @MainActor in self?.model.listenerWarning = warn }
+        }
+        tap.onRevive = revived
+        hyperTap.onRevive = revived
         guardTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tap.checkAlive(); self?.hyperTap.checkAlive() }
         }
@@ -157,6 +164,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     var keysAreWatched: Bool { tap.isRunning }
+    var hyperIsWatched: Bool { hyperTap.isRunning }
+    /// "Check now" on the Self-check page.
+    func checkListenersNow() { tap.checkAlive(); hyperTap.checkAlive() }
 
     // MARK: The Hyper key and keys of their own (0.4)
 
@@ -201,6 +211,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Caps Lock is Caps Lock again while the app is not running.
     func applicationWillTerminate(_ note: Notification) {
+        HealthLog.endingCleanly()
         if AppModel.testFolder == nil, HyperSettings.isOn { CapsLockSwitch.set(on: false) }
     }
 
@@ -261,6 +272,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(warn)
             menu.addItem(.separator())
         }
+        if model.listenerWarning {
+            let text = "A key listener keeps stopping — see Self-check"
+            let warn = item(text, #selector(openSelfCheck), symbol: "exclamationmark.triangle")
+            warn.attributedTitle = NSAttributedString(string: text, attributes: [.foregroundColor: NSColor.systemRed])
+            menu.addItem(warn)
+            menu.addItem(.separator())
+        }
         if AppModel.testFolder == nil, !(Permission.keys.isGiven && Permission.typing.isGiven) {
             menu.addItem(item("Allow keys and typing…", #selector(openPermissions), symbol: "exclamationmark.triangle"))
             menu.addItem(.separator())
@@ -293,6 +311,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleBar() { bar.toggle() }
     @objc private func openSettingsFromMenu() { openSettings(page: nil) }
     @objc private func openPermissions() { openSettings(page: "permissions") }
+    @objc private func openSelfCheck() { openSettings(page: "selfcheck") }
     @objc private func openGuide() { openSettings(page: "guide") }
     @objc private func openCloud() { openSettings(page: "cloud") }
     @objc private func newSnippet() { openSettings(page: "snippets") }

@@ -70,9 +70,10 @@ final class KeyTap {
     /// moment, a permission change). A switched-off one is switched on again; a dead one is made anew.
     func checkAlive() {
         guard let port else { return }
-        if !CFMachPortIsValid(port) || !CGPreflightListenEventAccess() { self.port = nil; _ = start(); return }
-        if !CGEvent.tapIsEnabled(tap: port) { CGEvent.tapEnable(tap: port, enable: true) }
+        if !CFMachPortIsValid(port) || !CGPreflightListenEventAccess() { self.port = nil; _ = start(); onRevive?("The ⌘ and snippet listener (rebuilt)"); return }
+        if !CGEvent.tapIsEnabled(tap: port) { CGEvent.tapEnable(tap: port, enable: true); onRevive?("The ⌘ and snippet listener") }
     }
+    var onRevive: ((String) -> Void)?
 
     func setKeywords(from library: Library) { expander = Expander(library: library) }
     func forgetTyped() { expander.reset() }

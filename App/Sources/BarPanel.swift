@@ -385,6 +385,15 @@ struct BarView: View {
                     .padding(.horizontal, 14).padding(.bottom, 6)
             }
 
+            if model.listenerWarning {
+                Label("A key listener keeps stopping (more than 3 times today). Settings › Self-check.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption).foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14).padding(.bottom, 6)
+                    .accessibilityIdentifier("listenerWarning")
+            }
+
             if !model.collection.isEmpty {
                 Label(model.collection.summary, systemImage: "tray.full")
                     .font(.caption).foregroundStyle(Palette.files).lineLimit(1).truncationMode(.middle)

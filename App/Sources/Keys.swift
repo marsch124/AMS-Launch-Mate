@@ -80,9 +80,10 @@ final class HyperTap {
     /// never stay: a switched-off one is switched on again, a dead one is made anew.
     func checkAlive() {
         guard let port else { return }
-        if !CFMachPortIsValid(port) || !CGPreflightPostEventAccess() { stop(); _ = start(); return }
-        if !CGEvent.tapIsEnabled(tap: port) { CGEvent.tapEnable(tap: port, enable: true); hyper.reset(); swallowed = [] }
+        if !CFMachPortIsValid(port) || !CGPreflightPostEventAccess() { stop(); _ = start(); onRevive?("The Hyper key watcher (rebuilt)"); return }
+        if !CGEvent.tapIsEnabled(tap: port) { CGEvent.tapEnable(tap: port, enable: true); hyper.reset(); swallowed = []; onRevive?("The Hyper key watcher") }
     }
+    var onRevive: ((String) -> Void)?
 
     func start() -> Bool {
         if port != nil { return true }

@@ -60,6 +60,10 @@ final class AppModel: ObservableObject {
     @Published var saveProblem: String?
     /// An amber line after a start from a safety copy.
     @Published var notice: String?
+    /// A key listener had to be restarted more than 3 times within a day (0.10).
+    @Published var listenerWarning = HealthLog.warning()
+    /// The last run did not end cleanly (shown on the Self-check page).
+    @Published var lastRunUnclean = false
     @Published var look: BarLook {
         didSet { UserDefaults.standard.set(look.rawValue, forKey: "barLook") }
     }

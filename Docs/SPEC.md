@@ -179,6 +179,13 @@ Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as
 - When nothing is connected that reports: one grey line "Nothing connected reports a battery right now".
 - 0.9: also typed as "bluetooth" or "devices". Every connected Bluetooth device is listed (from `system_profiler SPBluetoothDataType`, with its Minor Type as the kind: "AirPods Pro (Headphones) — …"). A device without a level reads "… — connected, no level reported". Order: the Mac, devices with a level, devices without. The same name from `ioreg` and Bluetooth shows once (the reading with a level wins; `Batteries.merge`). Up to 14 lines. One reading at a time; the previous reading stays until the new one arrives.
 
+### 4.12c Self-check, log and warning (0.10)
+
+- Settings page "Self-check" (id `selfcheck`, graphite). Rows: Permissions, Two ⌘ taps and snippet keywords, Hyper key (Off when the switch is off), Keeper (Off when "Open at login" is off), Your file, iCloud file, The last run, Listener restarts. Marks: Fine (green), Look at this (amber), Off (grey). Refreshes every 2 s; "Check now" runs `checkAlive` on both listeners.
+- Log: `health.log` in the data folder. Lines "yyyy-MM-dd HH:mm:ss  text". Written for: start (with version), normal quit, "The last run ended unexpectedly" (a `running.flag` file written at start and removed at a clean quit), a listener revived or rebuilt, a tool stopped after its time limit, a crash (uncaught exception, or signal SEGV/ABRT/ILL/BUS/TRAP: one line, then the Mac's own handling). Trimmed to 400 lines (`HealthRule.trimmed`), roughly once per 100 writes.
+- Warning: each revive stores its time (defaults `listenerRestarts`); more than 3 within 24 h (`HealthRule.shouldWarn`) shows a red line in the bar and in the menu until "I looked" (Self-check) clears the list.
+- Test copies use their own data folder for the log.
+
 ### 4.12b Hardening (0.9)
 
 - Every external tool runs through `Shell.run(tool, args, seconds:)`: standard input closed, output read to the end, the tool terminated when the time limit passes (pmset 5 s, ioreg 8 s, system_profiler 12 s, shortcuts 15 s, launchctl 10 s, hidutil 5 s, networkQuality 60 s).

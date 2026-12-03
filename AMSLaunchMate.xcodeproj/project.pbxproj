@@ -50,6 +50,7 @@
 		CD5E9B347C8529BA763EBCC5 /* guide-web-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 0E01C7E125BD284D7C89A56C /* guide-web-day.png */; };
 		CE05B71AD74B49786B32DF66 /* guide-keys-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 08476B5A0528B7E0B9B9363A /* guide-keys-day.png */; };
 		D3F39E43AAC382EFB120DEFF /* guide-icloud-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 00F7F02BF054FB9580469F05 /* guide-icloud-day.png */; };
+		D66CA85AF22C75AE7D7CE16C /* Health.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73ABAD0EECBE62D9800E8CD0 /* Health.swift */; };
 		D6C6D1EDA91A60290CBF2183 /* guide-links-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 0814AD12B109C287C48B6F23 /* guide-links-night.png */; };
 		D89FC6BC7565036211C353D8 /* guide-files-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 809D3E6EEFF0295FF572E817 /* guide-files-day.png */; };
 		DDD93965E9ABC6876AEAADBF /* guide-hyper-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 0E5731C1065FA575659D3BDA /* guide-hyper-day.png */; };
@@ -85,6 +86,7 @@
 		6EBBFC7B3DA4EE560C7A2BA4 /* guide-bar-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-bar-day.png"; sourceTree = "<group>"; };
 		7168FB922D5769673B726F4C /* guide-alfred-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-alfred-night.png"; sourceTree = "<group>"; };
 		7357605B920018336BCB138C /* guide-actions-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-actions-night.png"; sourceTree = "<group>"; };
+		73ABAD0EECBE62D9800E8CD0 /* Health.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health.swift; sourceTree = "<group>"; };
 		7BA2AD0C383DCE586FB10E35 /* guide-collect-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-collect-day.png"; sourceTree = "<group>"; };
 		809D3E6EEFF0295FF572E817 /* guide-files-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-files-day.png"; sourceTree = "<group>"; };
 		8FCC353E6800D91530ADD515 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
@@ -157,6 +159,7 @@
 				E3F193E21C9CD6B62EF93535 /* CloudSync.swift */,
 				683CF891ECA8136E7C0CE142 /* FileSearch.swift */,
 				1D3109DC48E6DC3A2EF7912E /* Guide.swift */,
+				73ABAD0EECBE62D9800E8CD0 /* Health.swift */,
 				B7E9C7490847C31C37F2EEB1 /* Keeper.swift */,
 				959DD452990E4F7964C01A78 /* Keys.swift */,
 				B758377BB452D0F81BE91C17 /* KeyTap.swift */,
@@ -343,6 +346,7 @@
 				61CA941EC263125F8BA051DF /* CloudSync.swift in Sources */,
 				4A32F3C9C42D7ADBA202AFE2 /* FileSearch.swift in Sources */,
 				EF35A236B3FC77621C9E6572 /* Guide.swift in Sources */,
+				D66CA85AF22C75AE7D7CE16C /* Health.swift in Sources */,
 				3D6DEB9DA73A1373FCFC0D6B /* Keeper.swift in Sources */,
 				A1865F5E7507D1092DCFD584 /* KeyTap.swift in Sources */,
 				790C437E882D28A7D00EBF2E /* Keys.swift in Sources */,
@@ -482,7 +486,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 17;
+				CURRENT_PROJECT_VERSION = 18;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -490,7 +494,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.9;
+				MARKETING_VERSION = 0.10;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate;
 				PRODUCT_NAME = "AMS Launch Mate";
 				SDKROOT = macosx;
@@ -505,7 +509,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 17;
+				CURRENT_PROJECT_VERSION = 18;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -513,7 +517,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.9;
+				MARKETING_VERSION = 0.10;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate;
 				PRODUCT_NAME = "AMS Launch Mate";
 				SDKROOT = macosx;

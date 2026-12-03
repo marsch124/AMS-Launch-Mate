@@ -178,7 +178,9 @@ enum Shell {
         task.standardError = FileHandle.nullDevice
         task.standardInput = FileHandle.nullDevice
         guard (try? task.run()) != nil else { return "" }
-        let killer = DispatchWorkItem { if task.isRunning { task.terminate() } }
+        let killer = DispatchWorkItem {
+            if task.isRunning { task.terminate(); HealthLog.write("\((tool as NSString).lastPathComponent) hung and was stopped after \(Int(seconds)) s") }
+        }
         DispatchQueue.global().asyncAfter(deadline: .now() + seconds, execute: killer)
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         task.waitUntilExit()

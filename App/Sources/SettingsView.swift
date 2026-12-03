@@ -7,7 +7,7 @@ import LaunchCore
 // SwiftUI has a `Link` too; in this file `Link` means the user's link.
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case snippets, links, searches, shortNames, keys, bar, cloud, alfred, permissions, removed, guide, news
+    case snippets, links, searches, shortNames, keys, bar, cloud, alfred, permissions, selfCheck = "selfcheck", removed, guide, news
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -20,6 +20,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .cloud: return "iCloud"
         case .alfred: return "Bring over from Alfred"
         case .permissions: return "Permissions"
+        case .selfCheck: return "Self-check"
         case .removed: return "Removed"
         case .guide: return "How it works"
         case .news: return "What's new"
@@ -36,6 +37,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .cloud: return "icloud"
         case .alfred: return "square.and.arrow.down"
         case .permissions: return "lock.shield"
+        case .selfCheck: return "stethoscope"
         case .removed: return "archivebox"
         case .guide: return "questionmark.circle"
         case .news: return "sparkles"
@@ -52,6 +54,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .cloud: return Palette.cloud
         case .alfred: return Palette.alfred
         case .permissions: return Palette.permissions
+        case .selfCheck: return Palette.selfCheck
         case .removed: return Palette.removed
         case .guide: return Palette.guide
         case .news: return Palette.news
@@ -106,6 +109,7 @@ struct SettingsView: View {
         case .cloud: CloudPage(model: model, cloud: model.cloud)
         case .alfred: AlfredPage(model: model)
         case .permissions: PermissionsPage()
+        case .selfCheck: SelfCheckPage(model: model)
         case .removed: RemovedPage(model: model)
         case .guide: GuideView()
         case .news: NewsView()
@@ -1048,6 +1052,107 @@ private struct PermissionsPage: View {
         var now: [Permission: Bool] = [:]
         for p in Permission.allCases { now[p] = p.isGiven }
         if now != given { given = now }
+    }
+}
+
+// MARK: - Self-check (0.10)
+
+private struct SelfCheckRow: Identifiable {
+    let id: String
+    let title: String
+    /// true = fine, false = needs a look, nil = off / not applicable
+    let ok: Bool?
+    let detail: String
+}
+
+private struct SelfCheckPage: View {
+    @ObservedObject var model: AppModel
+    @State private var rows: [SelfCheckRow] = []
+    @State private var log: [String] = []
+    private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(page: .selfCheck) {
+                Button { AppDelegate.shared.checkListenersNow(); check() } label: { Label("Check now", systemImage: "arrow.clockwise") }
+                    .buttonStyle(.borderedProminent).tint(Palette.selfCheck).accessibilityIdentifier("selfCheckNow")
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    if model.listenerWarning {
+                        HStack {
+                            Label("A key listener had to be restarted more than 3 times in the last day.", systemImage: "exclamationmark.triangle.fill")
+                                .font(.callout).foregroundStyle(.red)
+                            Spacer()
+                            Button { HealthLog.clearWarning(); model.listenerWarning = false } label: { Label("I looked", systemImage: "checkmark") }
+                                .buttonStyle(.bordered).accessibilityIdentifier("clearListenerWarning")
+                        }
+                        Divider()
+                    }
+                    ForEach(rows) { row in
+                        HStack(alignment: .top, spacing: 10) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(row.title).font(.body.bold())
+                                Text(row.detail).font(.callout).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            switch row.ok {
+                            case true?: Label("Fine", systemImage: "checkmark.circle").font(.callout).foregroundStyle(Palette.colour(named: "green"))
+                            case false?: Label("Look at this", systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Palette.colour(named: "amber"))
+                            case nil: Label("Off", systemImage: "minus.circle").font(.callout).foregroundStyle(.secondary)
+                            }
+                        }
+                        .accessibilityIdentifier("selfcheck-\(row.id)")
+                        Divider()
+                    }
+                    Text("The log (last lines)").font(.body.bold())
+                    Text(log.isEmpty ? "Nothing logged yet." : log.joined(separator: "\n"))
+                        .font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary).textSelection(.enabled)
+                    HStack {
+                        Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: HealthLog.path)]) } label: { Label("Show the log in Finder", systemImage: "folder") }
+                            .buttonStyle(.bordered).accessibilityIdentifier("showLog")
+                        Button {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(log.joined(separator: "\n"), forType: .string)
+                        } label: { Label("Copy the log", systemImage: "doc.on.doc") }
+                            .buttonStyle(.bordered).accessibilityIdentifier("copyLog")
+                    }
+                }
+                .padding(.horizontal, 12)
+            }
+        }
+        .onAppear(perform: check)
+        .onReceive(timer) { _ in check() }
+    }
+
+    private func check() {
+        let app = AppDelegate.shared!
+        var out: [SelfCheckRow] = []
+        let keysOK = Permission.keys.isGiven && Permission.typing.isGiven
+        out.append(SelfCheckRow(id: "permissions", title: "Permissions", ok: keysOK,
+                                detail: keysOK ? "Input Monitoring and Accessibility are allowed." : "A permission is missing — see Permissions."))
+        out.append(SelfCheckRow(id: "tap", title: "Two ⌘ taps and snippet keywords", ok: app.keysAreWatched,
+                                detail: app.keysAreWatched ? "The listener is running." : "The listener is not running."))
+        if HyperSettings.isOn {
+            out.append(SelfCheckRow(id: "hyper", title: "Hyper key and your own keys", ok: app.hyperIsWatched,
+                                    detail: app.hyperIsWatched ? "The watcher is running." : "The watcher is not running."))
+        } else {
+            out.append(SelfCheckRow(id: "hyper", title: "Hyper key", ok: nil, detail: "The switch is off (Settings › Keys)."))
+        }
+        let keeper = KeeperJob.stateWord
+        out.append(SelfCheckRow(id: "keeper", title: "Opened again after a crash and at login", ok: keeper == "off" ? nil : keeper == "in-place",
+                                detail: keeper == "in-place" ? "The keeper is in place." : keeper == "off" ? "\"Open at login\" is off." : "The keeper is not set up — quit and open the app from Applications."))
+        out.append(SelfCheckRow(id: "file", title: "Your file", ok: model.notice == nil,
+                                detail: model.notice ?? "Read fine. \(model.store.dailyCopyNames().count) dated safety copies are kept."))
+        out.append(SelfCheckRow(id: "cloud", title: "iCloud file", ok: model.cloud.state == .damaged ? false : true,
+                                detail: model.cloud.state == .damaged ? "The shared file cannot be read — see iCloud." : "No problem reported."))
+        out.append(SelfCheckRow(id: "lastrun", title: "The last run", ok: !model.lastRunUnclean,
+                                detail: model.lastRunUnclean ? "It ended unexpectedly (crash, kill or power loss)." : "It ended normally."))
+        let n = HealthRule.recent(HealthLog.restarts, now: Date().timeIntervalSince1970).count
+        out.append(SelfCheckRow(id: "restarts", title: "Listener restarts, last 24 hours", ok: n <= HealthRule.limit,
+                                detail: "\(n) (a warning shows above 3)."))
+        rows = out
+        log = HealthLog.tail(12)
     }
 }
 

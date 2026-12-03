@@ -177,6 +177,12 @@ enum GuideData {
             GuideLine("Allow each once in System Settings, then reopen the app."),
             GuideLine("Without Accessibility, a snippet chosen in the bar goes to the clipboard."),
         ]),
+        GuidePart(title: "Self-check", symbol: "stethoscope", colour: Palette.selfCheck, picture: nil, lines: [
+            GuideLine("Settings › Self-check shows if each listener, the keeper and your file are fine."),
+            GuideLine("Check now wakes a listener the Mac switched off."),
+            GuideLine("A red line in the bar means a listener stopped more than 3 times in a day."),
+            GuideLine("The log lists starts, crashes and stuck tools; Show the log opens it."),
+        ]),
         GuidePart(title: "Signs in this app", symbol: "signpost.right", colour: Palette.guide, picture: nil, lines: []),
     ]
 
@@ -194,6 +200,7 @@ enum GuideData {
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
         GuideSign(sample: .symbol("checkmark.circle", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, done or in step with iCloud."),
+        GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.colour(named: "red")), meaning: "Red triangle in the bar or the menu: Alfred expands snippets too, the shared file cannot be read, or a key listener keeps stopping (Settings › Self-check)."),
         GuideSign(sample: .symbol("exclamationmark.triangle", Palette.colour(named: "amber")), meaning: "Amber triangle or amber words: needs your attention, such as a folder that cannot be reached, a newer app that wrote the shared file, or a key that another app uses already."),
         GuideSign(sample: .symbol("clock", Palette.colour(named: "amber")), meaning: "Amber clock: waiting for iCloud to bring the file to this Mac."),
         GuideSign(sample: .words("Red words", Palette.colour(named: "red")), meaning: "Something went wrong, such as Alfred expanding the same snippets, a key used twice inside Launch Mate or a shared file that cannot be read (a red triangle)."),
@@ -207,6 +214,14 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.10", date: "3 December 2026", sections: [
+            ("New", [
+                "Settings › Self-check (new page, graphite colour): one row each for permissions, the two ⌘ tap and snippet listener, the Hyper watcher, the keeper, your file, the iCloud file, the last run, and listener restarts in the last 24 hours — each marked Fine, Look at this or Off. A Check now button wakes a switched-off listener at once.",
+                "A log file (health.log, next to your file): every start, every normal quit, every listener the Mac switched off, every tool that hung and was stopped, and crashes. The last 12 lines show on the Self-check page; Show the log in Finder and Copy the log are buttons there. It keeps the last 400 lines.",
+                "The app now notices when its last run ended unexpectedly (crash, kill, power loss) and says so on the Self-check page and in the log.",
+                "A red warning in the bar and in the menu when a key listener had to be restarted more than 3 times within a day. I looked clears it.",
+            ]),
+        ]),
         Release(version: "0.9", date: "3 December 2026", sections: [
             ("New", [
                 "Typing bat, batt, bluetooth or devices now lists every connected device, with its kind: \"AirPods Pro (Headphones) — Case 70 % · L 95 % · R 92 %\", \"Magic Mouse — 45 %\". Before: only devices that told their level were shown, and only 6 lines. Now: a connected device that does not tell its level (many speakers and headsets) is still listed, last, as \"connected, no level reported\"; up to 14 lines; the same device is never shown twice.",

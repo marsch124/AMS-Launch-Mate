@@ -128,4 +128,16 @@ final class TimerAskTests: XCTestCase {
         XCTAssertTrue(TimerAsk.asked("tim"))
         XCTAssertFalse(TimerAsk.asked("ti"))
     }
+
+    func testHealthRule() {
+        let now = 1_000_000.0
+        XCTAssertFalse(HealthRule.shouldWarn(restarts: [now - 10, now - 20, now - 30], now: now))     // 3 = still fine
+        XCTAssertTrue(HealthRule.shouldWarn(restarts: [now - 10, now - 20, now - 30, now - 40], now: now))
+        XCTAssertFalse(HealthRule.shouldWarn(restarts: [now - 90_000, now - 91_000, now - 92_000, now - 93_000], now: now)) // older than a day
+        let log = (1...450).map { "line \($0)" }.joined(separator: "\n")
+        let cut = HealthRule.trimmed(log)
+        XCTAssertEqual(cut.split(separator: "\n").count, 400)
+        XCTAssertTrue(cut.hasPrefix("line 51\n"))
+        XCTAssertTrue(HealthRule.line("x", at: Date(timeIntervalSince1970: 0), calendar: Calendar(identifier: .gregorian)).hasSuffix("  x"))
+    }
 }
