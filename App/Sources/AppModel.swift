@@ -73,12 +73,25 @@ final class AppModel: ObservableObject {
     /// The last speed test and when; `speedRunning` while one runs.
     @Published var speed: (result: SpeedResult, at: Date)?
     @Published var speedRunning = false
-    /// The last 10 speed tests, newest first, kept on this Mac (UserDefaults).
-    @Published var speedHistory: [SpeedRecord] = {
-        guard let data = UserDefaults.standard.data(forKey: "speedHistory") else { return [] }
-        return (try? JSONDecoder().decode([SpeedRecord].self, from: data)) ?? []
+    /// Every speed test, newest first, kept on this Mac (speed-log.json) with the connection and your comment (0.17).
+    /// Before 0.17: only the last 10, two numbers each (UserDefaults); those are brought over once.
+    @Published var speedLog: [SpeedLogEntry] = {
+        if let log = SpeedLogging.load() { return log }
+        guard let data = UserDefaults.standard.data(forKey: "speedHistory"),
+              let old = try? JSONDecoder().decode([SpeedRecord].self, from: data) else { return [] }
+        return SpeedLog.migrated(from: old)
     }() {
-        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(speedHistory), forKey: "speedHistory") }
+        didSet { SpeedLogging.save(speedLog) }
+    }
+    @Published var lastExport: (at: Date, count: Int, url: URL)?
+    @Published var exportProblem: String?
+    func exportSpeedLog() {
+        let r = SpeedLogging.export(speedLog)
+        if let url = r.url { lastExport = (Date(), speedLog.count, url); exportProblem = nil } else { exportProblem = r.problem }
+    }
+    func setComment(_ text: String, for id: String) {
+        guard let i = speedLog.firstIndex(where: { $0.id == id }) else { return }
+        speedLog[i].comment = text
     }
     /// The network lines (addresses, Wi-Fi, ping) and when they were read; read again when older than 30 seconds.
     @Published var network: (info: NetworkInfo, at: Date)?

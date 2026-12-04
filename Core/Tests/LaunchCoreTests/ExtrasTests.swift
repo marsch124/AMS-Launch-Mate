@@ -225,4 +225,21 @@ final class TimerAskTests: XCTestCase {
         for i in 0..<12 { list = SpeedHistory.adding(SpeedRecord(at: Date(timeIntervalSince1970: Double(i)), downMbit: Double(i), upMbit: 1), to: list) }
         XCTAssertEqual(list.count, 10); XCTAssertEqual(list.first?.downMbit, 11)
     }
+
+    func testSpeedLogKeepsAllAndWritesCSV() throws {
+        var log: [SpeedLogEntry] = []
+        for i in 0..<25 { log = SpeedLog.adding(SpeedLogEntry(at: Date(timeIntervalSince1970: Double(i) * 60), downMbit: Double(i), upMbit: 1), to: log) }
+        XCTAssertEqual(log.count, 25)
+        XCTAssertEqual(SpeedLog.migrated(from: [SpeedRecord(at: Date(), downMbit: 5, upMbit: 2)]).first?.downMbit, 5)
+        XCTAssertEqual(SpeedLog.connection(router: "192.168.188.1", modemAddress: "192.168.188.1"), "Mobile modem (SIM card)")
+        XCTAssertEqual(SpeedLog.connection(router: "10.0.0.1", modemAddress: "192.168.188.1"), "Wi-Fi or other network")
+        let e = SpeedLogEntry(at: Date(timeIntervalSince1970: 0), downMbit: 12.34, upMbit: 3, pingMs: 20, wifi: ["a", "b"], comment: "In the \"kitchen\", slow")
+        let csv = SpeedLog.csv([e], timeZone: TimeZone(identifier: "UTC")!)
+        XCTAssertTrue(csv.contains("1970-01-01,00:00:00,12.3,3.0,,20,"))
+        XCTAssertTrue(csv.contains("a | b"))
+        XCTAssertTrue(csv.contains("\"In the \"\"kitchen\"\", slow\""))
+        // An older file without the new fields still reads.
+        let old = #"{"at":0,"downMbit":1,"upMbit":2}"#.data(using: .utf8)!
+        XCTAssertEqual(try JSONDecoder().decode(SpeedLogEntry.self, from: old).comment, "")
+    }
 }

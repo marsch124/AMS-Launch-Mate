@@ -648,7 +648,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let self else { return }
                 if let result {
                     self.model.speed = (result, Date())
-                    self.model.speedHistory = SpeedHistory.adding(SpeedRecord(at: Date(), downMbit: result.downMbit, upMbit: result.upMbit), to: self.model.speedHistory)
+                    let entry = SpeedLogEntry(at: Date(), downMbit: result.downMbit, upMbit: result.upMbit, responsiveness: result.responsiveness)
+                    self.model.speedLog = SpeedLog.adding(entry, to: self.model.speedLog)
+                    // What the Mac was connected to: read now (about 10 seconds), filled into the same line.
+                    Task.detached {
+                        let full = SpeedLogging.describe(entry, demo: demo)
+                        await MainActor.run {
+                            if let i = self.model.speedLog.firstIndex(where: { $0.id == entry.id }) {
+                                var keep = full; keep.comment = self.model.speedLog[i].comment
+                                self.model.speedLog[i] = keep
+                            }
+                        }
+                    }
                 }
                 self.model.speedRunning = false
                 // 0.16.2: a sound when the test is over (Ping = done, Basso = it did not work).
@@ -745,6 +756,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             openSettings(page: "keys")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("newKey"), object: nil) }
         case "speedwindow": openSpeedWindow()   // check link: opens the Speed window
+        case "speedexport": model.exportSpeedLog()   // check link: same as the Export all to iCloud button
         case "card": if part == "close" { card.hide() } else { card.show(sticky: true) }
         case "snippets": bar.open(snippetsOnly: true)
         case "lastfiles":   // for pictures: the last files of the first app that fits ?q=

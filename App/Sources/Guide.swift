@@ -204,6 +204,7 @@ enum GuideData {
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, done or in step with iCloud."),
+        GuideSign(sample: .symbol("text.bubble", Palette.colour(for: .answer)), meaning: "Speech bubble beside a test in the Speed window's history: you wrote a comment on it."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.colour(named: "green")), meaning: "Green tick in the Speed window: very good or good. Only there, only for a verdict; the graph lines never use green."),
         GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.colour(named: "amber")), meaning: "Amber triangle in the Speed window: so-so. Only there, only for a verdict."),
         GuideSign(sample: .symbol("xmark.octagon.fill", Palette.colour(named: "red")), meaning: "Red cross in an octagon in the Speed window: bad. Only there, only for a verdict."),
@@ -221,6 +222,21 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.17", date: "5 December 2026", sections: [
+            ("New", [
+                "Every speed test is kept. Before: only the last 10 tests, with just download and upload, and they were lost with \"Remove history\". Now: all tests stay on this Mac, each with the connection it used: ping, web address lookup, Wi-Fi signal and details, router, DNS server, this Mac's address, the public address, and whether it was the SIM modem or another network. For the SIM modem it also writes the SIM card's plan, the day the card started, and the modem's signal bars (read from AMS SimCard Menu, which is never changed). The 10 old tests are brought over.",
+                "Export all to iCloud. A new button in the Speed window's history box writes one file with every test: Documents/03 Home/02 IT/01 SW/AMS Launch Mate/speed-history.csv. It opens in Numbers and Excel, oldest test first. Press it again any time; the file is made fresh from everything, with your latest comments. \"Show in Finder\" appears after an export.",
+                "Comments. Click a test in the history to write a comment (Cancel, or Save with ⌘↩; Return starts a new line). A small speech bubble marks tests that have one, and the comment is in the export.",
+                "\"Remove history\" now asks first, and says the exported file stays.",
+            ]),
+            ("Fixed", [
+                "The app closed by itself when the mouse pointer was over a graph in the Speed window before the graph had its first value (0.16.2 and 0.16.3). Now nothing happens until there is a value.",
+            ]),
+            ("Good to know", [
+                "The Wi-Fi network's name is not in the file: macOS hides it from apps. The router address, public address, channel and the SIM card line tell the networks apart. Comments are the place for \"hotel\", \"balcony\" and so on.",
+                "The connection is read about 10 seconds after a test ends, so the line first appears with only the speeds. Tests from before 0.17 have only download and upload.",
+            ]),
+        ]),
         Release(version: "0.16.3", date: "5 December 2026", sections: [
             ("New", [
                 "A switch for the sound. Before: the Ping / Basso sound at the end of a speed test could not be turned off. Now: Settings › The bar has \"Sound when the speed test ends\" (on to begin with).",

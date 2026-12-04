@@ -115,6 +115,8 @@ struct SpeedView: View {
     var runTest: () -> Void
     var close: () -> Void
     @State private var testStart: Date?
+    @State private var commenting: SpeedLogEntry?
+    @State private var confirmRemove = false
     private let blue = Palette.colour(for: .answer)
 
     /// What each measurement means, in plain words.
@@ -250,25 +252,56 @@ struct SpeedView: View {
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
                 GroupBox {
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text("Earlier speed tests").font(.caption.bold()).foregroundStyle(blue)
                             Spacer()
-                            if !model.speedHistory.isEmpty {
-                                Button("Remove history") { model.speedHistory = [] }.controlSize(.small)
+                            if !model.speedLog.isEmpty {
+                                Button("Remove history") { confirmRemove = true }.controlSize(.small)
                             }
                         }
-                        if model.speedHistory.isEmpty {
-                            Text("None yet. The last 10 tests are kept on this Mac.").font(.caption).foregroundStyle(.secondary)
+                        if model.speedLog.isEmpty {
+                            Text("None yet. Every test is kept on this Mac, with the connection it used.").font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Text("\(model.speedLog.count) tests kept. The last 10 are shown; click one to add a comment.").font(.caption2).foregroundStyle(.secondary)
                         }
-                        ForEach(Array(model.speedHistory.enumerated()), id: \.offset) { _, r in
+                        ForEach(model.speedLog.prefix(10)) { r in
                             let level = min(SpeedVerdict.download(r.downMbit).level, SpeedVerdict.upload(r.upMbit).level)
-                            HStack(spacing: 6) {
-                                Image(systemName: mark(level).symbol).foregroundStyle(mark(level).colour).frame(width: 16)
-                                Text(r.at.formatted(date: .abbreviated, time: .shortened)).font(.caption)
+                            Button { commenting = r } label: {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: mark(level).symbol).foregroundStyle(mark(level).colour).frame(width: 16)
+                                        Text(r.at.formatted(date: .abbreviated, time: .shortened)).font(.caption)
+                                        if !r.comment.isEmpty { Image(systemName: "text.bubble").font(.caption).foregroundStyle(blue) }
+                                        Spacer()
+                                        Text(String(format: "↓ %.1f   ↑ %.1f Mbit/s", r.downMbit, r.upMbit)).font(.caption.monospacedDigit())
+                                    }
+                                    let detail = [r.connection.hasPrefix("Mobile") ? "SIM modem" + (r.simPlan.isEmpty ? "" : " · \(r.simPlan)") : (r.connection.isEmpty ? "" : "Wi-Fi"),
+                                                  r.signalDbm.map { "\($0) dBm" } ?? "", r.comment].filter { !$0.isEmpty }.joined(separator: " · ")
+                                    if !detail.isEmpty {
+                                        Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(2).padding(.leading, 22)
+                                    }
+                                }.contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                        }
+                        Divider()
+                        Button { model.exportSpeedLog() } label: {
+                            Label("Export all to iCloud", systemImage: "icloud.and.arrow.up").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent).tint(blue).disabled(model.speedLog.isEmpty)
+                        .accessibilityIdentifier("speedExport")
+                        if let x = model.lastExport {
+                            HStack {
+                                Text("Exported \(x.count) tests at \(x.at.formatted(date: .omitted, time: .standard)).").font(.caption)
                                 Spacer()
-                                Text(String(format: "↓ %.1f   ↑ %.1f Mbit/s", r.downMbit, r.upMbit)).font(.caption.monospacedDigit())
+                                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([x.url]) }.controlSize(.small)
                             }
+                            Text("File: Documents/03 Home/02 IT/01 SW/AMS Launch Mate/\(SpeedLogging.exportName)").font(.caption2).foregroundStyle(.secondary)
+                        } else if let p = model.exportProblem {
+                            Text(p).font(.caption).foregroundStyle(Palette.colour(named: "red"))
+                        } else {
+                            Text("One file (a sheet Numbers and Excel open) with every test: speeds, ping, Wi-Fi details, SIM card, router, addresses and your comments.")
+                                .font(.caption2).foregroundStyle(.secondary)
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -283,11 +316,48 @@ struct SpeedView: View {
             model.readNetwork()
         }
         .onDisappear { monitor.stop() }
+        .sheet(item: $commenting) { entry in
+            CommentSheet(entry: entry, blue: blue) { text in model.setComment(text, for: entry.id); commenting = nil } cancel: { commenting = nil }
+        }
+        .alert("Remove all \(model.speedLog.count) tests from this Mac?", isPresented: $confirmRemove) {
+            Button("Remove", role: .destructive) { model.speedLog = [] }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("The file already exported to iCloud stays as it is.") }
         .onChange(of: model.speedRunning) { _, running in testStart = running ? Date() : nil; monitor.mark(start: running) }
     }
 }
 
 /// A small line graph: the last 60 seconds, newest on the right; a gap where there was no answer.
+/// A test's comment: Cancel (Esc) and Save; Return makes a new line.
+private struct CommentSheet: View {
+    let entry: SpeedLogEntry
+    let blue: Color
+    var save: (String) -> Void
+    var cancel: () -> Void
+    @State private var text = ""
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Comment").font(.headline).foregroundStyle(blue)
+            Text(entry.at.formatted(date: .complete, time: .standard) + String(format: " · ↓ %.1f ↑ %.1f Mbit/s", entry.downMbit, entry.upMbit))
+                .font(.caption).foregroundStyle(.secondary)
+            if !entry.connection.isEmpty {
+                Text([entry.connection, entry.simPlan, entry.router.isEmpty ? "" : "router \(entry.router)", entry.publicIP.isEmpty ? "" : "public \(entry.publicIP)"]
+                        .filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+            }
+            TextEditor(text: $text).font(.body).frame(height: 110)
+                .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.secondary.opacity(0.4)))
+                .accessibilityIdentifier("speedComment")
+            HStack {
+                Spacer()
+                Button("Cancel", action: cancel).keyboardShortcut(.cancelAction)
+                Button("Save") { save(text) }.buttonStyle(.borderedProminent).tint(blue).keyboardShortcut(.return, modifiers: .command)
+            }
+        }
+        .padding(14).frame(width: 420)
+        .onAppear { text = entry.comment }
+    }
+}
+
 struct GraphMark { let secondsAgo: Int; let start: Bool }
 
 private struct Graph: View {
@@ -305,7 +375,7 @@ private struct Graph: View {
 
     private func pick(_ x: CGFloat, _ width: CGFloat) {
         let ago = Int((59 - x / max(width, 1) * 59).rounded())
-        picked = (0...(samples.count - 1)).contains(ago) ? ago : nil
+        picked = (ago >= 0 && ago < samples.count) ? ago : nil
     }
 
     var body: some View {
