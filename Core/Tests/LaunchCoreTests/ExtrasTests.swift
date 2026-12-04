@@ -151,4 +151,20 @@ final class TimerAskTests: XCTestCase {
         for _ in 0..<12 { uses.note("app:/b") }
         XCTAssertEqual(Ranking.results(typed: "mail", candidates: [a, b], uses: uses).first?.title, "Mail Companion Extra Long Name")
     }
+
+    func testPickAfterTypedWordGoesFirstForThatWord() {
+        let a = Candidate(id: "app:/a", kind: .app, title: "Mail")
+        let b = Candidate(id: "app:/b", kind: .app, title: "Maps")
+        var uses = Uses()
+        for _ in 0..<4 { uses.note("app:/b", typed: "m") }
+        XCTAssertEqual(Ranking.results(typed: "m", candidates: [a, b], uses: uses).first?.title, "Maps")
+        // never typed "ma": falls back to what was picked after "m"
+        XCTAssertEqual(Ranking.results(typed: "ma", candidates: [a, b], uses: uses).first?.title, "Maps")
+        // another word has its own habits
+        uses.note("app:/a", typed: "mai")
+        XCTAssertEqual(Ranking.results(typed: "mai", candidates: [a, b], uses: uses).first?.title, "Mail")
+        // old file without byWord still reads
+        let old = try? JSONDecoder().decode(Uses.self, from: Data(#"{"byKey":{}}"#.utf8))
+        XCTAssertEqual(old, Uses())
+    }
 }

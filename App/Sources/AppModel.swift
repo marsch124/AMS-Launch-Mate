@@ -164,8 +164,8 @@ final class AppModel: ObservableObject {
     /// Called now and then while a save problem shows.
     func retrySave() { if saveProblem != nil { save() } }
 
-    func notePick(_ key: String) {
-        uses.note(key)
+    func notePick(_ key: String, typed: String = "") {
+        uses.note(key, typed: typed)
         if !AppModel.isDemo { store.saveUses(uses) }
     }
 

@@ -267,6 +267,9 @@ Command `ownsettings` (`MacAction.ownSettings`, first in `MacAction.all`): title
 ### 4.21 Scrolling list (0.8)
 `AppModel.maxLines` = 40 (was 9) caps the lines of the bar, the snippet picker and file lists (`Ranking.results`, `FileRanking` default limit 40). `BarView.scrolling` wraps the list (all three looks; in Preview only the list, not the preview pane) in a vertical ScrollView, `maxHeight` 340 (about nine lines), height fits the content when shorter. Each row has `.id("barRow-<index>")`; a change of `state.selected` scrolls to it. 
 
+### 4.24 Learning per typed word (0.13)
+`Uses.byWord` (picks.json, optional key, old files still read) counts picks per "typed word + line id" (`Uses.note(_:typed:)`, typed word = plain text, trimmed). `Ranking.worth` adds, for the typed word, min(60, 12·log2(1+count)) + 10 if picked in the last 7 days, on top of the general habit (4.22). A word with no picks of its own uses the longest shorter start that has some ("ma" → "m"); once anything was picked after the exact word, only those lines get the bonus. Empty bar unchanged. Test: `testPickAfterTypedWordGoesFirstForThatWord`.
+
 ### 4.23 ⌘1–⌘9 back (0.12)
 Since 0.12 ⌘1–⌘9 run the 1st–9th line of `state.lines` (the order seen on screen, also in Coloured groups) as ↩ does; ignored when fewer lines. Rows 1–9 show "⌘n" (the chosen row shows "↩ verb"; Slim list: "kind · ⌘n"). Rows from the 10th have none. Ranking (4.22) is unchanged. Table row "⌘1 … ⌘9 | the action of that line, as ↩ does" is valid again.
 

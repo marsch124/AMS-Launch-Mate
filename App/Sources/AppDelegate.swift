@@ -381,7 +381,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: What a line in the bar does
 
     private func run(_ line: Candidate, alt: Bool) {
-        model.notePick(line.id)
+        model.notePick(line.id, typed: bar.state.typed)
         switch line.kind {
         case .app:
             guard let app = model.app(for: line) else { return }

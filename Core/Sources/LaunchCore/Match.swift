@@ -33,10 +33,37 @@ public struct Use: Codable, Equatable {
 
 public struct Uses: Codable, Equatable {
     public var byKey: [String: Use]
-    public init(byKey: [String: Use] = [:]) { self.byKey = byKey }
+    /// What was picked after exactly this typed word (0.13). Key: "word" + US separator + line id.
+    public var byWord: [String: Use]
+    public init(byKey: [String: Use] = [:], byWord: [String: Use] = [:]) { self.byKey = byKey; self.byWord = byWord }
 
-    public mutating func note(_ key: String, now: Date = Date()) {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        byKey = try c.decode([String: Use].self, forKey: .byKey)
+        byWord = try c.decodeIfPresent([String: Use].self, forKey: .byWord) ?? [:]
+    }
+
+    static let sep = "\u{1F}"
+
+    public mutating func note(_ key: String, typed: String = "", now: Date = Date()) {
         byKey[key] = Use(count: (byKey[key]?.count ?? 0) + 1, last: now)
+        let w = Match.plain(typed).trimmingCharacters(in: .whitespaces)
+        if !w.isEmpty {
+            let k = w + Uses.sep + key
+            byWord[k] = Use(count: (byWord[k]?.count ?? 0) + 1, last: now)
+        }
+    }
+
+    /// What was picked after this typed word; if never typed, after the longest shorter start of it.
+    func wordUse(_ id: String, typed q: String) -> Use? {
+        var w = q
+        while !w.isEmpty {
+            if let u = byWord[w + Uses.sep + id] { return u }
+            // Only fall back when nothing at all was picked after this exact word.
+            if byWord.keys.contains(where: { $0.hasPrefix(w + Uses.sep) }) { return nil }
+            w.removeLast()
+        }
+        return nil
     }
 }
 
@@ -97,6 +124,11 @@ public enum Ranking {
         if let use = uses.byKey[c.id] {
             base += min(40, 7 * log2(1 + Double(use.count)))        // picked often
             if now.timeIntervalSince(use.last) < 7 * 86_400 { base += 10 }   // picked this week
+        }
+        // Picked after exactly this typed word (or its longest shorter start): counts most, newer picks more.
+        if let u = uses.wordUse(c.id, typed: q) {
+            base += min(60, 12 * log2(1 + Double(u.count)))
+            if now.timeIntervalSince(u.last) < 7 * 86_400 { base += 10 }
         }
         return base
     }

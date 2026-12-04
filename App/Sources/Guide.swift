@@ -215,6 +215,12 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.13", date: "4 December 2026", sections: [
+            ("New", [
+                "The bar remembers what you pick after each typed word. Before: one habit list for everything. Now: if you type m and always pick AMS Mail Companion, that line stands first for m; for s it may be Safari. A word you never typed before uses what you picked after its first letters (ma uses m).",
+                "Newer picks count more than old ones (this week gets a bonus), so the list follows what you do now. ⌘1 is your usual choice for that word.",
+            ]),
+        ]),
         Release(version: "0.12.1", date: "4 December 2026", sections: [
             ("Changed", [
                 "The bar now follows your habits more strongly. Before: picking a line often added up to 20 points to its place (about 4 per doubling) and 5 for this week. Now: up to 40 points (7 per doubling; picked 12 times is worth about 26) and 10 for this week. What you pick most stands higher, even when another line matches the typed letters a little better. An exact short name still comes first.",
