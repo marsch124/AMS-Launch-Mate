@@ -167,4 +167,32 @@ final class TimerAskTests: XCTestCase {
         let old = try? JSONDecoder().decode(Uses.self, from: Data(#"{"byKey":{}}"#.utf8))
         XCTAssertEqual(old, Uses())
     }
+
+    // 0.14: network lines.
+    func testNetworkLinesParseAndAsk() {
+        XCTAssertTrue(NetworkInfo.asked("ip")); XCTAssertTrue(NetworkInfo.asked("pin")); XCTAssertTrue(NetworkInfo.asked("wifi"))
+        XCTAssertFalse(NetworkInfo.asked("ipad")); XCTAssertFalse(NetworkInfo.asked("pi"))
+        let profiler = """
+        Wi-Fi:
+              Interfaces:
+                en0:
+                  Status: Connected
+                  Current Network Information:
+                    <redacted>:
+                      PHY Mode: 802.11n
+                      Channel: 3 (2GHz, 20MHz)
+                      Signal / Noise: -39 dBm / -95 dBm
+                      Transmit Rate: 72
+                  Other Local Wi-Fi Networks:
+                    <redacted>:
+                      Signal / Noise: -80 dBm / -95 dBm
+        """
+        XCTAssertEqual(NetworkInfo.wifi(profiler: profiler), ["Wi-Fi signal: Excellent (-39 dBm)", "Wi-Fi: 802.11n · channel 3 (2GHz · 20MHz) · 72 Mbit/s"])
+        XCTAssertEqual(NetworkInfo.wifi(profiler: "Wi-Fi:\n Status: Off"), ["Wi-Fi: not connected"])
+        let p = NetworkInfo.ping(output: "3 packets transmitted, 3 packets received, 0.0% packet loss\nround-trip min/avg/max/stddev = 60.485/93.078/119.916/24.601 ms")
+        XCTAssertEqual(p.ms, 93); XCTAssertEqual(p.received, 3); XCTAssertEqual(p.sent, 3)
+        XCTAssertNil(NetworkInfo.ping(output: "3 packets transmitted, 0 packets received, 100.0% packet loss").ms)
+        XCTAssertEqual(NetworkInfo.cleanAddress("62.87.103.165\n"), "62.87.103.165")
+        XCTAssertEqual(NetworkInfo.cleanAddress("<html>error</html>"), "")
+    }
 }

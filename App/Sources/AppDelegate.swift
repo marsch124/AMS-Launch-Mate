@@ -445,7 +445,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             bar.flash("Timer stopped")
         case .answer where line.id == "timer:hint":
             return
-        case .answer where line.id == "battery:reading" || line.id == "speed:running" || line.id == "battery:none":
+        case .answer where line.id == "battery:reading" || line.id == "speed:running" || line.id == "battery:none" || line.id == "net:reading":
             return
         case .answer:
             copy(line.title)

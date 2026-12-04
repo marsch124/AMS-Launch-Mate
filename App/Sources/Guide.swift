@@ -88,6 +88,7 @@ enum GuideData {
             GuideLine("Switch day and night look turns the whole Mac light or dark."),
             GuideLine("Type batt for every connected device: Mac, keyboard, mouse, headphones, speakers."),
             GuideLine("Internet speed test measures in about 20 seconds."),
+            GuideLine("Type ip, wifi, net or ping for blue lines with your Wi-Fi signal, addresses and ping."),
             GuideLine("Type timer 3 for a 3 minute timer; timer 30s or timer 2h also work."),
         ]),
         GuidePart(title: "Apple Shortcuts", symbol: "square.2.layers.3d", colour: Palette.colour(for: .command), picture: "guide-shortcuts", lines: [
@@ -191,7 +192,7 @@ enum GuideData {
         GuideSign(sample: .symbol("link", Palette.colour(for: .link)), meaning: "Orange: a link."),
         GuideSign(sample: .symbol("text.cursor", Palette.colour(for: .snippet)), meaning: "Magenta: a snippet."),
         GuideSign(sample: .symbol("command", Palette.colour(for: .command)), meaning: "Indigo: a Mac command."),
-        GuideSign(sample: .symbol("equal.circle", Palette.colour(for: .answer)), meaning: "Blue: an answer — a sum, a conversion, a battery level, a speed or a timer."),
+        GuideSign(sample: .symbol("equal.circle", Palette.colour(for: .answer)), meaning: "Blue: an answer — a sum, a conversion, a battery level, a speed, an address, Wi-Fi or ping, or a timer."),
         GuideSign(sample: .symbol("magnifyingglass", Palette.colour(for: .link)), meaning: "Orange magnifier: a web search."),
         GuideSign(sample: .words("Snippets only", Palette.snippets), meaning: "The bar is the snippet picker: only snippets are found."),
         GuideSign(sample: .capsule("rl"), meaning: "What you type: a short name or a snippet keyword."),
@@ -215,6 +216,15 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.14", date: "4 December 2026", sections: [
+            ("New", [
+                "Network lines in the bar. Before: the network had only the speed test (type speed: Download, Upload, Responsiveness, about 20 seconds). Now: type ip, wifi, net, network, ping or address and up to 5 blue lines appear: the Wi-Fi signal as a word and in dBm (Excellent, Good, Fair or Weak), the Wi-Fi line (standard, channel, speed in Mbit/s), This Mac (the address inside your home or office network), Public (the address the internet sees) and Ping (3 pings to 1.1.1.1, shown as for example 12 ms, 3 of 3 answered).",
+                "Return on a line copies it. The lines are read in the background (about 10 seconds) and kept for 30 seconds, so typing again right away is instant.",
+            ]),
+            ("Good to know", [
+                "Only the Public address asks the internet: one question to api.ipify.org, nothing else is sent. The Wi-Fi network name is not shown, because macOS hides it from apps. The speed test is unchanged.",
+            ]),
+        ]),
         Release(version: "0.13", date: "4 December 2026", sections: [
             ("New", [
                 "The bar remembers what you pick after each typed word. Before: one habit list for everything. Now: if you type m and always pick AMS Mail Companion, that line stands first for m; for s it may be Safari. A word you never typed before uses what you picked after its first letters (ma uses m).",

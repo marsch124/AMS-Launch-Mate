@@ -204,6 +204,14 @@ Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as
 - If the bar was closed while the test ran, a small window shows the same three lines when it ends, with a Close button (Esc closes it).
 - The last result is kept in memory (and in the picks-style file `speed.json`). Typing "speed" shows it as three answer lines with the time of the test as grey words ("Tested 14:32"), above the command line. If the test fails (no network, the tool missing), a red line says "The speed test could not run".
 
+### 4.13b Network lines (0.14)
+
+- Typing ip, wifi, net, network, ping or address (found by those words) shows blue Answer lines. Before 0.14 only the speed test (4.13) existed; it is unchanged.
+- The lines are read in the background by `NetworkReader` (App/Sources/MacExtras.swift) through `AppModel.readNetwork`; the rules are in `NetworkInfo` (Core/Sources/LaunchCore/Extras.swift). A read takes about 10 seconds and is cached for 30 seconds.
+- Lines: Wi-Fi signal word with dBm (Excellent, Good, Fair, Weak); Wi-Fi line (standard, channel, speed in Mbit/s); "This Mac: <local IP>"; "Public: <address>"; "Ping: N ms" (3 pings to 1.1.1.1, "3 of 3 answered").
+- The Public address is asked once from api.ipify.org; nothing else is sent. The Wi-Fi network name is not shown (macOS hides it from apps). ↩ on a line copies it.
+- Tests: 110 rule tests (1 new for `NetworkInfo`).
+
 ### 4.14 File search (0.3)
 
 Kind "File", colour olive (`Palette.files`), heading "Files" in the Coloured groups look. Nothing is sent anywhere: the bar only reads Spotlight's list (the Mac's own file index). For Desktop, Documents and Downloads the Mac may ask once whether Launch Mate may read them.

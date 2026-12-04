@@ -199,6 +199,21 @@ enum SpeedTester {
     }
 }
 
+// MARK: Network lines (0.14): addresses, Wi-Fi, ping
+
+enum NetworkReader {
+    static func read() -> NetworkInfo {
+        var ip = ""
+        for port in ["en0", "en1"] where ip.isEmpty {
+            ip = Shell.run("/usr/sbin/ipconfig", ["getifaddr", port], seconds: 3).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let wifi = NetworkInfo.wifi(profiler: Shell.run("/usr/sbin/system_profiler", ["SPAirPortDataType"], seconds: 12))
+        let ping = NetworkInfo.ping(output: Shell.run("/sbin/ping", ["-c", "3", "-q", "-t", "6", "1.1.1.1"], seconds: 10))
+        let pub = NetworkInfo.cleanAddress(Shell.run("/usr/bin/curl", ["-s", "-m", "5", "https://api.ipify.org"], seconds: 7))
+        return NetworkInfo(localIP: ip, publicIP: pub, wifi: wifi, pingMs: ping.ms, pingReceived: ping.received, pingSent: ping.sent)
+    }
+}
+
 // MARK: Day and night for the whole Mac
 
 enum DayNight {

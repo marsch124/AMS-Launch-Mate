@@ -70,7 +70,7 @@ final class BarController: NSObject, NSWindowDelegate {
         self.model = model
         super.init()
         // Battery levels and the speed test arrive later: the lines follow while the bar is open.
-        let later = model.$batteries.map { _ in () }.merge(with: model.$speedRunning.map { _ in () })
+        let later = model.$batteries.map { _ in () }.merge(with: model.$speedRunning.map { _ in () }).merge(with: model.$network.map { _ in () })
             .merge(with: model.files.$result.map { _ in () }).merge(with: model.$collection.map { _ in () })
         looker.onEnd = { [weak self] in
             guard let self, self.isOpen else { return }
@@ -502,7 +502,7 @@ struct BarView: View {
         if line.id.hasPrefix("search:") { return "Search" }
         if line.id.hasPrefix("timer:start:") { return "Start" }
         if line.id.hasPrefix("timer:stop:") { return "Stop" }
-        if line.id == "battery:reading" || line.id == "speed:running" || line.id == "file:searching" { return "Wait" }
+        if line.id == "battery:reading" || line.id == "speed:running" || line.id == "net:reading" || line.id == "file:searching" { return "Wait" }
         if line.id == "file:hint" || line.id == "file:none" || line.id == "timer:hint" { return "" }
         if line.id.hasPrefix("collect:") { return "Do it" }
         switch line.kind {
@@ -576,6 +576,9 @@ struct LineIcon: View {
             return Command(rawValue: String(line.id.dropFirst("command:".count)))?.symbol ?? line.kind.symbol
         case .answer where line.id.hasPrefix("battery:"): return "battery.75percent"
         case .answer where line.id.hasPrefix("speed:"): return "speedometer"
+        case .answer where line.id.hasPrefix("net:Wi-Fi"): return "wifi"
+        case .answer where line.id.hasPrefix("net:Ping"): return "waveform.path.ecg"
+        case .answer where line.id.hasPrefix("net:"): return "network"
         case .answer where line.id.hasPrefix("timer:"): return "timer"
         case .file where line.id.hasPrefix("collect:"):
             return FileCollection.Action(rawValue: String(line.id.dropFirst("collect:".count)))?.symbol ?? "tray.full"

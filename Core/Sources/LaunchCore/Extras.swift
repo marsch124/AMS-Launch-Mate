@@ -339,6 +339,93 @@ public struct SpeedResult: Equatable {
     }
 }
 
+// MARK: Network lines: addresses, Wi-Fi, ping (0.14)
+
+public struct NetworkInfo: Equatable {
+    public var localIP: String
+    public var publicIP: String
+    public var wifi: [String]
+    public var pingMs: Int?
+    public var pingReceived: Int
+    public var pingSent: Int
+    public init(localIP: String = "", publicIP: String = "", wifi: [String] = [], pingMs: Int? = nil, pingReceived: Int = 0, pingSent: Int = 0) {
+        self.localIP = localIP; self.publicIP = publicIP; self.wifi = wifi
+        self.pingMs = pingMs; self.pingReceived = pingReceived; self.pingSent = pingSent
+    }
+
+    /// (title, detail) pairs for the bar.
+    public var lines: [(title: String, detail: String)] {
+        var l: [(String, String)] = []
+        for w in wifi { l.append((w, "Wi-Fi")) }
+        l.append((localIP.isEmpty ? "This Mac: no local address" : "This Mac: \(localIP)", "Local address"))
+        l.append((publicIP.isEmpty ? "Public: not found" : "Public: \(publicIP)", "Address on the internet"))
+        if let ms = pingMs {
+            l.append(("Ping: \(ms) ms", "\(pingReceived) of \(pingSent) answered"))
+        } else {
+            l.append(("Ping: no answer", "Is the internet on?"))
+        }
+        return l
+    }
+
+    /// True when the typed text asks for the network ("ip", "wifi", "ping", "net", "network").
+    public static func asked(_ typed: String) -> Bool {
+        let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)
+        if q == "ip" { return true }
+        guard q.count >= 3 else { return false }
+        return ["network", "wifi", "wi-fi", "ping", "address"].contains { $0.hasPrefix(q) }
+    }
+
+    /// `system_profiler SPAirPortDataType`: the block "Current Network Information" → signal, speed, channel.
+    /// The Mac hides the network's name from apps ("<redacted>"), so the name is not shown.
+    public static func wifi(profiler text: String) -> [String] {
+        guard text.contains("Status: Connected"), let start = text.range(of: "Current Network Information:") else {
+            return text.contains("Wi-Fi:") ? ["Wi-Fi: not connected"] : []
+        }
+        var block = String(text[start.upperBound...])
+        if let end = block.range(of: "Other Local Wi-Fi Networks:") { block = String(block[..<end.lowerBound]) }
+        func value(_ key: String) -> String? {
+            for raw in block.split(separator: "\n") {
+                let line = raw.trimmingCharacters(in: .whitespaces)
+                if line.hasPrefix(key + ":") { return line.dropFirst(key.count + 1).trimmingCharacters(in: .whitespaces) }
+            }
+            return nil
+        }
+        var out: [String] = []
+        if let sn = value("Signal / Noise"), let r = sn.range(of: #"-?\d+"#, options: .regularExpression), let dbm = Int(sn[r]) {
+            let word = dbm >= -55 ? "Excellent" : dbm >= -67 ? "Good" : dbm >= -75 ? "Fair" : "Weak"
+            out.append("Wi-Fi signal: \(word) (\(dbm) dBm)")
+        }
+        var parts: [String] = []
+        if let phy = value("PHY Mode") { parts.append(phy) }
+        if let ch = value("Channel") { parts.append("channel " + ch.replacingOccurrences(of: ", ", with: " · ")) }
+        if let rate = value("Transmit Rate") { parts.append("\(rate) Mbit/s") }
+        if !parts.isEmpty { out.append("Wi-Fi: " + parts.joined(separator: " · ")) }
+        return out.isEmpty ? ["Wi-Fi: connected"] : out
+    }
+
+    /// `ping -c N -q`: "3 packets transmitted, 3 packets received" and "round-trip min/avg/max/stddev = a/b/c/d ms".
+    public static func ping(output text: String) -> (ms: Int?, received: Int, sent: Int) {
+        var sent = 0, received = 0
+        if let r = text.range(of: #"(\d+) packets transmitted, (\d+) (packets )?received"#, options: .regularExpression) {
+            let nums = text[r].split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+            if nums.count >= 2 { sent = nums[0]; received = nums[1] }
+        }
+        var ms: Int?
+        if let r = text.range(of: #"= [\d.]+/([\d.]+)/"#, options: .regularExpression) {
+            let parts = text[r].dropFirst(2).split(separator: "/")
+            if parts.count >= 2, let avg = Double(parts[1]) { ms = Int(avg.rounded()) }
+        }
+        return (ms, received, sent)
+    }
+
+    /// An address from the web service: only a plain IPv4 or IPv6 address is accepted.
+    public static func cleanAddress(_ text: String) -> String {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let ok = t.range(of: #"^[0-9a-fA-F:.]{3,45}$"#, options: .regularExpression) != nil && (t.contains(".") || t.contains(":"))
+        return ok ? t : ""
+    }
+}
+
 // MARK: A key of its own (the snippet picker)
 
 public struct HotKey: Codable, Equatable {

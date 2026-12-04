@@ -73,6 +73,9 @@ final class AppModel: ObservableObject {
     /// The last speed test and when; `speedRunning` while one runs.
     @Published var speed: (result: SpeedResult, at: Date)?
     @Published var speedRunning = false
+    /// The network lines (addresses, Wi-Fi, ping) and when they were read; read again when older than 30 seconds.
+    @Published var network: (info: NetworkInfo, at: Date)?
+    @Published var networkReading = false
     /// Running timers (0.5): when each ends. Kept only while the app runs.
     @Published var timers: [(id: String, end: Date)] = []
     /// Another app (Alfred) took letters away right after a snippet: two apps expand the same keywords.
@@ -363,6 +366,20 @@ final class AppModel: ObservableObject {
         return MacAction.all(cleanShot: true).first { $0.id == id }
     }
 
+    /// Reads the network lines in the background (when "ip", "wifi" or "ping" is typed).
+    func readNetwork() {
+        if let network, Date().timeIntervalSince(network.at) < 30 { return }
+        guard !networkReading else { return }
+        networkReading = true
+        let demo = AppModel.isDemo
+        Task.detached {
+            let info = demo ? NetworkInfo(localIP: "192.168.1.23", publicIP: "203.0.113.7",
+                                          wifi: ["Wi-Fi signal: Good (-58 dBm)", "Wi-Fi: 802.11ax · channel 36 (5GHz · 80MHz) · 866 Mbit/s"],
+                                          pingMs: 14, pingReceived: 3, pingSent: 3) : NetworkReader.read()
+            await MainActor.run { self.network = (info, Date()); self.networkReading = false }
+        }
+    }
+
     /// Reads the battery levels in the background (each time the bar opens).
     func readBatteries() {
         guard !AppModel.isDemo else {
@@ -437,6 +454,17 @@ final class AppModel: ObservableObject {
             }
             if timers.isEmpty, TimerAsk.seconds(from: typed) == nil, !typed.trimmingCharacters(in: .whitespaces).isEmpty {
                 lines.append(Candidate(id: "timer:hint", kind: .answer, title: "Type timer 3 for a 3 minute timer", detail: "Timer"))
+            }
+        }
+        if NetworkInfo.asked(typed) {
+            DispatchQueue.main.async { self.readNetwork() }
+            if let network {
+                for l in network.info.lines {
+                    lines.append(Candidate(id: "net:\(l.title)", kind: .answer, title: l.title, detail: l.detail))
+                }
+            }
+            if networkReading || network == nil {
+                lines.append(Candidate(id: "net:reading", kind: .answer, title: "Looking at the network…", detail: "About 10 seconds"))
             }
         }
         let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)
