@@ -181,7 +181,7 @@ Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as
 
 ### 4.12d Fans full for 1 minute (0.11)
 
-- Bar command "Fans full speed for 1 minute" (id `fanfull`, finds: fan, fans, cool, full, boost, hot). ↩ posts the distributed notification `com.schabbauer.AMSFanMenu.choose` with object `full:60` (AMS Fan Menu's timed-wish contract: full speed 60 s, then Automatic). If AMS Fan Menu (`com.schabbauer.AMSFanMenu`) is not running it is opened and the wish is sent 2.5 s later. The bar closes. Nothing else is shown; AMS Fan Menu's mark turns blue.
+- Bar command "Fans full speed for 1 minute" (id `fanfull`, finds: fan, fans, cool, full, boost, hot). ↩ posts the distributed notification `com.schabbauer.AMSFanMenu.choose` with object `full:60` (AMS Fan Menu's timed-wish contract: full speed 60 s, then Automatic). If AMS Fan Menu (`com.schabbauer.AMSFanMenu`) is not running it is opened and the wish is sent 2.5 s later. The bar closes. Nothing else is shown; AMS Fan Menu's mark turns blue. 0.11.1: a second line, "Fans full speed for 10 minutes" (id `fanfull10`, `full:600`).
 
 ### 4.12c Self-check, log and warning (0.10)
 

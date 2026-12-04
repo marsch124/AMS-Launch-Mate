@@ -187,13 +187,17 @@ public struct MacAction: Equatable, Identifiable {
                                           detail: "AMS Fan Menu · then the Mac decides again", symbol: "fan",
                                           also: ["fan", "fans", "cool", "full", "cooling", "boost", "hot"], does: .fanFull(seconds: 60))
 
+    public static let fanFull10 = MacAction(id: "fanfull10", title: "Fans full speed for 10 minutes",
+                                            detail: "AMS Fan Menu · then the Mac decides again", symbol: "fan",
+                                            also: ["fan", "fans", "cool", "full", "cooling", "boost", "hot", "long"], does: .fanFull(seconds: 600))
+
     public static let ownSettings = MacAction(id: "ownsettings", title: "Settings — AMS Launch Mate",
                                               detail: "Snippets, links, keys, guide", symbol: "gearshape",
                                               also: ["settings", "preferences", "launch mate", "setup", "options"], does: .openSettings)
 
     /// Every action the bar offers; CleanShot's only when it is on the Mac.
     public static func all(cleanShot: Bool) -> [MacAction] {
-        [ownSettings, fanFull, dayNight, speedTest, newSnippet] + (cleanShot ? Self.cleanShot : []) + settingsPages
+        [ownSettings, fanFull, fanFull10, dayNight, speedTest, newSnippet] + (cleanShot ? Self.cleanShot : []) + settingsPages
     }
 }
 

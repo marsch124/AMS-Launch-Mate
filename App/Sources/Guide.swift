@@ -214,6 +214,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.11.1", date: "4 December 2026", sections: [
+            ("New", [
+                "A second Mac command: \"Fans full speed for 10 minutes\". Type fan and it sits under the 1-minute line; Return runs both fans at full for 10 minutes, then the Mac decides again.",
+            ]),
+        ]),
         Release(version: "0.11", date: "4 December 2026", sections: [
             ("New", [
                 "A new Mac command: \"Fans full speed for 1 minute\". Type fan (or cool, or hot) and press Return: AMS Fan Menu runs both fans at full speed for 1 minute, then the Mac decides again. If AMS Fan Menu is not open, it is opened first. Before: only AMS Fan Menu's own panel could do this. Now: one line in the bar.",

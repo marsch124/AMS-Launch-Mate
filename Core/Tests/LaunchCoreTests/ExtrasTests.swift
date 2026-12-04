@@ -37,6 +37,7 @@ final class ExtrasTests: XCTestCase {
         XCTAssertFalse(MacAction.all(cleanShot: false).contains { $0.id.hasPrefix("cleanshot.") })
         XCTAssertEqual(Ranking.results(typed: "fan", candidates: lines, uses: Uses()).first?.title, "Fans full speed for 1 minute")
         XCTAssertEqual(MacAction.fanFull.does, .fanFull(seconds: 60))
+        XCTAssertEqual(MacAction.fanFull10.does, .fanFull(seconds: 600))
     }
 
     func testBatteries() {
