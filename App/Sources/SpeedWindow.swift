@@ -301,6 +301,7 @@ private struct Graph: View {
     /// Seconds ago of the point being looked at (mouse over, or a click/drag that stays 4 seconds).
     @State private var picked: Int?
     @State private var hold: Task<Void, Never>?
+    @State private var showHint = false
 
     private func pick(_ x: CGFloat, _ width: CGFloat) {
         let ago = Int((59 - x / max(width, 1) * 59).rounded())
@@ -366,14 +367,22 @@ private struct Graph: View {
                         }
                     }
                     .gesture(DragGesture(minimumDistance: 0)
-                        .onChanged { hold?.cancel(); pick($0.location.x, geo.size.width) }
-                        .onEnded { _ in hold = Task { try? await Task.sleep(nanoseconds: 4_000_000_000); if !Task.isCancelled { picked = nil } } })
+                        .onChanged {
+                            hold?.cancel(); pick($0.location.x, geo.size.width)
+                            if !UserDefaults.standard.bool(forKey: "graphHintSeen") { showHint = true }
+                        }
+                        .onEnded { _ in
+                            if showHint { UserDefaults.standard.set(true, forKey: "graphHintSeen") }
+                            hold = Task { try? await Task.sleep(nanoseconds: 4_000_000_000); if !Task.isCancelled { picked = nil; showHint = false } } })
             })
             .frame(height: 46)
             .background(colour.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
             HStack {
                 Text("60 s ago"); Spacer(); Text("30 s ago"); Spacer(); Text("now")
             }.font(.system(size: 9).monospacedDigit()).foregroundStyle(.secondary)
+            if showHint {
+                Text("Stays 4 seconds, then the newest value comes back.").font(.caption2).foregroundStyle(colour)
+            }
         }
     }
 }

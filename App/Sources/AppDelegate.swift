@@ -652,7 +652,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
                 self.model.speedRunning = false
                 // 0.16.2: a sound when the test is over (Ping = done, Basso = it did not work).
-                NSSound(named: result == nil ? "Basso" : "Ping")?.play()
+                if (UserDefaults.standard.object(forKey: "speedSound") as? Bool) ?? true { NSSound(named: result == nil ? "Basso" : "Ping")?.play() }
             }
         }
     }

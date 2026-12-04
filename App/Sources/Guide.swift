@@ -221,6 +221,12 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.16.3", date: "5 December 2026", sections: [
+            ("New", [
+                "A switch for the sound. Before: the Ping / Basso sound at the end of a speed test could not be turned off. Now: Settings › The bar has \"Sound when the speed test ends\" (on to begin with).",
+                "A hint on the graphs. The first time you click a graph, a small line under it says \"Stays 4 seconds, then the newest value comes back.\" It shows once, then never again (pointing with the mouse without clicking shows no hint).",
+            ]),
+        ]),
         Release(version: "0.16.2", date: "4 December 2026", sections: [
             ("New", [
                 "Test marks on the graphs. Before: you could not see on a graph when the speed test ran. Now: a dotted line with the word \"start\" and another with \"end\" are drawn on all five graphs, so you see what the test did to ping, signal and lookup.",

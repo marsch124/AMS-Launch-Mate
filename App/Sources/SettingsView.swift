@@ -855,6 +855,7 @@ private struct ShortNameEditor: View {
 private struct BarPage: View {
     @ObservedObject var model: AppModel
     @State private var atLogin = LoginItem.isOn
+    @State private var speedSound = (UserDefaults.standard.object(forKey: "speedSound") as? Bool) ?? true
 
     private func line(_ look: BarLook) -> String {
         switch look {
@@ -906,6 +907,9 @@ private struct BarPage: View {
                 }))
                 .toggleStyle(.switch)
                 .accessibilityIdentifier("openAtLogin")
+                Toggle("Sound when the speed test ends", isOn: Binding(get: { speedSound }, set: { speedSound = $0; UserDefaults.standard.set($0, forKey: "speedSound") }))
+                    .toggleStyle(.switch)
+                    .accessibilityIdentifier("speedSound")
             }
             .padding(.horizontal, 12)
             Spacer()
