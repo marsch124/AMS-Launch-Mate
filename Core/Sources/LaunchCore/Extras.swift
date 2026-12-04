@@ -97,6 +97,8 @@ public struct MacAction: Equatable, Identifiable {
         /// Open a link (cleanshot://…, x-apple.systempreferences:…).
         case open(String)
         case dayNight, speedTest, newSnippetFromMarked, battery, openSettings
+        /// AMS Fan Menu: fans at full for this many seconds, then the Mac decides again.
+        case fanFull(seconds: Int)
     }
     /// "cleanshot.capture-area", "settings.bluetooth", "daynight".
     public let id: String
@@ -181,13 +183,17 @@ public struct MacAction: Equatable, Identifiable {
                                              detail: "The text you marked becomes a snippet", symbol: "text.badge.plus",
                                              also: ["snippet", "marked", "selection"], does: .newSnippetFromMarked)
 
+    public static let fanFull = MacAction(id: "fanfull", title: "Fans full speed for 1 minute",
+                                          detail: "AMS Fan Menu · then the Mac decides again", symbol: "fan",
+                                          also: ["fan", "fans", "cool", "full", "cooling", "boost", "hot"], does: .fanFull(seconds: 60))
+
     public static let ownSettings = MacAction(id: "ownsettings", title: "Settings — AMS Launch Mate",
                                               detail: "Snippets, links, keys, guide", symbol: "gearshape",
                                               also: ["settings", "preferences", "launch mate", "setup", "options"], does: .openSettings)
 
     /// Every action the bar offers; CleanShot's only when it is on the Mac.
     public static func all(cleanShot: Bool) -> [MacAction] {
-        [ownSettings, dayNight, speedTest, newSnippet] + (cleanShot ? Self.cleanShot : []) + settingsPages
+        [ownSettings, fanFull, dayNight, speedTest, newSnippet] + (cleanShot ? Self.cleanShot : []) + settingsPages
     }
 }
 

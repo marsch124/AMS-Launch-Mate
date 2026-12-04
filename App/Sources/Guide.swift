@@ -214,6 +214,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.11", date: "4 December 2026", sections: [
+            ("New", [
+                "A new Mac command: \"Fans full speed for 1 minute\". Type fan (or cool, or hot) and press Return: AMS Fan Menu runs both fans at full speed for 1 minute, then the Mac decides again. If AMS Fan Menu is not open, it is opened first. Before: only AMS Fan Menu's own panel could do this. Now: one line in the bar.",
+            ]),
+        ]),
         Release(version: "0.10", date: "3 December 2026", sections: [
             ("New", [
                 "Settings › Self-check (new page, graphite colour): one row each for permissions, the two ⌘ tap and snippet listener, the Hyper watcher, the keeper, your file, the iCloud file, the last run, and listener restarts in the last 24 hours — each marked Fine, Look at this or Off. A Check now button wakes a switched-off listener at once.",
@@ -432,7 +437,7 @@ enum GuideData {
                 "The chosen line says what Return does: Open, Type it, Run or Copy. What you pick most often rises to the top by itself.",
                 "⌘↩ does the other thing: an app is shown in Finder, a link's address is copied, a snippet's text is copied.",
                 "With nothing typed, the bar shows what you picked most.",
-                "Four Mac commands: Sleep, Lock the Mac, Empty the Bin and Quit all apps. The last two ask first. A fifth line opens Launch Mate's settings.",
+                "Four Mac commands: Sleep, Lock the Mac, Empty the Bin and Quit all apps. The last two ask first. A fifth line opens Launch Mate's settings. \"Fans full speed for 1 minute\" asks AMS Fan Menu (type fan).",
                 "A sum, a unit, a currency or a time zone gets its answer as you type, in a blue line on top. ↩ copies it.",
                 "Sums: + − × ÷ ^, brackets, and percent (15% of 240, or 240 + 15%). Decimal comma or point, and spaces between thousands, both work.",
                 "Units: length, weight, volume, speed, area, time and temperature (5 km in mi, 70 kg in lb, 20 c in f).",

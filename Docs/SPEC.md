@@ -179,6 +179,10 @@ Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as
 - When nothing is connected that reports: one grey line "Nothing connected reports a battery right now".
 - 0.9: also typed as "bluetooth" or "devices". Every connected Bluetooth device is listed (from `system_profiler SPBluetoothDataType`, with its Minor Type as the kind: "AirPods Pro (Headphones) — …"). A device without a level reads "… — connected, no level reported". Order: the Mac, devices with a level, devices without. The same name from `ioreg` and Bluetooth shows once (the reading with a level wins; `Batteries.merge`). Up to 14 lines. One reading at a time; the previous reading stays until the new one arrives.
 
+### 4.12d Fans full for 1 minute (0.11)
+
+- Bar command "Fans full speed for 1 minute" (id `fanfull`, finds: fan, fans, cool, full, boost, hot). ↩ posts the distributed notification `com.schabbauer.AMSFanMenu.choose` with object `full:60` (AMS Fan Menu's timed-wish contract: full speed 60 s, then Automatic). If AMS Fan Menu (`com.schabbauer.AMSFanMenu`) is not running it is opened and the wish is sent 2.5 s later. The bar closes. Nothing else is shown; AMS Fan Menu's mark turns blue.
+
 ### 4.12c Self-check, log and warning (0.10)
 
 - Settings page "Self-check" (id `selfcheck`, graphite). Rows: Permissions, Two ⌘ taps and snippet keywords, Hyper key (Off when the switch is off), Keeper (Off when "Open at login" is off), Your file, iCloud file, The last run, Listener restarts. Marks: Fine (green), Look at this (amber), Off (grey). Refreshes every 2 s; "Check now" runs `checkAlive` on both listeners.

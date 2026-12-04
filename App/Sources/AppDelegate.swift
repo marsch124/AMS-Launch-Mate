@@ -603,6 +603,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             openSettings(page: nil)
         case .speedTest:
             startSpeedTest()
+        case .fanFull(let seconds):
+            bar.close()
+            askFanMenu(full: seconds)
+        }
+    }
+
+    /// AMS Fan Menu takes a wish from outside ("full:60" = full speed for 60 s, then Automatic).
+    /// If it is not running it is opened first and asked a moment later.
+    private func askFanMenu(full seconds: Int) {
+        let running = !NSRunningApplication.runningApplications(withBundleIdentifier: "com.schabbauer.AMSFanMenu").isEmpty
+        func send() {
+            DistributedNotificationCenter.default().postNotificationName(
+                Notification.Name("com.schabbauer.AMSFanMenu.choose"), object: "full:\(seconds)",
+                userInfo: nil, deliverImmediately: true)
+        }
+        if running { send(); return }
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.schabbauer.AMSFanMenu") {
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { _, _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { send() }
+            }
         }
     }
 
