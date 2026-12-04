@@ -13,6 +13,10 @@ final class SpeedMonitor: ObservableObject {
     @Published var down: [Double?] = []
     @Published var up: [Double?] = []
     @Published var wifiRate: Double?
+    @Published var dns: [Double?] = []
+    @Published var trace: [TraceHop]?
+    @Published var tracing = false
+    private var resolving = false
     private var timer: Timer?
     private var last: (down: UInt32, up: UInt32, at: Date)?
     private var pinging = false
@@ -23,6 +27,12 @@ final class SpeedMonitor: ObservableObject {
             Task { @MainActor in self?.tick() }
         }
         tick()
+    }
+
+    /// The middle of the last few answers (one slow answer does not decide).
+    static func middle(_ samples: [Double?], last n: Int = 8) -> Double? {
+        let v = samples.suffix(n).compactMap { $0 }.sorted()
+        return v.isEmpty ? nil : v[v.count / 2]
     }
 
     func stop() { timer?.invalidate(); timer = nil; last = nil }
@@ -43,6 +53,15 @@ final class SpeedMonitor: ObservableObject {
             up = LiveSpeed.trimmed(up + [LiveSpeed.mbit(from: last.up, to: c.up, seconds: secs)])
         }
         last = (c.down, c.up, now)
+        // DNS answer time: a made-up name, so the answer is never kept from before.
+        if !resolving {
+            resolving = true
+            Task.detached {
+                let text = Shell.run("/usr/bin/dig", ["+tries=1", "+time=2", "x\(Int.random(in: 100000...999999)).apple.com"], seconds: 4)
+                let ms = NetworkExtras.dnsMs(dig: text)
+                await MainActor.run { self.dns = LiveSpeed.trimmed(self.dns + [ms]); self.resolving = false }
+            }
+        }
         // Ping: one at a time, so slow answers never pile up.
         if !pinging {
             pinging = true
@@ -51,6 +70,18 @@ final class SpeedMonitor: ObservableObject {
                 let ms = LiveSpeed.pingTime(text)
                 await MainActor.run { self.ping = LiveSpeed.trimmed(self.ping + [ms]); self.pinging = false }
             }
+        }
+    }
+
+    /// The way to the internet, hop by hop (about 10 seconds).
+    func runTrace() {
+        guard !tracing else { return }
+        tracing = true
+        trace = nil
+        Task.detached {
+            let text = Shell.run("/usr/sbin/traceroute", ["-n", "-m", "12", "-w", "1", "-q", "1", "1.1.1.1"], seconds: 25)
+            let hops = TraceHop.parse(text)
+            await MainActor.run { self.trace = hops; self.tracing = false }
         }
     }
 
@@ -80,48 +111,148 @@ struct SpeedView: View {
     var close: () -> Void
     private let blue = Palette.colour(for: .answer)
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Internet speed").font(.title3.bold()).foregroundStyle(blue)
-                Spacer()
-                Button("Close", action: close).keyboardShortcut(.cancelAction)
-            }
-            GroupBox {
-                VStack(alignment: .leading, spacing: 4) {
-                    if model.speedRunning {
-                        Label("Testing… about 20 seconds. The graphs show the load.", systemImage: "hourglass")
-                    } else if let s = model.speed {
-                        ForEach(s.result.lines, id: \.self) { Text($0).font(.body.monospacedDigit()) }
-                        Text("Speed test at \(s.at.formatted(date: .omitted, time: .shortened))").font(.caption).foregroundStyle(.secondary)
-                    } else {
-                        Text("No speed test yet.").foregroundStyle(.secondary)
-                    }
-                    Button { runTest() } label: {
-                        Label("Run speed test", systemImage: "speedometer").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent).tint(blue).disabled(model.speedRunning)
-                    .accessibilityIdentifier("speedRun")
-                }.frame(maxWidth: .infinity, alignment: .leading)
-            }
-            GroupBox {
-                VStack(alignment: .leading, spacing: 2) {
-                    if let n = model.network {
-                        ForEach(Array(n.info.lines.enumerated()), id: \.offset) { Text($0.element.title).font(.callout) }
-                    } else {
-                        Text("Looking at the network…").foregroundStyle(.secondary)
-                    }
-                }.frame(maxWidth: .infinity, alignment: .leading)
-            }
-            Graph(title: "Ping", unit: "ms", samples: monitor.ping, colour: Palette.colour(named: "green"), floorMax: 50)
-            Graph(title: "Wi-Fi signal", unit: "dBm", samples: monitor.signal, colour: Palette.colour(named: "violet"), floorMax: nil, signal: true)
-            Graph(title: "Download now", unit: "Mbit/s", samples: monitor.down, colour: blue, floorMax: 10)
-            Graph(title: "Upload now", unit: "Mbit/s", samples: monitor.up, colour: Palette.colour(named: "orange"), floorMax: 10)
-            Text("Last 60 seconds. Download and upload count everything this Mac sends and receives.")
-                .font(.caption).foregroundStyle(.secondary)
+    /// What each measurement means, in plain words.
+    private var meanings: [(name: String, value: String, verdict: Verdict?, note: String?)] {
+        var rows: [(String, String, Verdict?, String?)] = []
+        if model.speedRunning {
+            rows.append(("Ping", "…", nil, "Wait for the test to end. A busy line always answers slower."))
+        } else if let ms = SpeedMonitor.middle(monitor.ping) {
+            rows.append(("Ping", "\(Int(ms.rounded())) ms", SpeedVerdict.ping(ms), nil))
         }
-        .padding(12)
-        .frame(width: 480)
+        if let s = model.speed {
+            rows.append(("Download", String(format: "%.1f Mbit/s", s.result.downMbit), SpeedVerdict.download(s.result.downMbit), nil))
+            rows.append(("Upload", String(format: "%.1f Mbit/s", s.result.upMbit), SpeedVerdict.upload(s.result.upMbit), nil))
+        }
+        if let dbm = monitor.signal.last ?? nil {
+            rows.append(("Wi-Fi signal", "\(Int(dbm)) dBm", SpeedVerdict.signal(Int(dbm)), nil))
+        }
+        if let d = SpeedMonitor.middle(monitor.dns) {
+            rows.append(("Web address lookup", "\(Int(d.rounded())) ms", SpeedVerdict.dns(d), nil))
+        }
+        return rows
+    }
+
+    private func mark(_ level: VerdictLevel) -> (symbol: String, colour: Color) {
+        switch level {
+        case .veryGood, .good: return ("checkmark.circle.fill", Palette.colour(named: "green"))
+        case .soso: return ("exclamationmark.triangle.fill", Palette.colour(named: "amber"))
+        case .bad: return ("xmark.octagon.fill", Palette.colour(named: "red"))
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Internet speed").font(.title3.bold()).foregroundStyle(blue)
+                    Spacer()
+                    Button("Close", action: close).keyboardShortcut(.cancelAction)
+                }
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if model.speedRunning {
+                            Label("Testing… about 20 seconds. The graphs show the load.", systemImage: "hourglass")
+                        } else if let s = model.speed {
+                            ForEach(s.result.lines, id: \.self) { Text($0).font(.body.monospacedDigit()) }
+                            Text("Speed test at \(s.at.formatted(date: .omitted, time: .shortened))").font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Text("No speed test yet.").foregroundStyle(.secondary)
+                        }
+                        Button { runTest() } label: {
+                            Label("Run speed test", systemImage: "speedometer").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent).tint(blue).disabled(model.speedRunning)
+                        .accessibilityIdentifier("speedRun")
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("What it means").font(.caption.bold()).foregroundStyle(blue)
+                        Text(SpeedVerdict.overall(meanings.compactMap { m in m.verdict.map { (m.name.lowercased(), $0.level) } }))
+                            .font(.callout.bold())
+                        ForEach(Array(meanings.enumerated()), id: \.offset) { _, m in
+                            HStack(alignment: .top, spacing: 6) {
+                                if let v = m.verdict {
+                                    Image(systemName: mark(v.level).symbol).foregroundStyle(mark(v.level).colour).frame(width: 18)
+                                } else {
+                                    Image(systemName: "hourglass").foregroundStyle(.secondary).frame(width: 18)
+                                }
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text("\(m.name): \(m.value)").font(.callout.bold())
+                                    if let v = m.verdict {
+                                        (Text(v.level.word + ". ").bold().foregroundColor(mark(v.level).colour) + Text(v.words))
+                                            .font(.caption).fixedSize(horizontal: false, vertical: true)
+                                    } else if let note = m.note {
+                                        Text(note).font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                        Text("Rough guide: ping under 60 ms is good, download over 25 and upload over 5 Mbit/s are good, signal above -67 dBm is good.")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let n = model.network {
+                            ForEach(Array(n.info.lines.enumerated()), id: \.offset) { Text($0.element.title).font(.callout) }
+                        } else {
+                            Text("Looking at the network…").foregroundStyle(.secondary)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Graph(title: "Ping", unit: "ms", samples: monitor.ping, colour: Palette.colour(named: "magenta"), floorMax: 50)
+                Graph(title: "Wi-Fi signal", unit: "dBm", samples: monitor.signal, colour: Palette.colour(named: "violet"), floorMax: nil, signal: true)
+                Graph(title: "Download now", unit: "Mbit/s", samples: monitor.down, colour: blue, floorMax: 10)
+                Graph(title: "Upload now", unit: "Mbit/s", samples: monitor.up, colour: Palette.colour(named: "brown"), floorMax: 10)
+                Graph(title: "Web address lookup", unit: "ms", samples: monitor.dns, colour: Palette.colour(named: "olive"), floorMax: 50)
+                Text("Last 60 seconds. Download and upload count everything this Mac sends and receives.")
+                    .font(.caption).foregroundStyle(.secondary)
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("The way to the internet").font(.caption.bold()).foregroundStyle(blue)
+                        Button { monitor.runTrace() } label: {
+                            Label(monitor.tracing ? "Tracing… about 10 seconds" : "Trace the way", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent).tint(blue).disabled(monitor.tracing)
+                        if let hops = monitor.trace {
+                            ForEach(hops, id: \.number) { h in
+                                Text("\(h.number)   " + (h.address.map { "\($0)   " + (h.ms.map { String(format: "%.0f ms", $0) } ?? "") } ?? "no answer"))
+                                    .font(.caption.monospacedDigit())
+                            }
+                            Text("Each line is one stop on the way. A single \"no answer\" is often normal; a long run of them means the way is broken there.")
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text("Earlier speed tests").font(.caption.bold()).foregroundStyle(blue)
+                            Spacer()
+                            if !model.speedHistory.isEmpty {
+                                Button("Remove history") { model.speedHistory = [] }.controlSize(.small)
+                            }
+                        }
+                        if model.speedHistory.isEmpty {
+                            Text("None yet. The last 10 tests are kept on this Mac.").font(.caption).foregroundStyle(.secondary)
+                        }
+                        ForEach(Array(model.speedHistory.enumerated()), id: \.offset) { _, r in
+                            let level = min(SpeedVerdict.download(r.downMbit).level, SpeedVerdict.upload(r.upMbit).level)
+                            HStack(spacing: 6) {
+                                Image(systemName: mark(level).symbol).foregroundStyle(mark(level).colour).frame(width: 16)
+                                Text(r.at.formatted(date: .abbreviated, time: .shortened)).font(.caption)
+                                Spacer()
+                                Text(String(format: "↓ %.1f   ↑ %.1f Mbit/s", r.downMbit, r.upMbit)).font(.caption.monospacedDigit())
+                            }
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(12)
+        }
+        .frame(width: 500, height: 720)
         .onAppear {
             monitor.start()
             model.network = nil

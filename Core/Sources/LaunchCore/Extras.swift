@@ -348,6 +348,9 @@ public struct NetworkInfo: Equatable {
     public var pingMs: Int?
     public var pingReceived: Int
     public var pingSent: Int
+    public var router: String = ""
+    public var dnsServer: String = ""
+    public var dnsMs: Double?
     public init(localIP: String = "", publicIP: String = "", wifi: [String] = [], pingMs: Int? = nil, pingReceived: Int = 0, pingSent: Int = 0) {
         self.localIP = localIP; self.publicIP = publicIP; self.wifi = wifi
         self.pingMs = pingMs; self.pingReceived = pingReceived; self.pingSent = pingSent
@@ -358,9 +361,12 @@ public struct NetworkInfo: Equatable {
         var l: [(String, String)] = []
         for w in wifi { l.append((w, "Wi-Fi")) }
         l.append((localIP.isEmpty ? "This Mac: no local address" : "This Mac: \(localIP)", "Local address"))
+        if !router.isEmpty { l.append(("Router: \(router)", "The box the Mac connects to")) }
+        if !dnsServer.isEmpty { l.append(("DNS: \(dnsServer)", "Looks up web addresses")) }
         l.append((publicIP.isEmpty ? "Public: not found" : "Public: \(publicIP)", "Address on the internet"))
+        if let d = dnsMs { l.append(("DNS answer: \(Int(d.rounded())) ms", SpeedVerdict.dns(d).level.word)) }
         if let ms = pingMs {
-            l.append(("Ping: \(ms) ms", "\(pingReceived) of \(pingSent) answered"))
+            l.append(("Ping: \(ms) ms", SpeedVerdict.ping(Double(ms)).level.word + " · \(pingReceived) of \(pingSent) answered"))
         } else {
             l.append(("Ping: no answer", "Is the internet on?"))
         }
@@ -445,6 +451,133 @@ public enum LiveSpeed {
     /// The newest samples only (a graph shows the last `limit` seconds).
     public static func trimmed(_ samples: [Double?], limit: Int = 60) -> [Double?] {
         samples.count > limit ? Array(samples.suffix(limit)) : samples
+    }
+}
+
+// MARK: Plain-words verdicts (0.16): is it good or bad?
+
+public enum VerdictLevel: Int, Comparable, Sendable {
+    case bad = 0, soso, good, veryGood
+    public static func < (a: VerdictLevel, b: VerdictLevel) -> Bool { a.rawValue < b.rawValue }
+    public var word: String {
+        switch self { case .veryGood: return "Very good"; case .good: return "Good"; case .soso: return "So-so"; case .bad: return "Bad" }
+    }
+}
+
+public struct Verdict: Equatable, Sendable {
+    public var level: VerdictLevel
+    public var words: String
+    public var text: String { "\(level.word). \(words)" }
+}
+
+/// Ballpark judgements in words anyone understands. Numbers are rough on purpose.
+public enum SpeedVerdict {
+    public static func ping(_ ms: Double) -> Verdict {
+        if ms < 30 { return Verdict(level: .veryGood, words: "Instant. Calls and games feel live.") }
+        if ms < 60 { return Verdict(level: .good, words: "Quick. Calls and games are fine.") }
+        if ms < 120 { return Verdict(level: .soso, words: "Pages load fine; a video call may lag a little.") }
+        if ms < 300 { return Verdict(level: .bad, words: "Slow to react. Video calls and games will lag.") }
+        return Verdict(level: .bad, words: "Very slow to react. Video calls will stutter and freeze.")
+    }
+    public static func download(_ mbit: Double) -> Verdict {
+        if mbit >= 100 { return Verdict(level: .veryGood, words: "Plenty. Several HD videos at once, no problem.") }
+        if mbit >= 25 { return Verdict(level: .good, words: "Plenty for HD video and big downloads.") }
+        if mbit >= 8 { return Verdict(level: .soso, words: "Fine for one video and browsing; big downloads take a while.") }
+        if mbit >= 2 { return Verdict(level: .bad, words: "Slow. Video will pause and pages crawl.") }
+        return Verdict(level: .bad, words: "Very slow. Almost nothing loads in a good time.")
+    }
+    public static func upload(_ mbit: Double) -> Verdict {
+        if mbit >= 20 { return Verdict(level: .veryGood, words: "Photos, video calls and backups send fast.") }
+        if mbit >= 5 { return Verdict(level: .good, words: "Video calls and photos are fine.") }
+        if mbit >= 2 { return Verdict(level: .soso, words: "Calls work; photos and videos send slowly.") }
+        return Verdict(level: .bad, words: "Calls freeze and photos take forever to send.")
+    }
+    public static func signal(_ dbm: Int) -> Verdict {
+        if dbm >= -55 { return Verdict(level: .veryGood, words: "Strong. You are close to the Wi-Fi box.") }
+        if dbm >= -67 { return Verdict(level: .good, words: "Strong enough for everything.") }
+        if dbm >= -75 { return Verdict(level: .soso, words: "Okay, but it may drop. Move closer to the Wi-Fi box.") }
+        return Verdict(level: .bad, words: "Weak. Move closer to the Wi-Fi box.")
+    }
+    public static func dns(_ ms: Double) -> Verdict {
+        if ms < 30 { return Verdict(level: .veryGood, words: "Web addresses are found at once.") }
+        if ms < 80 { return Verdict(level: .good, words: "Web addresses are found quickly.") }
+        if ms < 200 { return Verdict(level: .soso, words: "Web pages start a little slowly.") }
+        return Verdict(level: .bad, words: "Web addresses are found slowly; pages hang before they start.")
+    }
+
+    /// One sentence for the whole picture. `parts` = (name in plain words, level) for what could be measured.
+    public static func overall(_ parts: [(name: String, level: VerdictLevel)]) -> String {
+        guard !parts.isEmpty else { return "Not enough measured yet." }
+        let worst = parts.map(\.level).min() ?? .good
+        let weak = parts.filter { $0.level == worst }.map(\.name).joined(separator: ", ")
+        switch worst {
+        case .veryGood, .good: return "In short: the connection looks fine."
+        case .soso: return "In short: it works, but this is weak: \(weak)."
+        case .bad: return "In short: there is a problem: \(weak)."
+        }
+    }
+}
+
+// MARK: Router, DNS, DNS time, route trace, history (0.16)
+
+public enum NetworkExtras {
+    /// `route -n get default` → "gateway: 192.168.188.1".
+    public static func router(route text: String) -> String {
+        for raw in text.split(separator: "\n") {
+            let l = raw.trimmingCharacters(in: .whitespaces)
+            if l.hasPrefix("gateway:") { return NetworkInfo.cleanAddress(String(l.dropFirst(8))) }
+        }
+        return ""
+    }
+    /// `scutil --dns` → the first "nameserver[0] : …".
+    public static func dnsServer(scutil text: String) -> String {
+        for raw in text.split(separator: "\n") {
+            let l = raw.trimmingCharacters(in: .whitespaces)
+            if l.hasPrefix("nameserver[0]"), let c = l.firstIndex(of: ":") {
+                return NetworkInfo.cleanAddress(String(l[l.index(after: c)...]))
+            }
+        }
+        return ""
+    }
+    /// `dig` → ";; Query time: 23 msec".
+    public static func dnsMs(dig text: String) -> Double? {
+        guard let r = text.range(of: #"Query time: (\d+) msec"#, options: .regularExpression) else { return nil }
+        return Double(text[r].filter(\.isNumber))
+    }
+}
+
+public struct TraceHop: Equatable, Sendable {
+    public var number: Int
+    public var address: String?
+    public var ms: Double?
+
+    /// `traceroute -n`: " 1  192.168.188.1  3.456 ms" or " 2  * " (no answer).
+    public static func parse(_ text: String) -> [TraceHop] {
+        var hops: [TraceHop] = []
+        for raw in text.split(separator: "\n") {
+            let parts = raw.split(separator: " ", omittingEmptySubsequences: true)
+            guard let first = parts.first, let n = Int(first) else { continue }
+            let rest = parts.dropFirst().joined(separator: " ")
+            let ip = rest.range(of: #"\d{1,3}(\.\d{1,3}){3}"#, options: .regularExpression).map { String(rest[$0]) }
+            let ms = rest.range(of: #"[\d.]+ ms"#, options: .regularExpression).flatMap { Double(rest[$0].dropLast(3)) }
+            hops.append(TraceHop(number: n, address: ip, ms: ms))
+        }
+        return hops
+    }
+}
+
+public struct SpeedRecord: Codable, Equatable, Sendable {
+    public var at: Date
+    public var downMbit: Double
+    public var upMbit: Double
+    public init(at: Date, downMbit: Double, upMbit: Double) { self.at = at; self.downMbit = downMbit; self.upMbit = upMbit }
+}
+
+public enum SpeedHistory {
+    public static let limit = 10
+    /// Newest first, at most 10.
+    public static func adding(_ record: SpeedRecord, to list: [SpeedRecord]) -> [SpeedRecord] {
+        Array(([record] + list).prefix(limit))
     }
 }
 

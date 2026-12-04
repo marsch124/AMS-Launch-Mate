@@ -204,4 +204,25 @@ final class TimerAskTests: XCTestCase {
         XCTAssertNil(LiveSpeed.pingTime("Request timeout for icmp_seq 0"))
         XCTAssertEqual(LiveSpeed.trimmed([Double?](repeating: 1, count: 80)).count, 60)
     }
+
+    // 0.16: plain-words verdicts, router, DNS, trace, history.
+    func testVerdictsAndExtras() {
+        XCTAssertEqual(SpeedVerdict.ping(400).level, .bad)
+        XCTAssertEqual(SpeedVerdict.ping(20).level, .veryGood)
+        XCTAssertEqual(SpeedVerdict.download(245).level, .veryGood)
+        XCTAssertEqual(SpeedVerdict.upload(3).level, .soso)
+        XCTAssertEqual(SpeedVerdict.signal(-41).level, .veryGood)
+        XCTAssertEqual(SpeedVerdict.signal(-80).level, .bad)
+        XCTAssertEqual(SpeedVerdict.overall([("ping", .bad), ("signal", .good)]), "In short: there is a problem: ping.")
+        XCTAssertEqual(SpeedVerdict.overall([("ping", .good), ("signal", .veryGood)]), "In short: the connection looks fine.")
+        XCTAssertEqual(NetworkExtras.router(route: "   route to: default\n    gateway: 192.168.188.1\n"), "192.168.188.1")
+        XCTAssertEqual(NetworkExtras.dnsServer(scutil: "resolver #1\n  nameserver[0] : 192.168.188.1\n"), "192.168.188.1")
+        XCTAssertEqual(NetworkExtras.dnsMs(dig: ";; Query time: 119 msec"), 119)
+        let hops = TraceHop.parse("traceroute to 1.1.1.1\n 1  192.168.188.1  3.456 ms\n 2  *\n 3  10.0.0.1  12.5 ms")
+        XCTAssertEqual(hops, [TraceHop(number: 1, address: "192.168.188.1", ms: 3.456), TraceHop(number: 2, address: nil, ms: nil),
+                              TraceHop(number: 3, address: "10.0.0.1", ms: 12.5)])
+        var list: [SpeedRecord] = []
+        for i in 0..<12 { list = SpeedHistory.adding(SpeedRecord(at: Date(timeIntervalSince1970: Double(i)), downMbit: Double(i), upMbit: 1), to: list) }
+        XCTAssertEqual(list.count, 10); XCTAssertEqual(list.first?.downMbit, 11)
+    }
 }

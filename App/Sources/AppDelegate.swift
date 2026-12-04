@@ -646,7 +646,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let result = demo ? SpeedResult(downMbit: 245, upMbit: 38.4, responsiveness: "High") : SpeedTester.run()
             DispatchQueue.main.async {
                 guard let self else { return }
-                if let result { self.model.speed = (result, Date()) }
+                if let result {
+                    self.model.speed = (result, Date())
+                    self.model.speedHistory = SpeedHistory.adding(SpeedRecord(at: Date(), downMbit: result.downMbit, upMbit: result.upMbit), to: self.model.speedHistory)
+                }
                 self.model.speedRunning = false
             }
         }

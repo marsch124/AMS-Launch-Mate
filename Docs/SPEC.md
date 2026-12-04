@@ -209,15 +209,19 @@ Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as
 - Lines: Wi-Fi signal word with dBm (Excellent, Good, Fair, Weak); Wi-Fi line (standard, channel, speed in Mbit/s); "This Mac: <local IP>"; "Public: <address>"; "Ping: N ms" (3 pings to 1.1.1.1, "3 of 3 answered").
 - The Public address is asked once from api.ipify.org; nothing else is sent. The Wi-Fi network name is not shown (macOS hides it from apps). ↩ on a line copies it.
 - Tests: 110 rule tests (1 new for `NetworkInfo`).
+- 0.16 adds: "Router: <address>" (the gateway the Mac uses), "DNS: <address>" (the server that looks up web addresses) and "DNS answer: N ms" (one lookup of a made-up name with `dig`); the bar's Ping line detail starts with the verdict word (4.13c); the bar's Download and Upload lines put the verdict word before "Speed test at …". Before 0.16: five lines, no router or DNS lines.
 
-### 4.13c Speed window (0.15)
+### 4.13c Speed window (0.15, 0.16)
 
-- Opened by `AppDelegate.openSpeedWindow` from ↩ on the "Internet speed test" command or any speed result line; the bar closes. Code: App/Sources/SpeedWindow.swift; the sampler is `LiveSpeed` (Core Extras.swift).
-- Window "Internet speed", 480 wide, a Close button, Esc closes. One window at a time.
+- Opened by `AppDelegate.openSpeedWindow` from ↩ on the "Internet speed test" command or any speed result line; the bar closes. Code: App/Sources/SpeedWindow.swift (history in `AppModel.speedHistory`, network reads in `NetworkReader`, MacExtras.swift); the sampler is `LiveSpeed` and the verdicts are `SpeedVerdict` (Core Extras.swift).
+- Window "Internet speed", 500 wide and 720 tall since 0.16 (before: 480 wide), scrolls, a Close button, Esc closes. One window at a time.
 - Top: the last test (Download, Upload, Responsiveness, time of the test) and a full-colour blue button "Run speed test" (`networkQuality`, about 20 seconds). The first opening starts a test by itself; a second start while one runs is ignored.
-- A box with the 0.14 network lines (4.13b): Wi-Fi signal, Wi-Fi details, This Mac, Public, Ping.
-- Four live line graphs of the last 60 seconds, one sample per second: Ping to 1.1.1.1 (green, ms, a gap when no answer); Wi-Fi signal (violet, dBm, scale -95 to -30); Download now (blue, Mbit/s) and Upload now (orange, Mbit/s), both from the byte counters of all network ports en0 and en1 (all traffic of the Mac, so a running test shows as a big hill). These colours mean something only inside this window.
-- Sampling runs only while the window is open and stops when it closes. 110 rule tests (1 new for `LiveSpeed`).
+- Box "What it means" (0.16): `SpeedVerdict` gives Ping, Download, Upload, Wi-Fi signal and Web address lookup (DNS) each a mark, a word and one plain sentence, plus one overall sentence "In short: …". Words and marks: Very good and Good = green tick, So-so = amber triangle, Bad = red cross in an octagon (`xmark.octagon`). Limits: Ping (middle of the last 8 pings) under 30 ms very good, under 60 good, under 120 so-so, 120 or more bad; Download 100 Mbit/s or more very good, 25 good, 8 so-so, less bad; Upload 20 / 5 / 2; Wi-Fi signal -55 dBm or stronger very good, -67 good, -75 so-so, weaker bad; DNS under 30 ms very good, under 80 good, under 200 so-so, else bad. While a test runs, Ping says to wait (a busy line always answers slower). Download and Upload come from the last test. A rough-guide line stands under the box.
+- A box with the network lines (4.13b): Wi-Fi signal, Wi-Fi details, This Mac, Public, Router, DNS, DNS answer, Ping.
+- Five live line graphs of the last 60 seconds, one sample per second: Ping to 1.1.1.1 (magenta, ms, a gap when no answer); Wi-Fi signal (violet, dBm, scale -95 to -30); Download now (blue, Mbit/s) and Upload now (brown, Mbit/s), both from the byte counters of all network ports en0 and en1 (all traffic of the Mac, so a running test shows as a big hill); Web address lookup (olive, ms, one `dig` of a made-up name a second). Before 0.16: four graphs, Ping green, Upload orange. Green, amber and red now mean only a verdict.
+- Button "Trace the way" (0.16): `traceroute` to 1.1.1.1, at most 12 hops, about 10 seconds; one line per hop: address and ms, or "no answer". A note says one "no answer" is often normal and a long run means a break.
+- "Earlier speed tests" (0.16): the last 10 tests, each with date, ↓ and ↑ in Mbit/s and a verdict mark by the weaker of download and upload; kept on this Mac only (`AppModel.speedHistory`, not in the shared file); button "Remove history" clears it.
+- Sampling runs only while the window is open and stops when it closes. 111 rule tests (0.16: 1 new for `SpeedVerdict`; 0.15: 1 new for `LiveSpeed`).
 
 ### 4.14 File search (0.3)
 
@@ -598,6 +602,7 @@ Environment:
 | green tick "In step with iCloud" (0.3) | this Mac and the shared file agree (the green tick keeps its one meaning: fine, done) |
 | amber clock (0.3) | waiting for iCloud (amber keeps its one meaning: needs attention; the clock says what for) |
 | red triangle (0.3) | the shared file cannot be read; nothing is written to iCloud |
+| green tick, amber triangle, red cross in an octagon in the Speed window (0.16) | a verdict: very good or good / so-so / bad; only there and only for a verdict, the graph lines use magenta, violet, blue, brown and olive |
 | capsule with an app's name left of the field (0.3) | that app's last files are shown |
 | "2 collected: …" under the field (0.3) | the files in the collection |
 | sky colour, symbol `keyboard` (0.4) | the Keys page |

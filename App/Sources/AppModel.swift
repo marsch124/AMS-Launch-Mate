@@ -73,6 +73,13 @@ final class AppModel: ObservableObject {
     /// The last speed test and when; `speedRunning` while one runs.
     @Published var speed: (result: SpeedResult, at: Date)?
     @Published var speedRunning = false
+    /// The last 10 speed tests, newest first, kept on this Mac (UserDefaults).
+    @Published var speedHistory: [SpeedRecord] = {
+        guard let data = UserDefaults.standard.data(forKey: "speedHistory") else { return [] }
+        return (try? JSONDecoder().decode([SpeedRecord].self, from: data)) ?? []
+    }() {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(speedHistory), forKey: "speedHistory") }
+    }
     /// The network lines (addresses, Wi-Fi, ping) and when they were read; read again when older than 30 seconds.
     @Published var network: (info: NetworkInfo, at: Date)?
     @Published var networkReading = false
@@ -474,7 +481,10 @@ final class AppModel: ObservableObject {
             } else if let speed {
                 let at = speed.at.formatted(date: .omitted, time: .shortened)
                 for l in speed.result.lines {
-                    lines.append(Candidate(id: "speed:\(l)", kind: .answer, title: l, detail: "Speed test at \(at)"))
+                    let verdict = l.hasPrefix("Download") ? SpeedVerdict.download(speed.result.downMbit).level.word
+                        : l.hasPrefix("Upload") ? SpeedVerdict.upload(speed.result.upMbit).level.word : nil
+                    lines.append(Candidate(id: "speed:\(l)", kind: .answer, title: l,
+                                           detail: (verdict.map { $0 + " · " } ?? "") + "Speed test at \(at)"))
                 }
             }
         }

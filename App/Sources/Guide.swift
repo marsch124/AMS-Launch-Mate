@@ -87,8 +87,10 @@ enum GuideData {
             GuideLine("CleanShot lines take a screenshot, record the screen or read text."),
             GuideLine("Switch day and night look turns the whole Mac light or dark."),
             GuideLine("Type batt for every connected device: Mac, keyboard, mouse, headphones, speakers."),
-            GuideLine("Internet speed test opens the Speed window: last numbers, a Run speed test button (about 20 seconds) and four live graphs (green ping, violet Wi-Fi, blue download, orange upload)."),
-            GuideLine("Type ip, wifi, net or ping for blue lines with your Wi-Fi signal, addresses and ping."),
+            GuideLine("Internet speed test opens the Speed window: last numbers, a Run speed test button (about 20 seconds), a box \"What it means\" and five live graphs (magenta ping, violet Wi-Fi, blue download, brown upload, olive web address lookup)."),
+            GuideLine("\"What it means\" says Very good, Good, So-so or Bad in plain words for ping, download, upload, Wi-Fi signal and web address lookup, then one sentence \"In short\"."),
+            GuideLine("\"Trace the way\" shows the route to the internet, hop by hop (about 10 seconds); \"Earlier speed tests\" keeps the last 10."),
+            GuideLine("Type ip, wifi, net or ping for blue lines with your Wi-Fi signal, addresses (also the router and the DNS server) and ping."),
             GuideLine("Type timer 3 for a 3 minute timer; timer 30s or timer 2h also work."),
         ]),
         GuidePart(title: "Apple Shortcuts", symbol: "square.2.layers.3d", colour: Palette.colour(for: .command), picture: "guide-shortcuts", lines: [
@@ -201,9 +203,12 @@ enum GuideData {
         GuideSign(sample: .words("⌘1 … ⌘9", .secondary), meaning: "Hold ⌘ and press the number to take that line at once."),
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
-        GuideSign(sample: .symbol("checkmark.circle", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, done or in step with iCloud."),
+        GuideSign(sample: .symbol("checkmark.circle.fill", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, done or in step with iCloud."),
+        GuideSign(sample: .symbol("checkmark.circle.fill", Palette.colour(named: "green")), meaning: "Green tick in the Speed window: very good or good. Only there, only for a verdict; the graph lines never use green."),
+        GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.colour(named: "amber")), meaning: "Amber triangle in the Speed window: so-so. Only there, only for a verdict."),
+        GuideSign(sample: .symbol("xmark.octagon.fill", Palette.colour(named: "red")), meaning: "Red cross in an octagon in the Speed window: bad. Only there, only for a verdict."),
         GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.colour(named: "red")), meaning: "Red triangle in the bar or the menu: Alfred expands snippets too, the shared file cannot be read, or a key listener keeps stopping (Settings › Self-check)."),
-        GuideSign(sample: .symbol("exclamationmark.triangle", Palette.colour(named: "amber")), meaning: "Amber triangle or amber words: needs your attention, such as a folder that cannot be reached, a newer app that wrote the shared file, or a key that another app uses already."),
+        GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.colour(named: "amber")), meaning: "Amber triangle or amber words: needs your attention, such as a folder that cannot be reached, a newer app that wrote the shared file, or a key that another app uses already."),
         GuideSign(sample: .symbol("clock", Palette.colour(named: "amber")), meaning: "Amber clock: waiting for iCloud to bring the file to this Mac."),
         GuideSign(sample: .words("Red words", Palette.colour(named: "red")), meaning: "Something went wrong, such as Alfred expanding the same snippets, a key used twice inside Launch Mate or a shared file that cannot be read (a red triangle)."),
         GuideSign(sample: .symbol("doc", Palette.files), meaning: "Olive: a file or a folder."),
@@ -216,6 +221,24 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.16", date: "4 December 2026", sections: [
+            ("New", [
+                "\"What it means\": a box in the Speed window that tells you in plain words if your internet is good. Before (0.15): only numbers (ping 400 ms, upload 3 Mbit/s, signal -72 dBm) and you had to know what they mean. Now: Ping, Download, Upload, Wi-Fi signal and Web address lookup (DNS) each get a mark and a word, plus one sentence, and a last sentence \"In short: …\".",
+                "The words: Very good and Good (green tick), So-so (amber triangle), Bad (red cross in an octagon). Ping: under 30 ms very good, under 60 good, under 120 so-so, 120 or more bad (400 ms is bad: video calls stutter). Download: 100 Mbit/s or more very good, 25 good, 8 so-so, less bad. Upload: 20 very good, 5 good, 2 so-so, less bad. Wi-Fi signal: -55 dBm or stronger very good, -67 good, -75 so-so, weaker bad. Web address lookup: under 30 ms very good, under 80 good, under 200 so-so, else bad. A rough-guide line under the box says these limits.",
+                "Ping is judged by the middle of the last 8 pings; while a test runs it says to wait, because a busy line always answers slower. Download and Upload come from the last speed test.",
+                "A fifth live graph, \"Web address lookup\" (olive): how long the Mac needs to turn a web name into an address, one sample a second, in ms. Before: four graphs. Now: five.",
+                "Button \"Trace the way\": shows the route to the internet, hop by hop (about 10 seconds, up to 12 hops, towards 1.1.1.1). Each line is an address and the time in ms, or \"no answer\". A note says one \"no answer\" is often normal; a long run of them means a break.",
+                "\"Earlier speed tests\": the last 10 tests with date, download and upload in Mbit/s and a verdict mark (the weaker of download and upload). Kept on this Mac only. Button \"Remove history\" clears it.",
+                "The network box (in the window and in the bar when you type ip, wifi or ping) now also shows Router (the box your Mac connects to), DNS (the server that looks up web addresses) and \"DNS answer: N ms\".",
+                "In the bar: the Ping line starts with the verdict word, and the Download and Upload lines say the verdict word before \"Speed test at …\".",
+            ]),
+            ("Changed", [
+                "Graph colours, so that green, amber and red mean only a verdict. Before: Ping green, Upload orange. Now: Ping magenta, Wi-Fi violet, Download blue, Upload brown, Web address lookup olive.",
+                "The Speed window is 500 wide and 720 tall (before 480 wide) and scrolls.",
+                "Signs in this app: the green tick, the amber triangle and the new red cross in an octagon are explained for the Speed window.",
+                "111 rule tests (before 110; 1 new for the verdicts).",
+            ]),
+        ]),
         Release(version: "0.15", date: "4 December 2026", sections: [
             ("New", [
                 "The Speed window. Before (0.14 and older): Return on \"Internet speed test\" ran the test inside the bar (Testing…, then Download, Upload, Responsiveness lines); closed the bar meanwhile, an alert showed the result. Now: Return on \"Internet speed test\", or on any speed result line, closes the bar and opens a window \"Internet speed\" (480 wide, a Close button, Esc closes it).",

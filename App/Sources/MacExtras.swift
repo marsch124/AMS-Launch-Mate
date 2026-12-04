@@ -210,7 +210,11 @@ enum NetworkReader {
         let wifi = NetworkInfo.wifi(profiler: Shell.run("/usr/sbin/system_profiler", ["SPAirPortDataType"], seconds: 12))
         let ping = NetworkInfo.ping(output: Shell.run("/sbin/ping", ["-c", "3", "-q", "-t", "6", "1.1.1.1"], seconds: 10))
         let pub = NetworkInfo.cleanAddress(Shell.run("/usr/bin/curl", ["-s", "-m", "5", "https://api.ipify.org"], seconds: 7))
-        return NetworkInfo(localIP: ip, publicIP: pub, wifi: wifi, pingMs: ping.ms, pingReceived: ping.received, pingSent: ping.sent)
+        var info = NetworkInfo(localIP: ip, publicIP: pub, wifi: wifi, pingMs: ping.ms, pingReceived: ping.received, pingSent: ping.sent)
+        info.router = NetworkExtras.router(route: Shell.run("/sbin/route", ["-n", "get", "default"], seconds: 3))
+        info.dnsServer = NetworkExtras.dnsServer(scutil: Shell.run("/usr/sbin/scutil", ["--dns"], seconds: 3))
+        info.dnsMs = NetworkExtras.dnsMs(dig: Shell.run("/usr/bin/dig", ["+tries=1", "+time=2", "x\(Int.random(in: 100000...999999)).apple.com"], seconds: 4))
+        return info
     }
 }
 
