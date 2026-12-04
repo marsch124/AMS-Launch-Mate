@@ -22,15 +22,17 @@ public struct SpeedLogEntry: Codable, Equatable, Sendable, Identifiable {
     public var simStartDay: String
     public var modemSignalBars: Int?
     public var comment: String
+    /// A name you gave the network (the Wi-Fi name itself is hidden by macOS), e.g. "Hotel".
+    public var place: String
 
     public init(id: String = UUID().uuidString, at: Date, downMbit: Double, upMbit: Double, responsiveness: String = "",
                 pingMs: Int? = nil, dnsMs: Double? = nil, signalDbm: Int? = nil, wifi: [String] = [], router: String = "",
                 dnsServer: String = "", localIP: String = "", publicIP: String = "", connection: String = "",
-                simPlan: String = "", simStartDay: String = "", modemSignalBars: Int? = nil, comment: String = "") {
+                simPlan: String = "", simStartDay: String = "", modemSignalBars: Int? = nil, comment: String = "", place: String = "") {
         self.id = id; self.at = at; self.downMbit = downMbit; self.upMbit = upMbit; self.responsiveness = responsiveness
         self.pingMs = pingMs; self.dnsMs = dnsMs; self.signalDbm = signalDbm; self.wifi = wifi; self.router = router
         self.dnsServer = dnsServer; self.localIP = localIP; self.publicIP = publicIP; self.connection = connection
-        self.simPlan = simPlan; self.simStartDay = simStartDay; self.modemSignalBars = modemSignalBars; self.comment = comment
+        self.simPlan = simPlan; self.simStartDay = simStartDay; self.modemSignalBars = modemSignalBars; self.comment = comment; self.place = place
     }
 
     // Lenient reading: a field a later version adds never makes an older file unreadable.
@@ -54,10 +56,11 @@ public struct SpeedLogEntry: Codable, Equatable, Sendable, Identifiable {
         simStartDay = try c.decodeIfPresent(String.self, forKey: .simStartDay) ?? ""
         modemSignalBars = try c.decodeIfPresent(Int.self, forKey: .modemSignalBars)
         comment = try c.decodeIfPresent(String.self, forKey: .comment) ?? ""
+        place = try c.decodeIfPresent(String.self, forKey: .place) ?? ""
     }
     private enum Keys: String, CodingKey {
         case id, at, downMbit, upMbit, responsiveness, pingMs, dnsMs, signalDbm, wifi, router, dnsServer, localIP, publicIP
-        case connection, simPlan, simStartDay, modemSignalBars, comment
+        case connection, simPlan, simStartDay, modemSignalBars, comment, place
     }
 }
 
@@ -70,6 +73,23 @@ public enum SpeedLog {
         old.map { SpeedLogEntry(at: $0.at, downMbit: $0.downMbit, upMbit: $0.upMbit) }
     }
 
+    /// Saves a place for a test, remembers it for its router address, and fills it into earlier tests on that router
+    /// that have none. Returns the new log and the remembered map.
+    public static func setPlace(_ place: String, for id: String, in log: [SpeedLogEntry], map: [String: String]) -> (log: [SpeedLogEntry], map: [String: String]) {
+        var log = log, map = map
+        let name = place.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let i = log.firstIndex(where: { $0.id == id }) else { return (log, map) }
+        log[i].place = name
+        let router = log[i].router
+        if !router.isEmpty {
+            if name.isEmpty { map[router] = nil } else {
+                map[router] = name
+                for j in log.indices where log[j].router == router && log[j].place.isEmpty { log[j].place = name }
+            }
+        }
+        return (log, map)
+    }
+
     /// Which connection the Mac used: the SIM modem when the router address is the modem's.
     public static func connection(router: String, modemAddress: String?) -> String {
         if let m = modemAddress, !m.isEmpty, m == router { return "Mobile modem (SIM card)" }
@@ -77,7 +97,7 @@ public enum SpeedLog {
     }
 
     public static let columns = ["Date", "Time", "Download Mbit/s", "Upload Mbit/s", "Responsiveness", "Ping ms", "DNS answer ms",
-                                 "Wi-Fi signal dBm", "Wi-Fi details", "Connection", "SIM card plan", "SIM card started",
+                                 "Wi-Fi signal dBm", "Wi-Fi details", "Place", "Connection", "SIM card plan", "SIM card started",
                                  "Modem signal bars (0-5)", "Router", "DNS server", "This Mac", "Public address", "Comment"]
 
     /// A file Numbers or Excel opens: UTF-8 with a mark, comma between fields, text in quotes when needed.
@@ -93,7 +113,7 @@ public enum SpeedLog {
             let row: [String] = [
                 day.string(from: e.at), time.string(from: e.at), String(format: "%.1f", e.downMbit), String(format: "%.1f", e.upMbit),
                 e.responsiveness, e.pingMs.map(String.init) ?? "", e.dnsMs.map { String(Int($0.rounded())) } ?? "",
-                e.signalDbm.map(String.init) ?? "", e.wifi.joined(separator: " | "), e.connection, e.simPlan, e.simStartDay,
+                e.signalDbm.map(String.init) ?? "", e.wifi.joined(separator: " | "), e.place, e.connection, e.simPlan, e.simStartDay,
                 e.modemSignalBars.map(String.init) ?? "", e.router, e.dnsServer, e.localIP, e.publicIP, e.comment,
             ]
             out += row.map(q).joined(separator: ",") + "\n"

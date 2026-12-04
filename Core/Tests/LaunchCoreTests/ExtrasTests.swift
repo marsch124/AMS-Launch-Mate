@@ -238,6 +238,11 @@ final class TimerAskTests: XCTestCase {
         XCTAssertTrue(csv.contains("1970-01-01,00:00:00,12.3,3.0,,20,"))
         XCTAssertTrue(csv.contains("a | b"))
         XCTAssertTrue(csv.contains("\"In the \"\"kitchen\"\", slow\""))
+        let a = SpeedLogEntry(id: "a", at: Date(timeIntervalSince1970: 1), downMbit: 1, upMbit: 1, router: "10.0.0.1")
+        let b = SpeedLogEntry(id: "b", at: Date(timeIntervalSince1970: 2), downMbit: 1, upMbit: 1, router: "10.0.0.1")
+        let c = SpeedLogEntry(id: "c", at: Date(timeIntervalSince1970: 3), downMbit: 1, upMbit: 1, router: "10.9.9.9")
+        let r = SpeedLog.setPlace(" Hotel ", for: "b", in: [a, b, c], map: [:])
+        XCTAssertEqual(r.log.map(\.place), ["Hotel", "Hotel", ""]); XCTAssertEqual(r.map, ["10.0.0.1": "Hotel"])
         // An older file without the new fields still reads.
         let old = #"{"at":0,"downMbit":1,"upMbit":2}"#.data(using: .utf8)!
         XCTAssertEqual(try JSONDecoder().decode(SpeedLogEntry.self, from: old).comment, "")

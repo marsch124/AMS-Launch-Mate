@@ -32,6 +32,7 @@ enum SpeedLogging {
         e.pingMs = info.pingMs; e.dnsMs = info.dnsMs; e.wifi = info.wifi; e.router = info.router
         e.dnsServer = info.dnsServer; e.localIP = info.localIP; e.publicIP = info.publicIP
         if let w = CWWiFiClient.shared().interface(), w.rssiValue() != 0 { e.signalDbm = w.rssiValue() }
+        if e.place.isEmpty { e.place = AppModel.speedPlaces[info.router] ?? "" }
         e.connection = SpeedLog.connection(router: info.router, modemAddress: modemAddress())
         if e.connection.hasPrefix("Mobile") { let s = sim(); e.simPlan = s.plan; e.simStartDay = s.startDay; e.modemSignalBars = s.bars }
         return e

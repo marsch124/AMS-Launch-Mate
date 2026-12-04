@@ -263,7 +263,7 @@ struct SpeedView: View {
                         if model.speedLog.isEmpty {
                             Text("None yet. Every test is kept on this Mac, with the connection it used.").font(.caption).foregroundStyle(.secondary)
                         } else {
-                            Text("\(model.speedLog.count) tests kept. The last 10 are shown; click one to add a comment.").font(.caption2).foregroundStyle(.secondary)
+                            Text("\(model.speedLog.count) tests kept. The last 10 are shown; click one to add a place and comment.").font(.caption2).foregroundStyle(.secondary)
                         }
                         ForEach(model.speedLog.prefix(10)) { r in
                             let level = min(SpeedVerdict.download(r.downMbit).level, SpeedVerdict.upload(r.upMbit).level)
@@ -276,7 +276,7 @@ struct SpeedView: View {
                                         Spacer()
                                         Text(String(format: "↓ %.1f   ↑ %.1f Mbit/s", r.downMbit, r.upMbit)).font(.caption.monospacedDigit())
                                     }
-                                    let detail = [r.connection.hasPrefix("Mobile") ? "SIM modem" + (r.simPlan.isEmpty ? "" : " · \(r.simPlan)") : (r.connection.isEmpty ? "" : "Wi-Fi"),
+                                    let detail = [r.place, r.connection.hasPrefix("Mobile") ? "SIM modem" + (r.simPlan.isEmpty ? "" : " · \(r.simPlan)") : (r.connection.isEmpty ? "" : "Wi-Fi"),
                                                   r.signalDbm.map { "\($0) dBm" } ?? "", r.comment].filter { !$0.isEmpty }.joined(separator: " · ")
                                     if !detail.isEmpty {
                                         Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(2).padding(.leading, 22)
@@ -317,7 +317,7 @@ struct SpeedView: View {
         }
         .onDisappear { monitor.stop() }
         .sheet(item: $commenting) { entry in
-            CommentSheet(entry: entry, blue: blue) { text in model.setComment(text, for: entry.id); commenting = nil } cancel: { commenting = nil }
+            CommentSheet(entry: entry, blue: blue, knownPlaces: Array(Set(model.speedLog.map(\.place).filter { !$0.isEmpty })).sorted()) { place, text in model.setNote(place: place, comment: text, for: entry.id); commenting = nil } cancel: { commenting = nil }
         }
         .alert("Remove all \(model.speedLog.count) tests from this Mac?", isPresented: $confirmRemove) {
             Button("Remove", role: .destructive) { model.speedLog = [] }
@@ -332,29 +332,42 @@ struct SpeedView: View {
 private struct CommentSheet: View {
     let entry: SpeedLogEntry
     let blue: Color
-    var save: (String) -> Void
+    let knownPlaces: [String]
+    var save: (String, String) -> Void
     var cancel: () -> Void
     @State private var text = ""
+    @State private var place = ""
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Comment").font(.headline).foregroundStyle(blue)
+            Text("Place and comment").font(.headline).foregroundStyle(blue)
             Text(entry.at.formatted(date: .complete, time: .standard) + String(format: " · ↓ %.1f ↑ %.1f Mbit/s", entry.downMbit, entry.upMbit))
                 .font(.caption).foregroundStyle(.secondary)
             if !entry.connection.isEmpty {
                 Text([entry.connection, entry.simPlan, entry.router.isEmpty ? "" : "router \(entry.router)", entry.publicIP.isEmpty ? "" : "public \(entry.publicIP)"]
                         .filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
             }
+            HStack {
+                Text("Place").font(.callout)
+                TextField("e.g. Hotel, Balcony, Office", text: $place).textFieldStyle(.roundedBorder).accessibilityIdentifier("speedPlace")
+                if !knownPlaces.isEmpty {
+                    Menu("Pick") { ForEach(knownPlaces, id: \.self) { p in Button(p) { place = p } } }.fixedSize()
+                }
+            }
+            if !entry.router.isEmpty {
+                Text("The place is remembered for router \(entry.router): earlier and later tests on it get the same place.").font(.caption2).foregroundStyle(.secondary)
+            }
+            Text("Comment").font(.callout)
             TextEditor(text: $text).font(.body).frame(height: 110)
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.secondary.opacity(0.4)))
                 .accessibilityIdentifier("speedComment")
             HStack {
                 Spacer()
                 Button("Cancel", action: cancel).keyboardShortcut(.cancelAction)
-                Button("Save") { save(text) }.buttonStyle(.borderedProminent).tint(blue).keyboardShortcut(.return, modifiers: .command)
+                Button("Save") { save(place, text) }.buttonStyle(.borderedProminent).tint(blue).keyboardShortcut(.return, modifiers: .command)
             }
         }
         .padding(14).frame(width: 420)
-        .onAppear { text = entry.comment }
+        .onAppear { text = entry.comment; place = entry.place }
     }
 }
 

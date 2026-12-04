@@ -656,6 +656,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         await MainActor.run {
                             if let i = self.model.speedLog.firstIndex(where: { $0.id == entry.id }) {
                                 var keep = full; keep.comment = self.model.speedLog[i].comment
+                                if !self.model.speedLog[i].place.isEmpty { keep.place = self.model.speedLog[i].place }
                                 self.model.speedLog[i] = keep
                             }
                         }

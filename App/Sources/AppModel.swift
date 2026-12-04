@@ -89,9 +89,17 @@ final class AppModel: ObservableObject {
         let r = SpeedLogging.export(speedLog)
         if let url = r.url { lastExport = (Date(), speedLog.count, url); exportProblem = nil } else { exportProblem = r.problem }
     }
-    func setComment(_ text: String, for id: String) {
+    /// Names you gave to networks, by router address (UserDefaults speedPlaces); new tests on that router get the name.
+    nonisolated static var speedPlaces: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "speedPlaces") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "speedPlaces") }
+    }
+    func setNote(place: String, comment: String, for id: String) {
         guard let i = speedLog.firstIndex(where: { $0.id == id }) else { return }
-        speedLog[i].comment = text
+        speedLog[i].comment = comment
+        let r = SpeedLog.setPlace(place, for: id, in: speedLog, map: Self.speedPlaces)
+        Self.speedPlaces = r.map
+        speedLog = r.log
     }
     /// The network lines (addresses, Wi-Fi, ping) and when they were read; read again when older than 30 seconds.
     @Published var network: (info: NetworkInfo, at: Date)?

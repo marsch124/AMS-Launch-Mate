@@ -222,6 +222,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.17.1", date: "5 December 2026", sections: [
+            ("New", [
+                "A Place for every test. Before: the file could not tell two Wi-Fi networks apart except by their addresses, because macOS hides the network's name. Now: click a test, type a Place (Hotel, Balcony, Office) or pick one you used before, and Save. The place is remembered for that router address: earlier tests on the same router without a place get it too, and every new test on it gets it by itself. It shows first in the test's line and in a new Place column of the iCloud file (the next export has it).",
+            ]),
+        ]),
         Release(version: "0.17", date: "5 December 2026", sections: [
             ("New", [
                 "Every speed test is kept. Before: only the last 10 tests, with just download and upload, and they were lost with \"Remove history\". Now: all tests stay on this Mac, each with the connection it used: ping, web address lookup, Wi-Fi signal and details, router, DNS server, this Mac's address, the public address, and whether it was the SIM modem or another network. For the SIM modem it also writes the SIM card's plan, the day the card started, and the modem's signal bars (read from AMS SimCard Menu, which is never changed). The 10 old tests are brought over.",
