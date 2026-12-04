@@ -221,6 +221,13 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.16.2", date: "4 December 2026", sections: [
+            ("New", [
+                "Test marks on the graphs. Before: you could not see on a graph when the speed test ran. Now: a dotted line with the word \"start\" and another with \"end\" are drawn on all five graphs, so you see what the test did to ping, signal and lookup.",
+                "Click a graph to see the value at that second. Before: only the newest value stood at the top right. Now: move the pointer over a graph, or click and drag, and a dot with a line shows that moment, and the top right reads for example \"12 s ago: 34.5 Mbit/s\". A click or drag stays 4 seconds, then the newest value comes back.",
+                "A sound when the test is over. Before: silence. Now: a soft \"Ping\" when the numbers are ready, and a low \"Basso\" if the test did not work. It also sounds when the window is closed. There is no switch for it yet.",
+            ]),
+        ]),
         Release(version: "0.16.1", date: "4 December 2026", sections: [
             ("New", [
                 "A timer in the Speed window. Before: while a test ran, the window said \"Testing… about 20 seconds\" and nothing moved. Now: it counts the seconds (\"Testing… 12 s of about 20 s\") with a progress bar. When the test is done, the line under the numbers counts up: \"Speed test at 21:04:12 · 35 s ago\" (then minutes, then hours). Before it showed only the clock time, without seconds.",

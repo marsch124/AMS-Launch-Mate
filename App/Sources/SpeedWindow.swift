@@ -16,6 +16,10 @@ final class SpeedMonitor: ObservableObject {
     @Published var dns: [Double?] = []
     @Published var trace: [TraceHop]?
     @Published var tracing = false
+    /// Seconds since the window opened (one per tick), and where a test began (true) or ended (false).
+    @Published var tickCount = 0
+    @Published var marks: [(tick: Int, start: Bool)] = []
+    func mark(start: Bool) { marks = (marks + [(tickCount, start)]).filter { tickCount - $0.tick <= 60 } }
     private var resolving = false
     private var timer: Timer?
     private var last: (down: UInt32, up: UInt32, at: Date)?
@@ -38,6 +42,7 @@ final class SpeedMonitor: ObservableObject {
     func stop() { timer?.invalidate(); timer = nil; last = nil }
 
     private func tick() {
+        tickCount += 1
         // Wi-Fi signal: CoreWLAN gives it without any permission (0 = not connected).
         if let w = CWWiFiClient.shared().interface() {
             let rssi = w.rssiValue()
@@ -133,6 +138,11 @@ struct SpeedView: View {
         return rows
     }
 
+    /// Where a test began or ended, as seconds ago.
+    private var graphMarks: [GraphMark] {
+        monitor.marks.map { GraphMark(secondsAgo: monitor.tickCount - $0.tick, start: $0.start) }.filter { $0.secondsAgo <= 59 }
+    }
+
     private func mark(_ level: VerdictLevel) -> (symbol: String, colour: Color) {
         switch level {
         case .veryGood, .good: return ("checkmark.circle.fill", Palette.colour(named: "green"))
@@ -214,12 +224,12 @@ struct SpeedView: View {
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Graph(title: "Ping", unit: "ms", samples: monitor.ping, colour: Palette.colour(named: "magenta"), floorMax: 50)
-                Graph(title: "Wi-Fi signal", unit: "dBm", samples: monitor.signal, colour: Palette.colour(named: "violet"), floorMax: nil, signal: true)
-                Graph(title: "Download now", unit: "Mbit/s", samples: monitor.down, colour: blue, floorMax: 10)
-                Graph(title: "Upload now", unit: "Mbit/s", samples: monitor.up, colour: Palette.colour(named: "brown"), floorMax: 10)
-                Graph(title: "Web address lookup", unit: "ms", samples: monitor.dns, colour: Palette.colour(named: "olive"), floorMax: 50)
-                Text("Last 60 seconds, newest on the right. Thin lines every 10 seconds. Download and upload count everything this Mac sends and receives.")
+                Graph(title: "Ping", unit: "ms", samples: monitor.ping, colour: Palette.colour(named: "magenta"), floorMax: 50, marks: graphMarks)
+                Graph(title: "Wi-Fi signal", unit: "dBm", samples: monitor.signal, colour: Palette.colour(named: "violet"), floorMax: nil, signal: true, marks: graphMarks)
+                Graph(title: "Download now", unit: "Mbit/s", samples: monitor.down, colour: blue, floorMax: 10, marks: graphMarks)
+                Graph(title: "Upload now", unit: "Mbit/s", samples: monitor.up, colour: Palette.colour(named: "brown"), floorMax: 10, marks: graphMarks)
+                Graph(title: "Web address lookup", unit: "ms", samples: monitor.dns, colour: Palette.colour(named: "olive"), floorMax: 50, marks: graphMarks)
+                Text("Last 60 seconds, newest on the right. Thin lines every 10 seconds; dotted lines mark where a speed test started and ended; click or drag on a graph for the value at that second. Download and upload count everything this Mac sends and receives.")
                     .font(.caption).foregroundStyle(.secondary)
                 GroupBox {
                     VStack(alignment: .leading, spacing: 4) {
@@ -267,17 +277,19 @@ struct SpeedView: View {
         }
         .frame(width: 500, height: 720)
         .onAppear {
-            if model.speedRunning { testStart = Date() }
             monitor.start()
+            if model.speedRunning { testStart = Date(); monitor.mark(start: true) }
             model.network = nil
             model.readNetwork()
         }
         .onDisappear { monitor.stop() }
-        .onChange(of: model.speedRunning) { _, running in testStart = running ? Date() : nil }
+        .onChange(of: model.speedRunning) { _, running in testStart = running ? Date() : nil; monitor.mark(start: running) }
     }
 }
 
 /// A small line graph: the last 60 seconds, newest on the right; a gap where there was no answer.
+struct GraphMark { let secondsAgo: Int; let start: Bool }
+
 private struct Graph: View {
     let title: String
     let unit: String
@@ -285,6 +297,15 @@ private struct Graph: View {
     let colour: Color
     let floorMax: Double?
     var signal = false
+    var marks: [GraphMark] = []
+    /// Seconds ago of the point being looked at (mouse over, or a click/drag that stays 4 seconds).
+    @State private var picked: Int?
+    @State private var hold: Task<Void, Never>?
+
+    private func pick(_ x: CGFloat, _ width: CGFloat) {
+        let ago = Int((59 - x / max(width, 1) * 59).rounded())
+        picked = (0...(samples.count - 1)).contains(ago) ? ago : nil
+    }
 
     var body: some View {
         let values = samples.compactMap { $0 }
@@ -293,8 +314,14 @@ private struct Graph: View {
             HStack {
                 Text(title).font(.caption.bold()).foregroundStyle(colour)
                 Spacer()
-                Text(latest.map { String(format: signal ? "%.0f %@" : "%.1f %@", $0, unit) } ?? (samples.isEmpty ? "…" : "no answer"))
-                    .font(.caption.monospacedDigit())
+                if let ago = picked, ago < samples.count {
+                    let v = samples[samples.count - 1 - ago]
+                    Text("\(ago == 0 ? "now" : "\(ago) s ago"): " + (v.map { String(format: signal ? "%.0f %@" : "%.1f %@", $0, unit) } ?? "no answer"))
+                        .font(.caption.monospacedDigit().bold()).foregroundStyle(colour)
+                } else {
+                    Text(latest.map { String(format: signal ? "%.0f %@" : "%.1f %@", $0, unit) } ?? (samples.isEmpty ? "…" : "no answer"))
+                        .font(.caption.monospacedDigit())
+                }
             }
             Canvas { ctx, size in
                 let lo: Double = signal ? -95 : 0
@@ -309,6 +336,13 @@ private struct Graph: View {
                     var g = Path(); g.move(to: CGPoint(x: x, y: 0)); g.addLine(to: CGPoint(x: x, y: size.height))
                     ctx.stroke(g, with: .color(colour.opacity(sec == 30 ? 0.35 : 0.18)), style: StrokeStyle(lineWidth: 0.7, dash: sec == 30 ? [] : [2, 3]))
                 }
+                for m in marks {
+                    let x = size.width * CGFloat(59 - m.secondsAgo) / 59
+                    var g = Path(); g.move(to: CGPoint(x: x, y: 0)); g.addLine(to: CGPoint(x: x, y: size.height))
+                    ctx.stroke(g, with: .color(.primary.opacity(0.8)), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [0.1, 3.5]))
+                    ctx.draw(Text(m.start ? "start" : "end").font(.system(size: 8, weight: .bold)).foregroundColor(.primary.opacity(0.8)),
+                             at: CGPoint(x: min(max(x, 12), size.width - 12), y: 6))
+                }
                 var path = Path()
                 var open = false
                 for (i, v) in samples.enumerated() {
@@ -316,7 +350,25 @@ private struct Graph: View {
                     if open { path.addLine(to: point(i, v)) } else { path.move(to: point(i, v)); open = true }
                 }
                 ctx.stroke(path, with: .color(colour), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                if let ago = picked, ago < samples.count, let v = samples[samples.count - 1 - ago] {
+                    let p = point(samples.count - 1 - ago, v)
+                    var g = Path(); g.move(to: CGPoint(x: p.x, y: 0)); g.addLine(to: CGPoint(x: p.x, y: size.height))
+                    ctx.stroke(g, with: .color(colour.opacity(0.6)), lineWidth: 1)
+                    ctx.fill(Path(ellipseIn: CGRect(x: p.x - 3.5, y: p.y - 3.5, width: 7, height: 7)), with: .color(colour))
+                }
             }
+            .overlay(GeometryReader { geo in
+                Color.clear.contentShape(Rectangle())
+                    .onContinuousHover { phase in
+                        switch phase {
+                        case .active(let l): hold?.cancel(); pick(l.x, geo.size.width)
+                        case .ended: picked = nil
+                        }
+                    }
+                    .gesture(DragGesture(minimumDistance: 0)
+                        .onChanged { hold?.cancel(); pick($0.location.x, geo.size.width) }
+                        .onEnded { _ in hold = Task { try? await Task.sleep(nanoseconds: 4_000_000_000); if !Task.isCancelled { picked = nil } } })
+            })
             .frame(height: 46)
             .background(colour.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
             HStack {

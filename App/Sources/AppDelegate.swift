@@ -651,6 +651,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     self.model.speedHistory = SpeedHistory.adding(SpeedRecord(at: Date(), downMbit: result.downMbit, upMbit: result.upMbit), to: self.model.speedHistory)
                 }
                 self.model.speedRunning = false
+                // 0.16.2: a sound when the test is over (Ping = done, Basso = it did not work).
+                NSSound(named: result == nil ? "Basso" : "Ping")?.play()
             }
         }
     }
