@@ -143,4 +143,12 @@ final class TimerAskTests: XCTestCase {
         XCTAssertTrue(cut.hasPrefix("line 51\n"))
         XCTAssertTrue(HealthRule.line("x", at: Date(timeIntervalSince1970: 0), calendar: Calendar(identifier: .gregorian)).hasSuffix("  x"))
     }
+
+    func testOftenPickedLineBeatsBetterNameMatch() {
+        let a = Candidate(id: "app:/a", kind: .app, title: "Mail")
+        let b = Candidate(id: "app:/b", kind: .app, title: "Mail Companion Extra Long Name")
+        var uses = Uses()
+        for _ in 0..<12 { uses.note("app:/b") }
+        XCTAssertEqual(Ranking.results(typed: "mail", candidates: [a, b], uses: uses).first?.title, "Mail Companion Extra Long Name")
+    }
 }

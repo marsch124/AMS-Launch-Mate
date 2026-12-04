@@ -215,7 +215,10 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
-        Release(version: "0.12", date: "4 December 2026", sections: [
+        Release(version: "0.12.1", date: "4 December 2026", sections: [
+            ("Changed", [
+                "The bar now follows your habits more strongly. Before: picking a line often added up to 20 points to its place (about 4 per doubling) and 5 for this week. Now: up to 40 points (7 per doubling; picked 12 times is worth about 26) and 10 for this week. What you pick most stands higher, even when another line matches the typed letters a little better. An exact short name still comes first.",
+            ]),
             ("New", [
                 "⌘1 to ⌘9 are back. Before (since 0.8.1): no number keys; you picked with ↑ ↓ and ↩. Now: hold ⌘ and press 1 to 9 to take the first nine lines of the list at once, as ↩ does. Each of those lines shows its ⌘ number at the right (the chosen line shows what ↩ does instead).",
                 "The numbers follow what you see, top to bottom, also in Coloured groups. The bar still learns what you pick most, so your usual choice stands near the top. Lines from the 10th on have no number.",

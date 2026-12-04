@@ -95,8 +95,8 @@ public enum Ranking {
         guard base > 0 else { return 0 }
         if c.isOwn { base += 8 }
         if let use = uses.byKey[c.id] {
-            base += min(20, 4 * log2(1 + Double(use.count)))        // picked often
-            if now.timeIntervalSince(use.last) < 7 * 86_400 { base += 5 }   // picked this week
+            base += min(40, 7 * log2(1 + Double(use.count)))        // picked often
+            if now.timeIntervalSince(use.last) < 7 * 86_400 { base += 10 }   // picked this week
         }
         return base
     }
