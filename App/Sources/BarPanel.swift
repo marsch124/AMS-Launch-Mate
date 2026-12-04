@@ -136,6 +136,7 @@ final class BarController: NSObject, NSWindowDelegate {
                 guard mods == .command else { return event }
                 if key == kVK_Return { self.run(self.state.selected, alt: true); return nil }
                 if key == kVK_ANSI_Y, let path = self.chosenFile { self.look(at: path); return nil }
+                if let n = Int(event.charactersIgnoringModifiers ?? ""), n >= 1, n <= 9, n <= self.state.lines.count { self.run(n - 1, alt: false); return nil }
                 return event
             }
         }
@@ -238,7 +239,7 @@ final class BarController: NSObject, NSWindowDelegate {
         state.note = nil
     }
 
-    /// With coloured groups the lines stand group by group, so ↓ follows what is seen.
+    /// With coloured groups the lines stand group by group, so ↓ and ⌘1–9 follow what is seen.
     private func ordered(_ lines: [Candidate]) -> [Candidate] {
         model.look == .groups && !state.snippetsOnly ? Ranking.grouped(lines).flatMap(\.lines) : lines
     }
@@ -482,7 +483,7 @@ struct BarView: View {
             Text(line.detail).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).layoutPriority(0)
             Spacer(minLength: 6)
             // The chosen line says what Return does; the others show their own key.
-            Text(isChosen ? (Self.verb(for: line).isEmpty ? "" : "↩ " + Self.verb(for: line)) : (kindWord ? line.kind.word : ""))
+            Text(isChosen ? (Self.verb(for: line).isEmpty ? "" : "↩ " + Self.verb(for: line)) : (kindWord ? line.kind.word + " · " : "") + (index < 9 ? "⌘\(index + 1)" : ""))
                 .font(.caption).foregroundStyle(isChosen ? .primary : .secondary).lineLimit(1).layoutPriority(1)
         }
         .padding(.horizontal, 8).padding(.vertical, 4)

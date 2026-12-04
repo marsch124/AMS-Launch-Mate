@@ -267,7 +267,10 @@ Command `ownsettings` (`MacAction.ownSettings`, first in `MacAction.all`): title
 ### 4.21 Scrolling list (0.8)
 `AppModel.maxLines` = 40 (was 9) caps the lines of the bar, the snippet picker and file lists (`Ranking.results`, `FileRanking` default limit 40). `BarView.scrolling` wraps the list (all three looks; in Preview only the list, not the preview pane) in a vertical ScrollView, `maxHeight` 340 (about nine lines), height fits the content when shorter. Each row has `.id("barRow-<index>")`; a change of `state.selected` scrolls to it. 
 
-### 4.22 No ⌘ numbers (0.8.1)
+### 4.23 ⌘1–⌘9 back (0.12)
+Since 0.12 ⌘1–⌘9 run the 1st–9th line of `state.lines` (the order seen on screen, also in Coloured groups) as ↩ does; ignored when fewer lines. Rows 1–9 show "⌘n" (the chosen row shows "↩ verb"; Slim list: "kind · ⌘n"). Rows from the 10th have none. Ranking (4.22) is unchanged. Table row "⌘1 … ⌘9 | the action of that line, as ↩ does" is valid again.
+
+### 4.22 No ⌘ numbers (0.8.1) — replaced by 4.23 in 0.12
 ⌘1–⌘9 and the ⌘ numbers beside lines are removed. Order comes from `Ranking.worth`: match quality + up to 20 for how often a line was picked (4·log2(1+count)) + 5 if picked in the last 7 days; with nothing typed, the picked lines by count then last use. Picks are recorded when a line is run.
 
 ## 5. Answers: sums, units, currency, time zones (`Calc.swift`)

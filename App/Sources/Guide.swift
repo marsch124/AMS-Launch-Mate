@@ -197,6 +197,7 @@ enum GuideData {
         GuideSign(sample: .capsule("rl"), meaning: "What you type: a short name or a snippet keyword."),
         GuideSign(sample: .words("↩ Open", .primary), meaning: "What Return does with the chosen line: Open, Type it, Run or Copy."),
         GuideSign(sample: .words("⌘ ⌘", .secondary), meaning: "Two taps on ⌘ open and close the bar."),
+        GuideSign(sample: .words("⌘1 … ⌘9", .secondary), meaning: "Hold ⌘ and press the number to take that line at once."),
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
         GuideSign(sample: .symbol("checkmark.circle", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, done or in step with iCloud."),
@@ -214,6 +215,12 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.12", date: "4 December 2026", sections: [
+            ("New", [
+                "⌘1 to ⌘9 are back. Before (since 0.8.1): no number keys; you picked with ↑ ↓ and ↩. Now: hold ⌘ and press 1 to 9 to take the first nine lines of the list at once, as ↩ does. Each of those lines shows its ⌘ number at the right (the chosen line shows what ↩ does instead).",
+                "The numbers follow what you see, top to bottom, also in Coloured groups. The bar still learns what you pick most, so your usual choice stands near the top. Lines from the 10th on have no number.",
+            ]),
+        ]),
         Release(version: "0.11.1", date: "4 December 2026", sections: [
             ("New", [
                 "A second Mac command: \"Fans full speed for 10 minutes\". Type fan and it sits under the 1-minute line; Return runs both fans at full for 10 minutes, then the Mac decides again.",
