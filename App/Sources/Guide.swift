@@ -87,7 +87,7 @@ enum GuideData {
             GuideLine("CleanShot lines take a screenshot, record the screen or read text."),
             GuideLine("Switch day and night look turns the whole Mac light or dark."),
             GuideLine("Type batt for every connected device: Mac, keyboard, mouse, headphones, speakers."),
-            GuideLine("Internet speed test opens the Speed window: last numbers, a Run speed test button (about 20 seconds), a box \"What it means\" and five live graphs (magenta ping, violet Wi-Fi, blue download, brown upload, olive web address lookup)."),
+            GuideLine("Internet speed test opens the Speed window: last numbers, a Run speed test button (about 20 seconds), a box \"What it means\" and five live graphs with time marks (a count-up timer runs during the test; magenta ping, violet Wi-Fi, blue download, brown upload, olive web address lookup)."),
             GuideLine("\"What it means\" says Very good, Good, So-so or Bad in plain words for ping, download, upload, Wi-Fi signal and web address lookup, then one sentence \"In short\"."),
             GuideLine("\"Trace the way\" shows the route to the internet, hop by hop (about 10 seconds); \"Earlier speed tests\" keeps the last 10."),
             GuideLine("Type ip, wifi, net or ping for blue lines with your Wi-Fi signal, addresses (also the router and the DNS server) and ping."),
@@ -221,6 +221,12 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.16.1", date: "4 December 2026", sections: [
+            ("New", [
+                "A timer in the Speed window. Before: while a test ran, the window said \"Testing… about 20 seconds\" and nothing moved. Now: it counts the seconds (\"Testing… 12 s of about 20 s\") with a progress bar. When the test is done, the line under the numbers counts up: \"Speed test at 21:04:12 · 35 s ago\" (then minutes, then hours). Before it showed only the clock time, without seconds.",
+                "Time marks on all five graphs. Before: a graph was a bare line with no sense of time. Now: thin lines every 10 seconds (the one at 30 s is a little stronger) and under each graph \"60 s ago · 30 s ago · now\". The footnote says newest is on the right.",
+            ]),
+        ]),
         Release(version: "0.16", date: "4 December 2026", sections: [
             ("New", [
                 "\"What it means\": a box in the Speed window that tells you in plain words if your internet is good. Before (0.15): only numbers (ping 400 ms, upload 3 Mbit/s, signal -72 dBm) and you had to know what they mean. Now: Ping, Download, Upload, Wi-Fi signal and Web address lookup (DNS) each get a mark and a word, plus one sentence, and a last sentence \"In short: …\".",

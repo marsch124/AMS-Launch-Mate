@@ -109,6 +109,7 @@ struct SpeedView: View {
     @StateObject private var monitor = SpeedMonitor()
     var runTest: () -> Void
     var close: () -> Void
+    @State private var testStart: Date?
     private let blue = Palette.colour(for: .answer)
 
     /// What each measurement means, in plain words.
@@ -151,10 +152,22 @@ struct SpeedView: View {
                 GroupBox {
                     VStack(alignment: .leading, spacing: 4) {
                         if model.speedRunning {
-                            Label("Testing… about 20 seconds. The graphs show the load.", systemImage: "hourglass")
+                            TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
+                                let secs = Int(ctx.date.timeIntervalSince(testStart ?? ctx.date))
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Label(secs <= 20 ? "Testing… \(secs) s of about 20 s" : "Testing… \(secs) s (a little longer than usual)", systemImage: "timer").monospacedDigit()
+                                    ProgressView(value: min(Double(secs), 20), total: 20).tint(blue)
+                                    Text("The graphs show the load.").font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
                         } else if let s = model.speed {
                             ForEach(s.result.lines, id: \.self) { Text($0).font(.body.monospacedDigit()) }
-                            Text("Speed test at \(s.at.formatted(date: .omitted, time: .shortened))").font(.caption).foregroundStyle(.secondary)
+                            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                                let ago = max(0, Int(ctx.date.timeIntervalSince(s.at)))
+                                let agoText = ago < 60 ? "\(ago) s ago" : ago < 3600 ? "\(ago / 60) min \(ago % 60) s ago" : "\(ago / 3600) h \(ago % 3600 / 60) min ago"
+                                Text("Speed test at \(s.at.formatted(date: .omitted, time: .standard)) · \(agoText)")
+                                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            }
                         } else {
                             Text("No speed test yet.").foregroundStyle(.secondary)
                         }
@@ -206,7 +219,7 @@ struct SpeedView: View {
                 Graph(title: "Download now", unit: "Mbit/s", samples: monitor.down, colour: blue, floorMax: 10)
                 Graph(title: "Upload now", unit: "Mbit/s", samples: monitor.up, colour: Palette.colour(named: "brown"), floorMax: 10)
                 Graph(title: "Web address lookup", unit: "ms", samples: monitor.dns, colour: Palette.colour(named: "olive"), floorMax: 50)
-                Text("Last 60 seconds. Download and upload count everything this Mac sends and receives.")
+                Text("Last 60 seconds, newest on the right. Thin lines every 10 seconds. Download and upload count everything this Mac sends and receives.")
                     .font(.caption).foregroundStyle(.secondary)
                 GroupBox {
                     VStack(alignment: .leading, spacing: 4) {
@@ -254,11 +267,13 @@ struct SpeedView: View {
         }
         .frame(width: 500, height: 720)
         .onAppear {
+            if model.speedRunning { testStart = Date() }
             monitor.start()
             model.network = nil
             model.readNetwork()
         }
         .onDisappear { monitor.stop() }
+        .onChange(of: model.speedRunning) { _, running in testStart = running ? Date() : nil }
     }
 }
 
@@ -289,6 +304,11 @@ private struct Graph: View {
                     let y = size.height * (1 - CGFloat((min(max(v, lo), hi) - lo) / (hi - lo)))
                     return CGPoint(x: x, y: y)
                 }
+                for sec in stride(from: 10, through: 50, by: 10) {
+                    let x = size.width * CGFloat(59 - sec) / 59
+                    var g = Path(); g.move(to: CGPoint(x: x, y: 0)); g.addLine(to: CGPoint(x: x, y: size.height))
+                    ctx.stroke(g, with: .color(colour.opacity(sec == 30 ? 0.35 : 0.18)), style: StrokeStyle(lineWidth: 0.7, dash: sec == 30 ? [] : [2, 3]))
+                }
                 var path = Path()
                 var open = false
                 for (i, v) in samples.enumerated() {
@@ -299,6 +319,9 @@ private struct Graph: View {
             }
             .frame(height: 46)
             .background(colour.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
+            HStack {
+                Text("60 s ago"); Spacer(); Text("30 s ago"); Spacer(); Text("now")
+            }.font(.system(size: 9).monospacedDigit()).foregroundStyle(.secondary)
         }
     }
 }
