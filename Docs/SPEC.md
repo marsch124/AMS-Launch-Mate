@@ -199,10 +199,8 @@ Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as
 ### 4.13 Internet speed test (0.2)
 
 - A command line (indigo, speedometer symbol) "Internet speed test", also found by: speed, internet, speedtest, network speed.
-- ↩ starts the Mac's own `networkQuality` tool (about 20 seconds). The bar stays open and shows a grey line "Testing… about 20 seconds" with a progress spinner. Nothing else is installed; the test talks to Apple's test servers.
-- Then the bar shows blue Answer lines: "Download 245 Mbit/s", "Upload 38 Mbit/s", "Responsiveness: High" (the tool's own word: Low, Medium, High). ↩ on a line copies it.
-- If the bar was closed while the test ran, a small window shows the same three lines when it ends, with a Close button (Esc closes it).
-- The last result is kept in memory (and in the picks-style file `speed.json`). Typing "speed" shows it as three answer lines with the time of the test as grey words ("Tested 14:32"), above the command line. If the test fails (no network, the tool missing), a red line says "The speed test could not run".
+- Since 0.15: ↩ on the command (and on any speed result line) closes the bar and opens the Speed window (4.13c); the test no longer runs inside the bar and no alert is shown. Before 0.15 (0.2-0.14): ↩ ran the Mac's own `networkQuality` tool (about 20 seconds) in the bar with a grey line "Testing… about 20 seconds", then blue lines "Download 245 Mbit/s", "Upload 38 Mbit/s", "Responsiveness: High" (Low, Medium, High), ↩ copied a line, and an alert showed the result if the bar was closed. Nothing else is installed; the test talks to Apple's test servers.
+- The last result is kept in memory (and in the picks-style file `speed.json`). Typing "speed" still shows it (since 0.15 only as lines to look at; ↩ opens the window) as three answer lines with the time of the test as grey words ("Tested 14:32"), above the command line. If the test fails (no network, the tool missing), a red line says "The speed test could not run".
 
 ### 4.13b Network lines (0.14)
 
@@ -211,6 +209,15 @@ Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as
 - Lines: Wi-Fi signal word with dBm (Excellent, Good, Fair, Weak); Wi-Fi line (standard, channel, speed in Mbit/s); "This Mac: <local IP>"; "Public: <address>"; "Ping: N ms" (3 pings to 1.1.1.1, "3 of 3 answered").
 - The Public address is asked once from api.ipify.org; nothing else is sent. The Wi-Fi network name is not shown (macOS hides it from apps). ↩ on a line copies it.
 - Tests: 110 rule tests (1 new for `NetworkInfo`).
+
+### 4.13c Speed window (0.15)
+
+- Opened by `AppDelegate.openSpeedWindow` from ↩ on the "Internet speed test" command or any speed result line; the bar closes. Code: App/Sources/SpeedWindow.swift; the sampler is `LiveSpeed` (Core Extras.swift).
+- Window "Internet speed", 480 wide, a Close button, Esc closes. One window at a time.
+- Top: the last test (Download, Upload, Responsiveness, time of the test) and a full-colour blue button "Run speed test" (`networkQuality`, about 20 seconds). The first opening starts a test by itself; a second start while one runs is ignored.
+- A box with the 0.14 network lines (4.13b): Wi-Fi signal, Wi-Fi details, This Mac, Public, Ping.
+- Four live line graphs of the last 60 seconds, one sample per second: Ping to 1.1.1.1 (green, ms, a gap when no answer); Wi-Fi signal (violet, dBm, scale -95 to -30); Download now (blue, Mbit/s) and Upload now (orange, Mbit/s), both from the byte counters of all network ports en0 and en1 (all traffic of the Mac, so a running test shows as a big hill). These colours mean something only inside this window.
+- Sampling runs only while the window is open and stops when it closes. 110 rule tests (1 new for `LiveSpeed`).
 
 ### 4.14 File search (0.3)
 

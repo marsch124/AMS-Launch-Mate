@@ -177,7 +177,7 @@ public struct MacAction: Equatable, Identifiable {
                                            detail: "The whole Mac: light ↔ dark", symbol: "circle.lefthalf.filled",
                                            also: ["dark mode", "light mode", "night", "day", "dark", "light"], does: .dayNight)
     public static let speedTest = MacAction(id: "speedtest", title: "Internet speed test",
-                                            detail: "About 20 seconds, the Mac's own test", symbol: "speedometer",
+                                            detail: "A window with the numbers and live graphs", symbol: "speedometer",
                                             also: ["speed", "internet", "network quality"], does: .speedTest)
     public static let newSnippet = MacAction(id: "newsnippet", title: "New snippet from marked text",
                                              detail: "The text you marked becomes a snippet", symbol: "text.badge.plus",
@@ -423,6 +423,28 @@ public struct NetworkInfo: Equatable {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let ok = t.range(of: #"^[0-9a-fA-F:.]{3,45}$"#, options: .regularExpression) != nil && (t.contains(".") || t.contains(":"))
         return ok ? t : ""
+    }
+}
+
+// MARK: Speed window: live numbers (0.15)
+
+public enum LiveSpeed {
+    /// Megabit per second from two byte counters (the Mac's counters are 32 bit and wrap around).
+    public static func mbit(from old: UInt32, to new: UInt32, seconds: Double) -> Double {
+        guard seconds > 0 else { return 0 }
+        let delta = new >= old ? UInt64(new - old) : UInt64(UInt32.max - old) + UInt64(new) + 1
+        return Double(delta) * 8 / 1_000_000 / seconds
+    }
+
+    /// One ping answer: "64 bytes from 1.1.1.1: icmp_seq=0 ttl=57 time=93.1 ms" gives 93.1. nil = no answer.
+    public static func pingTime(_ text: String) -> Double? {
+        guard let r = text.range(of: #"time=([\d.]+) ms"#, options: .regularExpression) else { return nil }
+        return Double(text[r].dropFirst(5).dropLast(3))
+    }
+
+    /// The newest samples only (a graph shows the last `limit` seconds).
+    public static func trimmed(_ samples: [Double?], limit: Int = 60) -> [Double?] {
+        samples.count > limit ? Array(samples.suffix(limit)) : samples
     }
 }
 

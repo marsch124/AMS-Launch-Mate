@@ -18,6 +18,7 @@
 		3D6DEB9DA73A1373FCFC0D6B /* Keeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E9C7490847C31C37F2EEB1 /* Keeper.swift */; };
 		4A32F3C9C42D7ADBA202AFE2 /* FileSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 683CF891ECA8136E7C0CE142 /* FileSearch.swift */; };
 		4E613D81C903836D167EF6B4 /* guide-files-night.png in Resources */ = {isa = PBXBuildFile; fileRef = AFD7FBC4F0A5F7169F943EEE /* guide-files-night.png */; };
+		5BE789D6C6F2D328F49AC59F /* SpeedWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB8460C6A42B19F9D8545C51 /* SpeedWindow.swift */; };
 		5D96F70A998A1A78DF6B81F8 /* guide-snippets-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 4697DD121A78964E4FE9F772 /* guide-snippets-day.png */; };
 		5EAE5B8F7280CB92E02F398C /* guide-looks-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 291E10D49D83419DD6EAD8C0 /* guide-looks-day.png */; };
 		61CA941EC263125F8BA051DF /* CloudSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3F193E21C9CD6B62EF93535 /* CloudSync.swift */; };
@@ -101,6 +102,7 @@
 		B758377BB452D0F81BE91C17 /* KeyTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyTap.swift; sourceTree = "<group>"; };
 		B7E9C7490847C31C37F2EEB1 /* Keeper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keeper.swift; sourceTree = "<group>"; };
 		BAB4E6A14E9646EEBA343188 /* guide-collect-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-collect-night.png"; sourceTree = "<group>"; };
+		BB8460C6A42B19F9D8545C51 /* SpeedWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedWindow.swift; sourceTree = "<group>"; };
 		BEC3E35EF79424FCA2595A14 /* guide-links-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-links-day.png"; sourceTree = "<group>"; };
 		C171DB55E757A788FD0DA2DB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		C589D9BBFFF1C82A9CCE404C /* guide-permissions-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-permissions-day.png"; sourceTree = "<group>"; };
@@ -167,6 +169,7 @@
 				A209E70BE3946FA015242FB4 /* Palette.swift */,
 				0D5EBC20862A2F582B19D5CF /* RocketIcon.swift */,
 				C171DB55E757A788FD0DA2DB /* SettingsView.swift */,
+				BB8460C6A42B19F9D8545C51 /* SpeedWindow.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -354,6 +357,7 @@
 				BD50B19DC5417E77D5EEDF55 /* Palette.swift in Sources */,
 				A3AABB6E8ACFF4E96C9189C8 /* RocketIcon.swift in Sources */,
 				3A17B90AA39A65B6B088068D /* SettingsView.swift in Sources */,
+				5BE789D6C6F2D328F49AC59F /* SpeedWindow.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -486,7 +490,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -494,7 +498,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.14;
+				MARKETING_VERSION = 0.15;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate;
 				PRODUCT_NAME = "AMS Launch Mate";
 				SDKROOT = macosx;
@@ -509,7 +513,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -517,7 +521,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.14;
+				MARKETING_VERSION = 0.15;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate;
 				PRODUCT_NAME = "AMS Launch Mate";
 				SDKROOT = macosx;

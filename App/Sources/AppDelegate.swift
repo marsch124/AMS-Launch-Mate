@@ -445,6 +445,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             bar.flash("Timer stopped")
         case .answer where line.id == "timer:hint":
             return
+        case .answer where line.id.hasPrefix("speed:"):
+            openSpeedWindow()
         case .answer where line.id == "battery:reading" || line.id == "speed:running" || line.id == "battery:none" || line.id == "net:reading":
             return
         case .answer:
@@ -602,7 +604,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             bar.close()
             openSettings(page: nil)
         case .speedTest:
-            startSpeedTest()
+            openSpeedWindow()
         case .fanFull(let seconds):
             bar.close()
             askFanMenu(full: seconds)
@@ -626,12 +628,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// About 20 seconds. The bar shows "Testing…" and then the answer; if the bar was closed meanwhile,
-    /// a small window shows it.
-    private func startSpeedTest() {
-        guard !model.speedRunning else { bar.retype("speed"); return }
+    private let speedWindow = SpeedWindowController()
+
+    /// The Speed window (0.15): the numbers and live graphs. Opens with a test when there is none yet.
+    private func openSpeedWindow() {
+        bar.close()
+        speedWindow.show(model: model) { [weak self] in self?.runSpeedTest() }
+        if model.speed == nil, !model.speedRunning { runSpeedTest() }
+    }
+
+    /// About 20 seconds; the window shows "Testing…" and then the numbers.
+    private func runSpeedTest() {
+        guard !model.speedRunning else { return }
         model.speedRunning = true
-        bar.retype("speed")
         let demo = AppModel.isDemo
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let result = demo ? SpeedResult(downMbit: 245, upMbit: 38.4, responsiveness: "High") : SpeedTester.run()
@@ -639,14 +648,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let self else { return }
                 if let result { self.model.speed = (result, Date()) }
                 self.model.speedRunning = false
-                if !self.bar.isOpen {
-                    let alert = NSAlert()
-                    alert.messageText = result == nil ? "The speed test did not work" : "Internet speed"
-                    alert.informativeText = result?.lines.joined(separator: "\n") ?? "Is the Mac online? Try again in a moment."
-                    alert.addButton(withTitle: "OK")
-                    NSApp.activate(ignoringOtherApps: true)
-                    alert.runModal()
-                }
             }
         }
     }
@@ -738,6 +739,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "newkey":   // for pictures: the editor for a new key
             openSettings(page: "keys")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("newKey"), object: nil) }
+        case "speedwindow": openSpeedWindow()   // check link: opens the Speed window
         case "card": if part == "close" { card.hide() } else { card.show(sticky: true) }
         case "snippets": bar.open(snippetsOnly: true)
         case "lastfiles":   // for pictures: the last files of the first app that fits ?q=

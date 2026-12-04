@@ -87,7 +87,7 @@ enum GuideData {
             GuideLine("CleanShot lines take a screenshot, record the screen or read text."),
             GuideLine("Switch day and night look turns the whole Mac light or dark."),
             GuideLine("Type batt for every connected device: Mac, keyboard, mouse, headphones, speakers."),
-            GuideLine("Internet speed test measures in about 20 seconds."),
+            GuideLine("Internet speed test opens the Speed window: last numbers, a Run speed test button (about 20 seconds) and four live graphs (green ping, violet Wi-Fi, blue download, orange upload)."),
             GuideLine("Type ip, wifi, net or ping for blue lines with your Wi-Fi signal, addresses and ping."),
             GuideLine("Type timer 3 for a 3 minute timer; timer 30s or timer 2h also work."),
         ]),
@@ -216,6 +216,18 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.15", date: "4 December 2026", sections: [
+            ("New", [
+                "The Speed window. Before (0.14 and older): Return on \"Internet speed test\" ran the test inside the bar (Testing…, then Download, Upload, Responsiveness lines); closed the bar meanwhile, an alert showed the result. Now: Return on \"Internet speed test\", or on any speed result line, closes the bar and opens a window \"Internet speed\" (480 wide, a Close button, Esc closes it).",
+                "The window shows the last test (Download, Upload, Responsiveness and the time of the test) with a full-colour blue button \"Run speed test\" (about 20 seconds). The first time the window opens, it starts a test by itself.",
+                "Under it, the network box from 0.14: Wi-Fi signal, Wi-Fi details, This Mac, Public and Ping.",
+                "Four live line graphs of the last 60 seconds, one sample per second: Ping to 1.1.1.1 (green, ms, a gap when nothing answers), Wi-Fi signal (violet, dBm, scale -95 to -30), Download now (blue, Mbit/s) and Upload now (orange, Mbit/s).",
+            ]),
+            ("Good to know", [
+                "Download now and Upload now count all traffic on the Mac's network ports (en0, en1), not only Launch Mate's, so a running speed test shows as a big hill. The graph colours only appear inside the Speed window.",
+                "The window reads only while it is open; closed, nothing is measured. Typing speed in the bar still shows the last result as blue lines, and the network lines (ip, wifi, ping) are unchanged.",
+            ]),
+        ]),
         Release(version: "0.14", date: "4 December 2026", sections: [
             ("New", [
                 "Network lines in the bar. Before: the network had only the speed test (type speed: Download, Upload, Responsiveness, about 20 seconds). Now: type ip, wifi, net, network, ping or address and up to 5 blue lines appear: the Wi-Fi signal as a word and in dBm (Excellent, Good, Fair or Weak), the Wi-Fi line (standard, channel, speed in Mbit/s), This Mac (the address inside your home or office network), Public (the address the internet sees) and Ping (3 pings to 1.1.1.1, shown as for example 12 ms, 3 of 3 answered).",

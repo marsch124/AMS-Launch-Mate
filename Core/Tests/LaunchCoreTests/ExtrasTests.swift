@@ -195,4 +195,13 @@ final class TimerAskTests: XCTestCase {
         XCTAssertEqual(NetworkInfo.cleanAddress("62.87.103.165\n"), "62.87.103.165")
         XCTAssertEqual(NetworkInfo.cleanAddress("<html>error</html>"), "")
     }
+
+    // 0.15: live numbers for the Speed window.
+    func testLiveSpeedNumbers() {
+        XCTAssertEqual(LiveSpeed.mbit(from: 0, to: 1_250_000, seconds: 1), 10, accuracy: 0.001)
+        XCTAssertEqual(LiveSpeed.mbit(from: UInt32.max - 99, to: 100, seconds: 1), 0.0016, accuracy: 0.0001)
+        XCTAssertEqual(LiveSpeed.pingTime("64 bytes from 1.1.1.1: icmp_seq=0 ttl=57 time=93.1 ms"), 93.1)
+        XCTAssertNil(LiveSpeed.pingTime("Request timeout for icmp_seq 0"))
+        XCTAssertEqual(LiveSpeed.trimmed([Double?](repeating: 1, count: 80)).count, 60)
+    }
 }
