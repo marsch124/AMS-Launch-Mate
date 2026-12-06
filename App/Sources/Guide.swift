@@ -222,6 +222,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.17.2", date: "6 December 2026", sections: [
+            ("Fixed", [
+                "The Settings window stuck out past the right edge of the screen (on the MacBook it ended 163 points outside, cutting off \"Edit group\" and \"Off in apps…\"). Before: the window was only moved inside the screen at the moment it opened, so when a page made it wider afterwards it stayed outside. Now: it is checked again right after opening and at every size change, and always pulled back inside the visible screen.",
+            ]),
+        ]),
         Release(version: "0.17.1", date: "5 December 2026", sections: [
             ("New", [
                 "A Place for every test. Before: the file could not tell two Wi-Fi networks apart except by their addresses, because macOS hides the network's name. Now: click a test, type a Place (Hotel, Balcony, Office) or pick one you used before, and Save. The place is remembered for that router address: earlier tests on the same router without a place get it too, and every new test on it gets it by itself. It shows first in the test's line and in a new Place column of the iCloud file (the next export has it).",

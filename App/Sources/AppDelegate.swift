@@ -337,11 +337,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             w.isReleasedWhenClosed = false
             w.center()
             settingsWindow = w
+            // The page inside can make the window wider after it opened (0.8.3 only looked at the
+            // moment of opening): look again at every size change, so it never sticks out.
+            NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: w, queue: .main) { n in
+                if let win = n.object as? NSWindow, !win.inLiveResize { Self.fitOnScreen(win) }
+            }
         }
         bar.close()
         if let w = settingsWindow { Self.fitOnScreen(w) }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            if let w = self?.settingsWindow { Self.fitOnScreen(w) }
+        }
         if let page {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 NotificationCenter.default.post(name: Notification.Name("showPage"), object: page)
