@@ -59,6 +59,20 @@ final class RulesTests: XCTestCase {
 
     // MARK: Two taps on ⌘
 
+    func testTwoColonsFindWhatOneColonFinds() {
+        let thumb = Candidate(id: "snippet:t", kind: .snippet, title: "👍 :thumbs up:", keyword: ":thumbs up:")
+        let date = Candidate(id: "snippet:d", kind: .snippet, title: "Date", keyword: "::date")
+        let all = [thumb, date]
+        XCTAssertEqual(Ranking.results(typed: ":thumb", candidates: all, uses: Uses()).map(\.id), ["snippet:t"])
+        XCTAssertEqual(Ranking.results(typed: "::thumb", candidates: all, uses: Uses()).map(\.id), ["snippet:t"])
+        XCTAssertEqual(Ranking.results(typed: ":::thumb", candidates: all, uses: Uses()).map(\.id), ["snippet:t"])
+        // A keyword that really starts with two colons is still found first by two.
+        XCTAssertEqual(Ranking.results(typed: "::da", candidates: all, uses: Uses()).first?.id, "snippet:d")
+        XCTAssertEqual(Match.oneColon("a::b"), "a::b")
+        // Colons alone stay as typed, so "::" lists only the keywords that start with it.
+        XCTAssertEqual(Ranking.results(typed: "::", candidates: all, uses: Uses()).map(\.id), ["snippet:d"])
+    }
+
     func testTwoCleanTapsOpenTheBar() {
         var taps = DoubleTap()
         XCTAssertFalse(taps.command(down: true, at: 0.00))

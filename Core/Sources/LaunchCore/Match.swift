@@ -73,6 +73,15 @@ public enum Match {
         text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
     }
 
+    /// Two or more colons at the start become one ("::thumb" → ":thumb"); anything else stays as typed.
+    public static func oneColon(_ typed: String) -> String {
+        guard typed.hasPrefix("::") else { return typed }
+        let rest = typed.drop(while: { $0 == ":" })
+        // Colons alone stay as typed: "::" lists the keywords that start with it, not every emoji.
+        guard !rest.trimmingCharacters(in: .whitespaces).isEmpty else { return typed }
+        return ":" + rest
+    }
+
     /// How well the typed text fits a name. 0 = not at all; 100 = the same text.
     public static func score(_ typed: String, in name: String) -> Double {
         let q = plain(typed).trimmingCharacters(in: .whitespaces)
@@ -108,17 +117,10 @@ public enum Ranking {
     /// What a candidate is worth for the typed text. 0 = not shown.
     public static func worth(_ c: Candidate, typed: String, uses: Uses, now: Date) -> Double {
         let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)
-        var base = Match.score(q, in: c.title)
-        // A word of its own finds it a little lower than its name does.
-        for word in c.also { base = max(base, Match.score(q, in: word) - 10) }
-        // A snippet found by its name stands back a little, so apps and links come first
-        // (a big pack of snippets must not crowd them out). Found by its keyword it does not.
-        if c.kind == .snippet, base > 0 { base = max(1, base - 15) }
-        if !c.keyword.isEmpty {
-            let k = Match.plain(c.keyword)
-            if k == q { base = max(base, 200) }                     // the short name itself: always first
-            else if k.hasPrefix(q) { base = max(base, 85) }
-        }
+        var base = fit(c, typed: q)
+        // "::thumb" finds what ":thumb" finds (0.17.3): colons typed twice at the start count once.
+        let one = Match.oneColon(q)
+        if one != q { base = max(base, fit(c, typed: one)) }
         guard base > 0 else { return 0 }
         if c.isOwn { base += 8 }
         if let use = uses.byKey[c.id] {
@@ -129,6 +131,22 @@ public enum Ranking {
         if let u = uses.wordUse(c.id, typed: q) {
             base += min(60, 12 * log2(1 + Double(u.count)))
             if now.timeIntervalSince(u.last) < 7 * 86_400 { base += 10 }
+        }
+        return base
+    }
+
+    /// How well the typed text (already plain) fits the line's name, its other words and its keyword.
+    static func fit(_ c: Candidate, typed q: String) -> Double {
+        var base = Match.score(q, in: c.title)
+        // A word of its own finds it a little lower than its name does.
+        for word in c.also { base = max(base, Match.score(q, in: word) - 10) }
+        // A snippet found by its name stands back a little, so apps and links come first
+        // (a big pack of snippets must not crowd them out). Found by its keyword it does not.
+        if c.kind == .snippet, base > 0 { base = max(1, base - 15) }
+        if !c.keyword.isEmpty {
+            let k = Match.plain(c.keyword)
+            if k == q { base = max(base, 200) }                     // the short name itself: always first
+            else if k.hasPrefix(q) { base = max(base, 85) }
         }
         return base
     }

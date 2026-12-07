@@ -298,6 +298,9 @@ Command `ownsettings` (`MacAction.ownSettings`, first in `MacAction.all`): title
 ### 4.24 Learning per typed word (0.13)
 `Uses.byWord` (picks.json, optional key, old files still read) counts picks per "typed word + line id" (`Uses.note(_:typed:)`, typed word = plain text, trimmed). `Ranking.worth` adds, for the typed word, min(60, 12·log2(1+count)) + 10 if picked in the last 7 days, on top of the general habit (4.22). A word with no picks of its own uses the longest shorter start that has some ("ma" → "m"); once anything was picked after the exact word, only those lines get the bonus. Empty bar unchanged. Test: `testPickAfterTypedWordGoesFirstForThatWord`.
 
+### 4.25 Two colons count as one (0.17.3)
+`Match.oneColon` turns two or more colons at the start of the typed text into one ("::thumb" → ":thumb"); text without a double colon at the start, and colons alone ("::"), are unchanged. `Ranking.worth` takes the better of `Ranking.fit` for the text as typed and for the one-colon form, so the Emoji Pack (names and keywords like ":thumbs up:") is found by "::thumb", ":thumb" and "thumb", and a keyword that really starts with "::" (group prefix of Dynamic Content) still fits exactly as typed. Habit and per-word bonuses (4.22, 4.24) use the text as typed. Test: `testTwoColonsFindWhatOneColonFinds`.
+
 ### 4.23 ⌘1–⌘9 back (0.12)
 Since 0.12 ⌘1–⌘9 run the 1st–9th line of `state.lines` (the order seen on screen, also in Coloured groups) as ↩ does; ignored when fewer lines. Rows 1–9 show "⌘n" (the chosen row shows "↩ verb"; Slim list: "kind · ⌘n"). Rows from the 10th have none. Ranking (4.22) is unchanged. Table row "⌘1 … ⌘9 | the action of that line, as ↩ does" is valid again.
 

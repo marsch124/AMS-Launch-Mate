@@ -124,6 +124,7 @@ enum GuideData {
             GuideLine("⌥⌘P opens the bar with snippets only; ↩ types the one you pick."),
             GuideLine("Change or switch off that key in Settings › The bar."),
             GuideLine("Mark text in any app, then choose New snippet from marked text."),
+            GuideLine("Type a colon and a name (:thumb) in the bar for an emoji; two colons work too."),
             GuideLine("A red line warns when Alfred expands the same keywords too."),
             GuideLine("Type ams and two letters (amsdm) to get AMS Deck Mate; type AMS in the bar to list all your apps."),
             GuideLine("A new AMS app on this Mac gets its line by itself."),
@@ -222,6 +223,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.17.3", date: "7 December 2026", sections: [
+            ("Fixed", [
+                "Emoji with two colons. Before: typing ::thumb in the bar showed nothing, because the emoji names start with one colon (:thumbs up:) and the second colon made the name fit nowhere. Now: two or more colons at the start count as one, so ::thumb, :thumb and thumb all find 👍 and 👎. Snippets whose keyword really starts with two colons (the Dynamic Content group) are found as before.",
+            ]),
+        ]),
         Release(version: "0.17.2", date: "6 December 2026", sections: [
             ("Fixed", [
                 "The Settings window stuck out past the right edge of the screen (on the MacBook it ended 163 points outside, cutting off \"Edit group\" and \"Off in apps…\"). Before: the window was only moved inside the screen at the moment it opened, so when a page made it wider afterwards it stayed outside. Now: it is checked again right after opening and at every size change, and always pulled back inside the visible screen.",
