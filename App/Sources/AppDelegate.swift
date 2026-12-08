@@ -100,8 +100,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tap.onDoubleExpansion = { [weak self] in self?.model.alfredDoubles = true }
         tap.onUndoExpansion = { [weak self] memory in
             // The owner's own Backspace has taken one letter; the rest of the text goes, then the keyword is typed again.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) {
-                guard Permission.typing.isGiven else { return }
+            // Waits a moment: if any other key comes (Backspace held or pressed twice) or another app comes to the front,
+            // nothing is erased, so none of the owner's own letters can go.
+            let count = self?.tap.keyCount ?? 0
+            let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                guard Permission.typing.isGiven, let self, self.tap.keyCount == count,
+                      NSWorkspace.shared.frontmostApplication?.processIdentifier == front else { return }
                 Typist.type(Rendered(text: memory.typed), erase: memory.eraseAfterBackspace)
                 self?.tap.forgetTyped()
             }
@@ -449,8 +454,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let command = Command(rawValue: String(line.id.dropFirst("command:".count))) { perform(command) }
         case .file where line.id == SendToPhone.allID:
             let files = model.collection.paths.filter { !HandOverApp.isFolder($0) }
+            guard HandOverApp.send(files) else { NSSound.beep(); return }   // the collection stays when the send fails
             model.collection.empty()
-            guard HandOverApp.send(files) else { NSSound.beep(); return }
             bar.flash(SendToPhone.done)
         case .file where line.id.hasPrefix("collect:"):
             guard let action = FileCollection.Action(rawValue: String(line.id.dropFirst("collect:".count))) else { return }

@@ -143,6 +143,7 @@ final class BarController: NSObject, NSWindowDelegate {
                 }
                 if mods == .control {
                     if key == kVK_Delete, self.hideChosen() { return nil }
+                    if key == kVK_Return, let path = self.chosenFile { self.sendToPhone(path); return nil }
                     return event
                 }
                 if mods == .option {
@@ -150,7 +151,6 @@ final class BarController: NSObject, NSWindowDelegate {
                     if key == kVK_UpArrow, let path = self.chosenFile { self.collect(path); return nil }
                     return event
                 }
-                if mods == .control, key == kVK_Return, let path = self.chosenFile { self.sendToPhone(path); return nil }
                 guard mods == .command else { return event }
                 if key == kVK_Return { self.run(self.state.selected, alt: true); return nil }
                 if key == kVK_ANSI_Comma { self.settings(); return nil }

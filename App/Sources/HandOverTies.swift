@@ -40,10 +40,15 @@ enum HandOverApp {
         return HandOverStatus.warning(status, capture: id != "handoveropen")
     }
 
+    private static var receivedCache: (at: Date, limit: Int, files: [ReceivedFile])?
+
     /// The received files (0.19): the newest in Downloads › Hand Over, as ordinary file lines.
     static func receivedLines(limit: Int) -> [Candidate] {
         let root = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Downloads/Hand Over")
-        let files = ReceivedFiles.scan(root, limit: limit)
+        // Read at most every 5 seconds, not on every key (0.19 review).
+        let files: [ReceivedFile]
+        if let c = receivedCache, Date().timeIntervalSince(c.at) < 5, c.limit >= limit { files = Array(c.files.prefix(limit)) }
+        else { files = ReceivedFiles.scan(root, limit: limit); receivedCache = (Date(), limit, files) }
         if files.isEmpty { return [Candidate(id: "file:none", kind: .file, title: ReceivedFiles.none)] }
         return files.map {
             Candidate(id: "file:\($0.path)", kind: .file, title: ($0.path as NSString).lastPathComponent,

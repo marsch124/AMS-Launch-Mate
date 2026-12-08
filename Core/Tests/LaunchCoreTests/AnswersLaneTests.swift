@@ -43,6 +43,8 @@ final class AnswersLaneTests: XCTestCase {
     func testOldAnswersUnchanged() {
         XCTAssertEqual(a("3.5 + 2"), "5.5")
         XCTAssertEqual(a("10/2"), "5")
+        XCTAssertEqual(a("10/05"), "2")      // both numbers 12 or less: a sum, not a date (review)
+        XCTAssertEqual(a("12/10"), "1.2")
         XCTAssertEqual(a("2026 - 24"), "2002")
         XCTAssertEqual(a("5 km in mi"), "3.11 mi")
         XCTAssertEqual(a("3pm in Tokyo"), "23:00 Tokyo")

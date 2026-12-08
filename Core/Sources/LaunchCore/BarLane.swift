@@ -65,6 +65,7 @@ public struct HiddenLines: Equatable {
     /// the owner's own things (snippets, links, short names, searches, keys) have Remove instead.
     public static func canHide(_ c: Candidate) -> Bool {
         (c.kind == .app || c.kind == .command) && !never.contains(c.id)
+            && !["quit:", "para:", "bt:"].contains(where: { c.id.hasPrefix($0) })   // lines made from what is typed
     }
 
     /// The word for the Removed page.
@@ -101,7 +102,13 @@ public struct HiddenLines: Equatable {
 
     public static func load(from folder: URL) -> HiddenLines {
         let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
-        guard let data = try? Data(contentsOf: file(in: folder)), let f = try? dec.decode(File.self, from: data) else { return HiddenLines() }
+        guard let data = try? Data(contentsOf: file(in: folder)) else { return HiddenLines() }
+        guard let f = try? dec.decode(File.self, from: data) else {
+            // Unreadable: kept aside under its own name, so the next hide never writes over it.
+            let aside = folder.appendingPathComponent("hidden-unreadable-\(Int(Date().timeIntervalSince1970)).json")
+            try? FileManager.default.moveItem(at: file(in: folder), to: aside)
+            return HiddenLines()
+        }
         return HiddenLines(items: f.hidden)
     }
 

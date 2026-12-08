@@ -50,6 +50,8 @@ enum Permission: CaseIterable, Identifiable {
 
 /// Watches the keyboard without changing anything that is typed (listen only).
 final class KeyTap {
+    /// Counts every key press; the Backspace undo only goes ahead when no other key came in between (0.19).
+    var keyCount = 0
     /// Two clean taps on ⌘. Called on the main thread.
     var onDoubleCommand: (() -> Void)?
     /// A snippet keyword was just finished. Called on the main thread.
@@ -122,6 +124,7 @@ final class KeyTap {
             }
         case .keyDown:
             taps.reset()
+            keyCount &+= 1
             let time = Double(event.timestamp) / 1_000_000_000
             let code0 = Int(event.getIntegerValueField(.keyboardEventKeycode))
             if code0 == kVK_Delete, event.getIntegerValueField(.keyboardEventAutorepeat) == 0,
@@ -133,7 +136,8 @@ final class KeyTap {
                 let f = event.flags
                 let held = f.contains(.maskCommand) || f.contains(.maskControl) || f.contains(.maskAlternate)
                 let enabled = UserDefaults.standard.object(forKey: "undoExpansion") as? Bool ?? true
-                if UndoExpansion.shouldUndo(last, backspace: code0 == kVK_Delete, withModifiers: held, enabled: enabled) {
+                let repeated = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
+                if !repeated, UndoExpansion.shouldUndo(last, backspace: code0 == kVK_Delete, withModifiers: held, enabled: enabled) {
                     expander.reset()
                     DispatchQueue.main.async { self.onUndoExpansion?(last) }
                     return

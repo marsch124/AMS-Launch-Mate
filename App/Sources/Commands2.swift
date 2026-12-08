@@ -256,9 +256,9 @@ enum Commands2Runner {
                 await MainActor.run { if bar.isOpen { bar.flash(m.text, tone: m.ok ? .good : .warn) } }
             }
         case .mute:
-            Task.detached {
+            Task { @MainActor in
                 let nowMuted = SoundMute.toggle()
-                await MainActor.run { if bar.isOpen { bar.flash(nowMuted == nil ? "Could not change the sound" : nowMuted! ? "Muted" : "Unmuted",
+                do { if bar.isOpen { bar.flash(nowMuted == nil ? "Could not change the sound" : nowMuted! ? "Muted" : "Unmuted",
                                                                  tone: nowMuted == nil ? .warn : .good) } }
             }
         }
@@ -307,7 +307,7 @@ enum DiskEjector {
     /// Ejects every external disk and disk image. At most 40 seconds; on a timeout "a disk" is named as in use.
     static func run() -> (ejected: Int, failed: [String]) {
         Limited.run(seconds: 40) {
-            let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsInternalKey, .volumeIsEjectableKey, .volumeIsRemovableKey]
+            let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsInternalKey, .volumeIsEjectableKey, .volumeIsRemovableKey, .volumeIsLocalKey]
             let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
             var ejected = 0
             var failed: [String] = []
@@ -315,7 +315,7 @@ enum DiskEjector {
                 let v = try? url.resourceValues(forKeys: Set(keys))
                 let volume = DiskVolume(name: v?.volumeName ?? url.lastPathComponent, path: url.path, isInternal: v?.volumeIsInternal ?? true,
                                         isEjectable: v?.volumeIsEjectable ?? false, isRemovable: v?.volumeIsRemovable ?? false)
-                guard DiskEject.shouldEject(volume) else { continue }
+                guard v?.volumeIsLocal != false, DiskEject.shouldEject(volume) else { continue }   // never network shares
                 do { try NSWorkspace.shared.unmountAndEjectDevice(at: url); ejected += 1 } catch { failed.append(volume.name) }
             }
             return (ejected, failed)

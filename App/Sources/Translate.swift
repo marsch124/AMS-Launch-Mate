@@ -95,6 +95,7 @@ final class TranslatorHost {
             window = w
         }
         return try await withCheckedThrowingContinuation { cont in
+            box.done?(.failure(CancellationError()))   // an older request still waiting ends here, never in the newer one
             box.text = text
             box.done = { cont.resume(with: $0) }
             if var c = box.config, c.source == from, c.target == to { c.invalidate(); box.config = c }
@@ -107,9 +108,9 @@ final class TranslatorHost {
         var body: some View {
             Color.clear.frame(width: 1, height: 1)
                 .translationTask(box.config) { session in
-                    do { let r = try await session.translate(box.text); box.done?(.success(r.targetText)) }
-                    catch { box.done?(.failure(error)) }
-                    box.done = nil
+                    let done = box.done; box.done = nil
+                    do { let r = try await session.translate(box.text); done?(.success(r.targetText)) }
+                    catch { done?(.failure(error)) }
                 }
         }
     }

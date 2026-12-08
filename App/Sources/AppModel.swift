@@ -459,7 +459,7 @@ final class AppModel: ObservableObject {
                 lines.insert(Candidate(id: SendToPhone.allID, kind: .file, title: send.title, detail: send.detail), at: lines.count - 1)
             }
         }
-        lines += translator.lines(for: typed)
+        let translation = translator.lines(for: typed)   // placed after the ranked lines when any fit (0.19 review)
         if let answer = Calc.answer(typed, rates: rates) {
             lines.append(Candidate(id: "answer:\(answer.text)", kind: .answer, title: answer.text, detail: answer.detail))
         }
@@ -529,11 +529,13 @@ final class AppModel: ObservableObject {
                 }
             }
         }
-        var ranked = Ranking.results(typed: typed, candidates: candidates, uses: uses, limit: max(1, AppModel.maxLines - lines.count - (hint == nil ? 0 : 1)))
+        var ranked = Ranking.results(typed: typed, candidates: candidates, uses: uses, limit: max(1, AppModel.maxLines - lines.count - translation.count - (hint == nil ? 0 : 1)))
         if ReceivedAsk.asked(typed), !AppModel.isDemo {
             ranked = ReceivedAsk.merge(typed: typed, ranked: ranked, received: HandOverApp.receivedLines(limit: AppModel.maxLines), uses: uses)
         }
+        if ranked.isEmpty { lines += translation }
         lines += ranked
+        if !ranked.isEmpty { lines += translation }
         if let hint { lines.append(hint) }
         return Array(lines.prefix(AppModel.maxLines))
     }

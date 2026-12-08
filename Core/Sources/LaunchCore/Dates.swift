@@ -83,7 +83,7 @@ public enum Dates {
         var d = 0, m = 0, y: Int? = nil
         if let g = ints(#"^(\d{4})-(\d{1,2})-(\d{1,2})$"#) { y = Int(g[0]); m = Int(g[1])!; d = Int(g[2])! }
         else if let g = ints(#"^(\d{1,2})\.(\d{1,2})\.(\d{4})$"#) { d = Int(g[0])!; m = Int(g[1])!; y = Int(g[2]) }
-        else if let g = ints(#"^(\d{2})/(\d{2})(?:/(\d{4}))?$"#) { d = Int(g[0])!; m = Int(g[1])!; y = Int(g[2]) }
+        else if let g = ints(#"^(\d{2})/(\d{2})(?:/(\d{4}))?$"#), !g[2].isEmpty || Int(g[0])! > 12 { d = Int(g[0])!; m = Int(g[1])!; y = Int(g[2]) }
         else if let g = ints(#"^(\d{1,2})(?:st|nd|rd|th|\.)? ([a-zäö]+)\.?(?: (\d{4}))?$"#), let mm = months[g[1]] {
             d = Int(g[0])!; m = mm; y = Int(g[2])
         } else if let g = ints(#"^([a-zäö]+)\.? (\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?$"#), let mm = months[g[0]] {

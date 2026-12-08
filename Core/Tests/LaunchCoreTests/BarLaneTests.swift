@@ -55,4 +55,12 @@ final class BarLaneTests: XCTestCase {
         h.bringBack(id: app.id)
         XCTAssertEqual(h.filter([app]).count, 1)
     }
+
+    // Lines made from what is typed (Quit …, Add to PARAGON …, Bluetooth) are never hidden (review 0.19).
+    func testTypedLinesCannotBeHidden() {
+        for id in ["quit:com.apple.Safari", "para:add", "bt:connect:x"] {
+            XCTAssertFalse(HiddenLines.canHide(Candidate(id: id, kind: .command, title: "x")))
+        }
+        XCTAssertTrue(HiddenLines.canHide(Candidate(id: "cmd2:eject", kind: .command, title: "Eject all disks")))
+    }
 }
