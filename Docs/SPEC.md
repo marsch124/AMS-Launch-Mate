@@ -682,7 +682,7 @@ Environment:
 
 ## 13. Tests
 
-(0.19) 133 Core tests (before 114). New: `testHandOverVersionCompare`, `testReceivedLinesOrder`, `testWhatCountsAsReceived`; `testWordsInsideSnippetTextFindItBelowNameMatches`, `testBackspaceAfterExpansionUndoesOnlyPlainKeywordExpansions`, `testHiddenLinesAreFilteredAndOnlyMacLinesCanBeHidden`; the week and date, time-zone and translation rules (old answers unchanged); `Commands2Tests` (6: timer words, quit, restart and the like, eject, mute, Bluetooth, PARAGON). Not tried by hand: sending to the iPhone, the received list, translating, Bluetooth, eject, force quit, hiding, the last text, the snippet undo, the kept timers. The amber text is not in the preview pane.
+(0.19) 134 Core tests (before 114). Review fixes add "10/05"→"2", "12/10"→"1.2" and `testTypedLinesCannotBeHidden`. New: `testHandOverVersionCompare`, `testReceivedLinesOrder`, `testWhatCountsAsReceived`; `testWordsInsideSnippetTextFindItBelowNameMatches`, `testBackspaceAfterExpansionUndoesOnlyPlainKeywordExpansions`, `testHiddenLinesAreFilteredAndOnlyMacLinesCanBeHidden`; the week and date, time-zone and translation rules (old answers unchanged); `Commands2Tests` (6: timer words, quit, restart and the like, eject, mute, Bluetooth, PARAGON). Not tried by hand: sending to the iPhone, the received list, translating, Bluetooth, eject, force quit, hiding, the last text, the snippet undo, the kept timers. The amber text is not in the preview pane.
 
 `swift test --package-path Core` runs the data tests of the Core package (0.4 adds 101 rule tests in `KeysTests.swift`: the five kinds of key, the key cap and its words, Hyper recognition (all four modifiers), clashes inside Launch Mate, the card order and what it leaves out, broken link keys, the tap, hold and used-with-another-key timing of the Hyper key, reading and changing the key remapping and leaving another tool alone, reading the Shortcuts list and building a Shortcut line and its edit link, format 3 and the old formats without `keys`, and joining keys between two Macs. 0.3 adds 24 tests: `FilesTests` 7 (what the typed text asks, short places, noise, ranking, walking a folder, the collection, an app's recent-files list), `SharedFileTests` 8 (the shared file's rules: nothing written by an empty Mac, the join of two Macs, newer wins, an unreadable file, no groups, a newer format, a file iCloud has not brought, an empty file) and `SyncTests` 9 (stamping, newer wins both ways, removed beats older live, order, ties, off-apps, merge with itself, holds nothing, an old file still decodes); 0.2 adds: web address and search recognition, `{query}` filling, the ready-made searches added to an old file, battery and `networkQuality` text reading, the more-than-2-deletions rule): answers (Calc), ranking, double tap, keywords, placeholders, typing plan, safety copies and loading (Rules), and Alfred reading and merging. Screens are checked by hand with test mode.
 
@@ -768,3 +768,12 @@ Environment:
 
 - ⌥ Space moving over from Alfred (1.0).
 - Currency extras.
+
+### 0.19 review fixes (second reviewer)
+- ⌃↩ (send file to iPhone) handled inside the `.control` key block, so it fires.
+- Dates: a slash pair is a date only when a year is given or the first number is above 12; otherwise it stays a sum.
+- KeyTap counts key-downs; Backspace undo waits 0.15 s and needs the same key count and the same frontmost app; autorepeat never undoes.
+- Translate: a newer request cancels the older one (CancellationError); translation lines sort after the ranked lines.
+- HandOverTies: received list cached 5 s.
+- BarLane: `quit:`, `para:`, `bt:` and typed lines cannot be hidden; an unreadable hidden.json is moved aside, not overwritten.
+- Send all empties the collection only after success; eject skips non-local volumes; mute runs on the main actor.

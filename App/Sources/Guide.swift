@@ -295,6 +295,12 @@ enum GuideData {
             ]),
             ("Fixed", [
                 "Timer words. Before: timer 2 hours, timer 2 mins and timer 3 minutes never worked; the bar showed no timer. Now: all of them start one.",
+                "Sums with a slash: 10/05 stays the sum 10 \u{00F7} 5 = 2 and 12/10 gives 1.2; only a day above 12 (25/12) or a date with a year (10/05/2027) is read as a date.",
+                "Send all keeps your collection when sending fails; it is emptied only after everything went.",
+                "Eject leaves network shares alone; only discs and drives plugged into this Mac go.",
+                "Lines you typed yourself (a sum, a timer, a translation) cannot be hidden, only app and Mac lines can.",
+                "Backspace undoes a snippet only right after it was typed, in the same app, and never when the key was held down.",
+                "A translation always belongs to what you typed last, and it comes after the best lines so they do not jump down.",
             ]),
             ("Good to know", [
                 "Not tried by hand yet: sending to the iPhone, the received list, translating, Bluetooth, eject, force quit, hiding, the last text and the snippet undo were built and tested by rule tests only. The amber words do not show in the preview pane.",
