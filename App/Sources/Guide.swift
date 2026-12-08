@@ -200,7 +200,7 @@ enum GuideData {
             GuideLine("↩ copies the translation; it is done by the Mac itself."),
             GuideLine("An amber line says when the language is not downloaded yet; ↩ opens the Mac's page for it."),
         ]),
-        GuidePart(title: "Hand Over and the iPhone", symbol: "iphone.and.arrow.forward", colour: Palette.colour(for: .command), picture: "guide-handover", lines: [
+        GuidePart(title: "Hand Over and the iPhone", symbol: "iphone.and.arrow.forward", colour: Palette.colour(for: .command), picture: nil /* guide-handover: retake once Hand Over 0.21 is installed */, lines: [
             GuideLine("⌃↩ on a file sends it to the iPhone through AMS Hand Over Mac; the key strip shows it only when Hand Over is installed."),
             GuideLine("Type received or from iphone to see what the iPhone sent."),
             GuideLine("An amber line says when Hand Over is missing, or older than 0.20 and so only opens the app."),
