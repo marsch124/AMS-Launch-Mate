@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let model = AppModel.shared
     private var statusItem: NSStatusItem!
     private var settingsWindow: NSWindow?
+    private var closeKey: Any?
     private var stopSignal: DispatchSourceSignal?
     private var bar: BarController!
     private let fillIn = FillInController()
@@ -49,6 +50,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         let testing = AppModel.testFolder != nil
+        // 0.19.1: ⌘W closes the app's own windows (Settings, Speed) by the app itself — a menu-bar
+        // app must not lean on the Mac's standard menu for it. Sheets, panels and the bar are left alone.
+        closeKey = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.keyCode == UInt16(kVK_ANSI_W),
+                  event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+                  let w = event.window, !(w is NSPanel), w.sheetParent == nil, w.attachedSheet == nil,
+                  w.styleMask.contains(.titled), w.styleMask.contains(.closable) else { return event }
+            w.performClose(nil)
+            return nil
+        }
         model.lastRunUnclean = HealthLog.starting()
         if !testing {
             // Only one copy: the one that started first stays.
@@ -846,6 +857,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "fillin":   // for pictures: the fill-in window of the first fill-in snippet
             if let s = model.library.activeSnippets.first(where: { !Placeholders.fields(in: $0.text).isEmpty }) {
                 fillIn.ask(title: s.name, fields: Placeholders.fields(in: s.text)) { _ in }
+            }
+        case "closekey":   // for checks (0.19.1): a ⌘W key event sent through the app, the way the keyboard sends it —
+            // to the window that has the keyboard, else to the open Settings window.
+            if let w = NSApp.keyWindow ?? (settingsWindow?.isVisible == true ? settingsWindow : nil),
+               let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
+                                        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber,
+                                        context: nil, characters: "w", charactersIgnoringModifiers: "w",
+                                        isARepeat: false, keyCode: UInt16(kVK_ANSI_W)) {
+                NSApp.sendEvent(e)
             }
         case "windows":   // for pictures: the window numbers, for the Mac's own screen capture
             let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]

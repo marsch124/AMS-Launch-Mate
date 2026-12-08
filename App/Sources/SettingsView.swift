@@ -75,9 +75,16 @@ struct SettingsView: View {
                         .accessibilityIdentifier("page-\(p.rawValue)")
                 }
                 .listStyle(.sidebar)
-                Text("Version \(Guide.version) (\(Guide.build))")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .padding(.vertical, 6)
+                // 0.19.1: the key that closes this window stands under the version (both on one line
+                // need about 235 pt; the list is 200 pt wide).
+                VStack(spacing: 1) {
+                    Text("Version \(Guide.version) (\(Guide.build))")
+                        .accessibilityIdentifier("versionLine")
+                    Text("⌘W: close this window")
+                        .accessibilityIdentifier("closeHint")
+                }
+                .font(.caption).foregroundStyle(.secondary)
+                .padding(.vertical, 6)
             }
             .frame(width: 200)
             Divider()

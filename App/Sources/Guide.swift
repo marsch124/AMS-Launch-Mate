@@ -200,7 +200,8 @@ enum GuideData {
             GuideLine("↩ copies the translation; it is done by the Mac itself."),
             GuideLine("An amber line says when the language is not downloaded yet; ↩ opens the Mac's page for it."),
         ]),
-        GuidePart(title: "Hand Over and the iPhone", symbol: "iphone.and.arrow.forward", colour: Palette.colour(for: .command), picture: nil /* guide-handover: retake once Hand Over 0.21 is installed */, lines: [
+        GuidePart(title: "Hand Over and the iPhone", symbol: "iphone.and.arrow.forward", colour: Palette.colour(for: .command), picture: "guide-handover", lines: [
+            GuideLine("Type hand over or capture for its six lines; ↩ starts a capture or opens the app."),
             GuideLine("⌃↩ on a file sends it to the iPhone through AMS Hand Over Mac; the key strip shows it only when Hand Over is installed."),
             GuideLine("Type received or from iphone to see what the iPhone sent."),
             GuideLine("An amber line says when Hand Over is missing, or older than 0.20 and so only opens the app."),
@@ -238,6 +239,7 @@ enum GuideData {
         GuideSign(sample: .words("⌘ ⌘", .secondary), meaning: "Two taps on ⌘ open and close the bar."),
         GuideSign(sample: .words("⌘1 … ⌘9", .secondary), meaning: "Hold ⌘ and press the number to take that line at once."),
         GuideSign(sample: .words("⌘,", .secondary), meaning: "Opens Settings from the open bar (the small gear at the right of the key strip does the same)."),
+        GuideSign(sample: .words("⌘W", .secondary), meaning: "Closes the Settings window; the small grey line under the version number says so."),
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, sent, done or in step with iCloud."),
@@ -268,6 +270,16 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.19.1", date: "8 December 2026", sections: [
+            ("New", [
+                "A hint for closing Settings. Before: the Settings window showed only the grey version line (\"Version 0.19 (36)\") at the bottom of its left list, and nothing on the screen said which key closes the window. Now: a second small grey line, \"⌘W: close this window\", stands right under the version. It is under the version, not beside it, because both on one line need about 235 points and the list is only 200 points wide.",
+                "⌘W is now handled by the app itself. Before: closing a window with ⌘W leaned on the Mac's standard menu, which a menu-bar app never shows. Now: the app itself closes its Settings window and its Speed window on ⌘W. A page with Cancel and Save that lies on top is left alone, and so is the bar.",
+            ]),
+            ("Changed", [
+                "The picture for \"Hand Over and the iPhone\" is back in How it works, day and night. Before: since 0.19 that part had no picture, because the AMS Hand Over Mac on this Mac was 0.19 and all its lines showed in amber. Now: the picture was taken again with AMS Hand Over Mac 0.21.1 (24) installed: it shows the bar after typing hand over, with the six Hand Over lines and no amber. That part also has one new first line: \"Type hand over or capture for its six lines; ↩ starts a capture or opens the app.\" (4 lines now, 3 before).",
+                "Signs in this app has one new sign: ⌘W, which closes the Settings window.",
+            ]),
+        ]),
         Release(version: "0.19", date: "8 December 2026", sections: [
             ("New", [
                 "Weeks and dates. Before: the bar knew sums, units, money and time zones, but not the calendar. Now: week gives \"Week 50 · Mon 7 Dec – Sun 13 Dec\"; w12, week 12, vecka 12, v 12 and v12 give the week with its year (\"Week 12 · Mon 16 Mar – Sun 22 Mar 2026\"), and week 12 2027 picks the year. A date (24 dec, 24/12, 2026-12-24, 24.12.2026, 24 december 2026) gives \"Thursday 24 December 2026 · week 52 · in 16 days\" (or \"today\", or \"37 days ago\"). days until 24 dec gives \"16 days\" with the two dates in grey; days to, days since and days between work too. Sums: today + 6 weeks, 24 dec + 10 days, 15 mar - 3 months. Swedish and German words work as well. A slash date needs a two-digit day and month (10/2 stays the sum 5), and a dotted date needs the year. Every old answer is unchanged.",

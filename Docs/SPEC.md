@@ -382,6 +382,10 @@ Answer lines (blue, symbol of the other answers; ↩ copies; found in `Calc` ahe
 ### 4.40 Backspace undoes a snippet (0.19)
 - Settings › Snippets, under the Alfred notes: switch "Backspace right after a snippet brings the keyword back" (key `undoExpansion`, on to begin with). Only for a keyword expansion without {cursor} or {ask}; the very next key must be a plain Backspace; the keyword typed back does not expand again. The Alfred warning (6.9) is not affected. Test `testBackspaceAfterExpansionUndoesOnlyPlainKeywordExpansions`.
 
+### 4.41 ⌘W line in Settings (0.19.1)
+Before (0.19): at the bottom of the Settings list (200 pt wide) only the grey "Version 0.19 (36)" stood; nothing on the screen said which key closes the window, and ⌘W leaned on the standard main menu that the SwiftUI app start installs (File › Close). Now: under the version stands a second small grey line "⌘W: close this window" (accessibility identifier `closeHint`; the version line got the identifier `versionLine`). It is under the version, not beside it, because both on one line need about 235 pt and the list is 200 pt wide. Check link: `amslaunch://closekey` sends a ⌘W key event through the app to the window that has the keyboard (section 12). "Signs in this app" has the new sign ⌘W (section 14). The key itself (0.19.1): a local key monitor set at app start (`AppDelegate.closeKey`) takes ⌘W (key code W, ⌘ alone) when the event's window is titled and closable, is no panel, is no sheet and has no sheet on top, and calls `performClose` — so the Settings window and the Speed window close by the app itself, whether or not the standard menu acts for a menu-bar app; every other ⌘W passes on untouched. If no window has the keyboard, the check link sends the event to the open Settings window.
+Guide picture (0.19.1): the How it works part "Hand Over and the iPhone" has its picture again (`guide-handover`, day and night). Before: since 0.19 it had none, because the installed AMS Hand Over Mac was 0.19 and all its lines showed in amber. Now: the picture was retaken with AMS Hand Over Mac 0.21.1 (24) installed, in a test copy with invented data: the bar after typing "hand over" (1280 × 512 px), with the six Hand Over lines of 4.12e "AMS Hand Over Mac lines" (0.18), none in amber. The part has 4 lines (3 before); the new first line is "Type hand over or capture for its six lines; ↩ starts a capture or opens the app." Verified: `amslaunch://closekey` closed the Settings window in the test copy (0.19 behaviour through the standard menu, window had the keyboard) and in the installed 0.19.1 (through the app's own key monitor).
+
 ### 4.23 ⌘1–⌘9 back (0.12)
 Since 0.12 ⌘1–⌘9 run the 1st–9th line of `state.lines` (the order seen on screen, also in Coloured groups) as ↩ does; ignored when fewer lines. Rows 1–9 show "⌘n" (the chosen row shows "↩ verb"; Slim list: "kind · ⌘n"). Rows from the 10th have none. Ranking (4.22) is unchanged. Table row "⌘1 … ⌘9 | the action of that line, as ↩ does" is valid again.
 
@@ -578,7 +582,7 @@ Settings › Bring over from Alfred. Copies; Alfred is never changed.
 
 ## 10. Settings pages
 
-Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "Version 0.5 (9)" under it. Pages, each with its own colour: Snippets (magenta), Links (orange), Web searches (0.2, coral — a warm red-orange, never the signal red), Short names (violet), Keys (0.4, sky, symbol `keyboard`, `Palette.keys`), The bar (blue), Bring over from Alfred (indigo), iCloud (0.3, symbol `icloud`, colour `Palette.cloud`), Permissions (green), Removed (brown), How it works (amber), What's new (pink). Web searches stands after Links. Keys stands between Short names and The bar; its content is in 7.1 to 7.3. iCloud stands after The bar and before Bring over from Alfred; its content is in 11.1.
+Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "Version 0.5 (9)" under it (identifier `versionLine`) and, from 0.19.1, a second small grey line "⌘W: close this window" (`closeHint`, 4.41). Pages, each with its own colour: Snippets (magenta), Links (orange), Web searches (0.2, coral — a warm red-orange, never the signal red), Short names (violet), Keys (0.4, sky, symbol `keyboard`, `Palette.keys`), The bar (blue), Bring over from Alfred (indigo), iCloud (0.3, symbol `icloud`, colour `Palette.cloud`), Permissions (green), Removed (brown), How it works (amber), What's new (pink). Web searches stands after Links. Keys stands between Short names and The bar; its content is in 7.1 to 7.3. iCloud stands after The bar and before Bring over from Alfred; its content is in 11.1.
 
 - Sheets all have Cancel and Save (Done on lists); ⌘↩ saves a snippet; Esc cancels.
 - **Removed** (0.19) has a new top section "Hidden from the bar" (4.32): lines hidden with ⌃⌫, each with its kind, name and "Bring back"; stored in `hidden.json`.
@@ -678,6 +682,7 @@ Environment:
 - `AMS_LAUNCH_FOLDER=<folder>`: all data in that folder instead of the real one; the app then shows a Dock icon, never watches the keyboard, never uses the keeper, never fetches rates, and the bar stays open when another window is clicked.
 - `AMS_LAUNCH_DEMO=1`: invented snippets (Letters: Kind regards `;reg`, Reply: thank you, Today's date, Return address; Signs), links (Reading list `rl`, Weather page, Recipes folder, Capture a task), one short name (`rem`), invented picks, round-number rates, and only Apple's own apps in the list.
 
+- 0.19.1: `amslaunch://closekey` sends a ⌘W key event through the app to the window that has the keyboard (else to the open Settings window), so a check can see the Settings window close (4.41).
 - 0.4, test copy only: `amslaunch://newkey` (the editor for a new key), `amslaunch://hyperkey/hold?code=8` | `hyperkey/tap` | `hyperkey/alone` (the copy presses Caps Lock as F18 itself; start it with `AMS_LAUNCH_HYPERTEST=1` so the Hyper watcher runs without changing the keyboard). `amslaunch://windows` also writes `card=<n>` and `hyper=watching|off`.
 
 ## 13. Tests
@@ -695,6 +700,7 @@ Environment:
 | ↩ and a verb on the chosen line | what Return does (Open, Type it, Run, Copy) |
 | ⌘ ⌘ | two taps on ⌘ |
 | ⌘, (0.18.1) | opens Settings from the open bar; the small gear "⌘, Settings" at the right of the key strip does the same |
+| ⌘W (0.19.1) | closes the Settings window; the grey line under the version says so |
 | coloured dot | a snippet group |
 | "bar only" | a snippet that is found in the bar but not typed by keyword |
 | green tick | allowed, copied, done |
