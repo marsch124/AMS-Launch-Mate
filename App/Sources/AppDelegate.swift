@@ -108,7 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard Permission.typing.isGiven, let self, self.tap.keyCount == count,
                       NSWorkspace.shared.frontmostApplication?.processIdentifier == front else { return }
                 Typist.type(Rendered(text: memory.typed), erase: memory.eraseAfterBackspace)
-                self?.tap.forgetTyped()
+                self.tap.forgetTyped()
             }
         }
         tap.setKeywords(from: model.library)
