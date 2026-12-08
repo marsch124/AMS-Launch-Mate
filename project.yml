@@ -23,6 +23,7 @@ targets:
         CFBundleIconFile: AppIcon
         LSUIElement: true
         NSDocumentsFolderUsageDescription: AMS Launch Mate keeps your snippets and links in a folder of Documents, so your other Mac has the same.
+        NSBluetoothAlwaysUsageDescription: AMS Launch Mate connects and disconnects your Bluetooth devices when you choose that line.
         NSAppleEventsUsageDescription: AMS Launch Mate asks Finder to empty the Bin, and System Events to switch between day and night look, when you choose those commands.
         CFBundleURLTypes:
           - CFBundleURLName: com.schabbauer.AMSLaunchMate

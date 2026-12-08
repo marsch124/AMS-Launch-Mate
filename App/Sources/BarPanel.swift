@@ -38,6 +38,8 @@ final class BarState: ObservableObject {
     @Published var selected = 0
     /// A short word in the top right corner: "Copied".
     @Published var note: String?
+    /// How the note looks: green tick, grey while it goes on, amber when it did not work (0.19).
+    @Published var noteTone: BarNoteTone = .good
     /// Counts up each time the bar opens, so the text field takes the keyboard again.
     @Published var opened = 0
     /// The snippet picker: only snippets are found.
@@ -72,7 +74,7 @@ final class BarController: NSObject, NSWindowDelegate {
         self.model = model
         super.init()
         // Battery levels and the speed test arrive later: the lines follow while the bar is open.
-        let later = model.$batteries.map { _ in () }.merge(with: model.$speedRunning.map { _ in () }).merge(with: model.$network.map { _ in () })
+        let later = model.$batteries.map { _ in () }.merge(with: model.$speedRunning.map { _ in () }).merge(with: model.$network.map { _ in () }).merge(with: model.$btDevices.map { _ in () })
             .merge(with: model.files.$result.map { _ in () }).merge(with: model.$collection.map { _ in () })
         looker.onEnd = { [weak self] in
             guard let self, self.isOpen else { return }
@@ -248,6 +250,7 @@ final class BarController: NSObject, NSWindowDelegate {
         else { model.files.search(FileQuery.parse(text) == nil ? nil : .init(typed: text, app: nil)) }
         state.lines = ordered(model.results(for: text, snippetsOnly: state.snippetsOnly, lastFilesOf: state.lastFilesOf))
         state.selected = 0
+        state.noteTone = .good
         state.note = nil
     }
 
@@ -273,9 +276,10 @@ final class BarController: NSObject, NSWindowDelegate {
     }
 
     /// Shows a short word ("Copied") and closes the bar a moment later.
-    func flash(_ note: String) {
+    func flash(_ note: String, tone: BarNoteTone = .good) {
+        state.noteTone = tone
         state.note = note
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in self?.close() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (tone == .warn ? 2.0 : 0.7)) { [weak self] in self?.close() }
     }
 }
 
@@ -382,7 +386,7 @@ struct BarView: View {
                             : "Type a name, a sum or a web address — a space first finds files",
                          onMove: onMove, onReturn: { onRun(state.selected, false) }, onEscape: onClose)
                 if let note = state.note {
-                    Label(note, systemImage: "checkmark.circle").font(.callout).foregroundStyle(.green)
+                    Label(note, systemImage: state.noteTone.symbol).font(.callout).foregroundStyle(state.noteTone.colour)
                 } else if state.snippetsOnly {
                     Text("Snippets only").font(.callout).foregroundStyle(Palette.snippets)
                 } else {
@@ -502,7 +506,7 @@ struct BarView: View {
             if let path = model.filePath(for: line), model.collection.paths.contains(path) {
                 Image(systemName: "tray.full").font(.caption).foregroundStyle(Palette.files).help("In the collection")
             }
-            Text(line.detail).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).layoutPriority(0)
+            Text(line.detail).font(.callout).foregroundStyle(Commands2.isWarning(line) ? AnyShapeStyle(Palette.colour(named: "amber")) : AnyShapeStyle(.secondary)).lineLimit(1).truncationMode(.middle).layoutPriority(0)
             Spacer(minLength: 6)
             // The chosen line says what Return does; the others show their own key.
             Text(isChosen ? (Self.verb(for: line).isEmpty ? "" : "↩ " + Self.verb(for: line)) : (kindWord ? line.kind.word + " · " : "") + (index < 9 ? "⌘\(index + 1)" : ""))
@@ -520,6 +524,7 @@ struct BarView: View {
 
     /// What Return does with a line.
     static func verb(for line: Candidate) -> String {
+        if let v = Commands2.verb(for: line) { return v }
         if line.id.hasPrefix("searchhint:") { return "Start" }
         if line.id.hasPrefix("search:") { return "Search" }
         if line.id.hasPrefix("timer:start:") { return "Start" }
@@ -537,6 +542,7 @@ struct BarView: View {
 
     /// The keys for a line, for the strip under the preview.
     static func keyLine(for line: Candidate, folder: Bool = false) -> String {
+        if let k = Commands2.keyLine(for: line) { return k }
         switch line.kind {
         case .file where line.id.hasPrefix("collect:"): return "↩ Do it with all collected files  ·  ↑ ↓ Move  ·  Esc Close"
         case .file where !line.id.hasPrefix("file:/"): return "Space first: a file's name  ·  in + words: inside files  ·  ~ or /: walk through folders"
@@ -575,6 +581,8 @@ struct LineIcon: View {
     var body: some View {
         if line.kind == .app, let app = model.app(for: line) {
             Image(nsImage: Icons.icon(forFile: app.path)).resizable().interpolation(.high)
+        } else if let image = Commands2.appIcon(for: line) {
+            Image(nsImage: image).resizable().interpolation(.high)
         } else if let path = model.filePath(for: line) {
             Image(nsImage: Icons.fileIcon(path, isFolder: model.isFolder(line))).resizable().interpolation(.high)
         } else {
@@ -584,6 +592,7 @@ struct LineIcon: View {
     }
 
     private var symbol: String {
+        if let s = Commands2.symbol(for: line) { return s }
         switch line.kind {
         case .link where line.id.hasPrefix("search"): return "magnifyingglass"
         case .link:

@@ -106,6 +106,10 @@ final class AppModel: ObservableObject {
     @Published var networkReading = false
     /// Running timers (0.5): when each ends. Kept only while the app runs.
     @Published var timers: [(id: String, end: Date)] = []
+    /// Paired Bluetooth devices (0.19), read when "connect" or "disconnect" is typed. nil = not read yet.
+    @Published var btDevices: [BluetoothDevice]?
+    var btReading = false
+    var btReadAt = Date.distantPast
     /// Another app (Alfred) took letters away right after a snippet: two apps expand the same keywords.
     @Published var alfredDoubles = UserDefaults.standard.bool(forKey: "alfredDoubles") {
         didSet { UserDefaults.standard.set(alfredDoubles, forKey: "alfredDoubles") }
@@ -383,6 +387,7 @@ final class AppModel: ObservableObject {
         }
         all += Command.allCases.map(\.candidate)
         all += MacAction.all(cleanShot: cleanShotCached).map(\.candidate)
+        all += Commands2.candidates()
         all += shortcuts.map(Shortcuts.candidate)
         return all
     }
@@ -495,6 +500,7 @@ final class AppModel: ObservableObject {
                 lines.append(Candidate(id: "net:reading", kind: .answer, title: "Looking at the network…", detail: "About 10 seconds"))
             }
         }
+        lines += commands2Lines(for: typed)
         let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)
         if q.count >= 3, "speed".hasPrefix(q) || "internet".hasPrefix(q) {
             if speedRunning {
