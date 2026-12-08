@@ -99,6 +99,10 @@ public struct MacAction: Equatable, Identifiable {
         case dayNight, speedTest, newSnippetFromMarked, battery, openSettings
         /// AMS Fan Menu: fans at full for this many seconds, then the Mac decides again.
         case fanFull(seconds: Int)
+        /// AMS Hand Over Mac (0.20+): open this link (amshandover://capture/…); an older copy only gets opened.
+        case handOverCapture(link: String)
+        /// AMS Hand Over Mac: open it / bring its window up.
+        case handOverOpen
     }
     /// "cleanshot.capture-area", "settings.bluetooth", "daynight".
     public let id: String
@@ -108,9 +112,11 @@ public struct MacAction: Equatable, Identifiable {
     /// More words that find it ("screenshot", "dark mode"); never shown.
     public let also: [String]
     public let does: Does
+    /// Order inside a set of lines that must keep it (see Candidate.rank); 0 = none.
+    public var rank: Int = 0
 
     public var candidate: Candidate {
-        Candidate(id: "action:\(id)", kind: .command, title: title, detail: detail, also: also)
+        Candidate(id: "action:\(id)", kind: .command, title: title, detail: detail, also: also, rank: rank)
     }
 
     // CleanShot X's own links (cleanshot.com/docs-api); only offered when CleanShot X is on the Mac.
@@ -191,13 +197,35 @@ public struct MacAction: Equatable, Identifiable {
                                             detail: "AMS Fan Menu · then the Mac decides again", symbol: "fan",
                                             also: ["fan", "fans", "cool", "full", "cooling", "boost", "hot", "long"], does: .fanFull(seconds: 600))
 
+    /// The words that find all six AMS Hand Over Mac lines (0.18). Their order is the rank (1 to 6).
+    static let handOverWords = ["capture", "screenshot", "hand over", "handover", "quick mark"]
+
+    private static func handOver(_ id: String, _ title: String, _ detail: String, _ symbol: String, _ does: Does, _ rank: Int) -> MacAction {
+        var a = MacAction(id: id, title: title, detail: detail, symbol: symbol, also: handOverWords, does: does)
+        a.rank = rank
+        return a
+    }
+
+    public static let handOverCapture = handOver("handovercapture", "Capture area", "AMS Hand Over Mac · drag over the screen, then mark it",
+                                                 "camera.viewfinder", .handOverCapture(link: "amshandover://capture/area"), 1)
+    public static let handOverOpen = handOver("handoveropen", "Open AMS Hand Over Mac", "Its window with Settings and How it works",
+                                              "tray", .handOverOpen, 2)
+    public static let handOverWindow = handOver("handoverwindow", "Capture window", "AMS Hand Over Mac · click a window, then mark it",
+                                                "macwindow", .handOverCapture(link: "amshandover://capture/window"), 3)
+    public static let handOverFull = handOver("handoverfull", "Capture full screen", "AMS Hand Over Mac · the whole screen, then mark it",
+                                              "rectangle.dashed", .handOverCapture(link: "amshandover://capture/full"), 4)
+    public static let handOverText = handOver("handovertext", "Text capture", "AMS Hand Over Mac · drag over text, it is read and copied",
+                                              "text.viewfinder", .handOverCapture(link: "amshandover://capture/text"), 5)
+    public static let handOverRepeat = handOver("handoverrepeat", "Repeat last area", "AMS Hand Over Mac · the same spot again",
+                                                "arrow.counterclockwise", .handOverCapture(link: "amshandover://capture/repeat"), 6)
+
     public static let ownSettings = MacAction(id: "ownsettings", title: "Settings — AMS Launch Mate",
                                               detail: "Snippets, links, keys, guide", symbol: "gearshape",
                                               also: ["settings", "preferences", "launch mate", "setup", "options"], does: .openSettings)
 
     /// Every action the bar offers; CleanShot's only when it is on the Mac.
     public static func all(cleanShot: Bool) -> [MacAction] {
-        [ownSettings, fanFull, fanFull10, dayNight, speedTest, newSnippet] + (cleanShot ? Self.cleanShot : []) + settingsPages
+        [ownSettings, fanFull, fanFull10, handOverCapture, handOverOpen, handOverWindow, handOverFull, handOverText, handOverRepeat, dayNight, speedTest, newSnippet] + (cleanShot ? Self.cleanShot : []) + settingsPages
     }
 }
 

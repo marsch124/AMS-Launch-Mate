@@ -223,6 +223,12 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.18", date: "8 December 2026", sections: [
+            ("New", [
+                "Six new lines for AMS Hand Over Mac. Type capture, screenshot, quick mark or hand over: \"Capture area\", \"Open AMS Hand Over Mac\", \"Capture window\", \"Capture full screen\", \"Text capture\" and \"Repeat last area\", in that order. Before: a capture could only be started with ⌃ ⌥ Q or from Hand Over's menu bar sign. Now: Return on a capture line starts it from the bar (drag over the screen, click a window, take the whole screen, read text, or repeat the last area). \"Open AMS Hand Over Mac\" opens the app and shows its window with Settings and How it works.",
+                "The capture lines need AMS Hand Over Mac 0.20 or newer. With an older one, each of them just opens the app instead, and nothing else happens. If Hand Over is not on the Mac, none of the lines does anything. If CleanShot X is on the Mac too, its own lines (\"CleanShot: Capture area\" …) come after these six.",
+            ]),
+        ]),
         Release(version: "0.17.3", date: "7 December 2026", sections: [
             ("Fixed", [
                 "Emoji with two colons. Before: typing ::thumb in the bar showed nothing, because the emoji names start with one colon (:thumbs up:) and the second colon made the name fit nowhere. Now: two or more colons at the start count as one, so ::thumb, :thumb and thumb all find 👍 and 👎. Snippets whose keyword really starts with two colons (the Dynamic Content group) are found as before.",
@@ -554,7 +560,7 @@ enum GuideData {
                 "The chosen line says what Return does: Open, Type it, Run or Copy. What you pick most often rises to the top by itself.",
                 "⌘↩ does the other thing: an app is shown in Finder, a link's address is copied, a snippet's text is copied.",
                 "With nothing typed, the bar shows what you picked most.",
-                "Four Mac commands: Sleep, Lock the Mac, Empty the Bin and Quit all apps. The last two ask first. A fifth line opens Launch Mate's settings. \"Fans full speed for 1 minute\" asks AMS Fan Menu (type fan).",
+                "Four Mac commands: Sleep, Lock the Mac, Empty the Bin and Quit all apps. The last two ask first. A fifth line opens Launch Mate's settings. \"Fans full speed for 1 minute\" asks AMS Fan Menu (type fan). Type capture or hand over for six AMS Hand Over Mac lines: capture an area, a window, the full screen or text, repeat the last area, or open the app.",
                 "A sum, a unit, a currency or a time zone gets its answer as you type, in a blue line on top. ↩ copies it.",
                 "Sums: + − × ÷ ^, brackets, and percent (15% of 240, or 240 + 15%). Decimal comma or point, and spaces between thousands, both work.",
                 "Units: length, weight, volume, speed, area, time and temperature (5 km in mi, 70 kg in lb, 20 c in f).",

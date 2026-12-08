@@ -40,6 +40,26 @@ final class ExtrasTests: XCTestCase {
         XCTAssertEqual(MacAction.fanFull10.does, .fanFull(seconds: 600))
     }
 
+    func testHandOverLinesKeepTheirOrder() {
+        let lines = MacAction.all(cleanShot: false).map(\.candidate)
+        let order = ["Capture area", "Open AMS Hand Over Mac", "Capture window", "Capture full screen", "Text capture", "Repeat last area"]
+        for cleanShot in [false, true] {
+            let all = MacAction.all(cleanShot: cleanShot).map(\.candidate)
+            for word in ["capture", "screenshot", "hand over", "handover", "quick mark"] {
+                let titles = Ranking.results(typed: word, candidates: all, uses: Uses()).map(\.title).filter(order.contains)
+                XCTAssertEqual(titles, order, word)
+            }
+        }
+        // "mark" / "area" are no trigger words: they may only show lower (word inside a title), never above an app that starts with them.
+        for word in ["mark", "area"] {
+            let app = Candidate(id: "app:\(word)", kind: .app, title: word.capitalized + " Pad")
+            let titles = Ranking.results(typed: word, candidates: [app] + lines, uses: Uses()).map(\.title)
+            XCTAssertEqual(titles.first, word.capitalized + " Pad", word)
+        }
+        XCTAssertEqual(MacAction.handOverCapture.does, .handOverCapture(link: "amshandover://capture/area"))
+        XCTAssertEqual(MacAction.handOverOpen.does, .handOverOpen)
+    }
+
     func testBatteries() {
         XCTAssertTrue(Batteries.asked("bat"))
         XCTAssertFalse(Batteries.asked("ba"))

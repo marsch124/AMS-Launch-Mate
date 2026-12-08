@@ -183,6 +183,14 @@ Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as
 
 - Bar command "Fans full speed for 1 minute" (id `fanfull`, finds: fan, fans, cool, full, boost, hot). ↩ posts the distributed notification `com.schabbauer.AMSFanMenu.choose` with object `full:60` (AMS Fan Menu's timed-wish contract: full speed 60 s, then Automatic). If AMS Fan Menu (`com.schabbauer.AMSFanMenu`) is not running it is opened and the wish is sent 2.5 s later. The bar closes. Nothing else is shown; AMS Fan Menu's mark turns blue. 0.11.1: a second line, "Fans full speed for 10 minutes" (id `fanfull10`, `full:600`).
 
+### 4.12e AMS Hand Over Mac lines (0.18)
+
+- Six bar commands, all found by the same words: capture, screenshot, hand over, handover, quick mark (not single words such as mark, area, shot, snip: they would stand above apps starting with them). Order, always: 1 "Capture area" (`handovercapture`, camera.viewfinder, link `amshandover://capture/area`), 2 "Open AMS Hand Over Mac" (`handoveropen`, tray), 3 "Capture window" (`handoverwindow`, macwindow, `…/window`), 4 "Capture full screen" (`handoverfull`, rectangle.dashed, `…/full`), 5 "Text capture" (`handovertext`, text.viewfinder, `…/text`), 6 "Repeat last area" (`handoverrepeat`, arrow.counterclockwise, `…/repeat`).
+- Order is guaranteed by `Candidate.rank` (1 to 6, 0 = none): at equal worth a ranked set stays together in rank order, ahead of unranked lines; and for other typed text the ranked lines swap only among the places they win anyway (`Ranking.results`). No score changes. A line the owner has picked before is left where its picks put it.
+- A capture line: if `NSWorkspace.urlForApplication(toOpen: link)` finds an app, opens the link (AMS Hand Over Mac 0.20+ waits a moment itself so the bar is gone before the screen dims). If none does (older Hand Over), it opens the app by bundle id `com.schabbauer.AMSHandOverMac` instead. No error box. The bar closes.
+- "Open AMS Hand Over Mac": `openApplication` by bundle id; a running app shows its window. Not installed: nothing happens (like AMS Fan Menu missing).
+- With CleanShot X present its lines ("CleanShot: Capture area" …, detail "CleanShot X") follow the six. No new mark or colour; no check link. Data test `testHandOverLinesKeepTheirOrder` (with and without CleanShot).
+
 ### 4.12c Self-check, log and warning (0.10)
 
 - Settings page "Self-check" (id `selfcheck`, graphite). Rows: Permissions, Two ⌘ taps and snippet keywords, Hyper key (Off when the switch is off), Keeper (Off when "Open at login" is off), Your file, iCloud file, The last run, Listener restarts. Marks: Fine (green), Look at this (amber), Off (grey). Refreshes every 2 s; "Check now" runs `checkAlive` on both listeners.

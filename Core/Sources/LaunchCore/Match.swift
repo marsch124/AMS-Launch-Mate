@@ -16,11 +16,14 @@ public struct Candidate: Equatable, Identifiable {
     public var isOwn: Bool
     /// More words that find it ("dark mode" for the day and night switch); never shown.
     public var also: [String]
+    /// 0 = none. Lines of one set (the AMS Hand Over Mac lines) with a rank keep that order among the places
+    /// they win anyway; a line picked before is left where its picks put it.
+    public var rank: Int
 
     public init(id: String, kind: Kind, title: String, detail: String = "", keyword: String = "", isOwn: Bool = false,
-                also: [String] = []) {
+                also: [String] = [], rank: Int = 0) {
         self.id = id; self.kind = kind; self.title = title; self.detail = detail; self.keyword = keyword; self.isOwn = isOwn
-        self.also = also
+        self.also = also; self.rank = rank
     }
 }
 
@@ -173,8 +176,15 @@ public enum Ranking {
         }
         scored.sort { a, b in
             if a.worth != b.worth { return a.worth > b.worth }
+            // Same worth: a ranked set (0.18) stays together, in its rank, ahead of unranked lines.
+            if (a.line.rank > 0) != (b.line.rank > 0) { return a.line.rank > 0 }
+            if a.line.rank != b.line.rank { return a.line.rank < b.line.rank }
             return a.line.title.localizedCaseInsensitiveCompare(b.line.title) == .orderedAscending
         }
+        // Ranked lines (0.18) swap among their own places only: nothing else moves.
+        let slots = scored.indices.filter { scored[$0].line.rank > 0 && uses.byKey[scored[$0].line.id] == nil }
+        let ordered = slots.map { scored[$0] }.sorted { $0.line.rank < $1.line.rank }
+        for (slot, item) in zip(slots, ordered) { scored[slot] = item }
         return scored.prefix(limit).map { $0.line }
     }
 

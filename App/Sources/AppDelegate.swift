@@ -616,6 +616,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .fanFull(let seconds):
             bar.close()
             askFanMenu(full: seconds)
+        case .handOverCapture(let link):
+            bar.close()
+            askHandOver(link: link)
+        case .handOverOpen:
+            bar.close()
+            askHandOver(link: nil)
+        }
+    }
+
+    /// AMS Hand Over Mac (0.18). Capture lines: their link amshandover://capture/area, /window, /full, /text or /repeat (from its 0.20); an older
+    /// copy does not know the link, so it is only opened. Open: the app by its bundle id; a running one
+    /// shows its window. Not installed: nothing happens, no error box (as with AMS Fan Menu).
+    private func askHandOver(link: String?) {
+        let ws = NSWorkspace.shared
+        if let link, let url = URL(string: link), ws.urlForApplication(toOpen: url) != nil {
+            ws.open(url)
+            return
+        }
+        if let url = ws.urlForApplication(withBundleIdentifier: "com.schabbauer.AMSHandOverMac") {
+            ws.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { _, _ in }
         }
     }
 
