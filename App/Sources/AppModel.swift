@@ -379,12 +379,13 @@ final class AppModel: ObservableObject {
         all += library.activeLinks.map { Candidate(id: "link:\($0.id)", kind: .link, title: $0.name, detail: $0.target, keyword: $0.keyword) }
         all += library.activeSnippets.map { s in
             Candidate(id: "snippet:\(s.id)", kind: .snippet, title: s.name,
-                      detail: s.text.replacingOccurrences(of: "\n", with: " ⏎ "), keyword: library.typedKeyword(of: s) ?? "")
+                      detail: s.text.replacingOccurrences(of: "\n", with: " ⏎ "), keyword: library.typedKeyword(of: s) ?? "",
+                      body: s.text)
         }
         all += Command.allCases.map(\.candidate)
         all += MacAction.all(cleanShot: cleanShotCached).map(\.candidate)
         all += shortcuts.map(Shortcuts.candidate)
-        return all
+        return HiddenState.shared.filtered(all)
     }
     private lazy var cleanShotCached = hasCleanShot
 

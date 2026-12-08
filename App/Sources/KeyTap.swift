@@ -58,6 +58,11 @@ final class KeyTap {
     var onDoubleExpansion: (() -> Void)?
     /// False = keywords are not watched right now (the bar is open, snippets are off in the app in front).
     var watchesSnippets: () -> Bool = { true }
+    /// Backspace came right after a snippet typed itself: bring its keyword back (0.19). Main thread.
+    var onUndoExpansion: ((ExpansionMemory) -> Void)?
+    /// The snippet that was just typed by its keyword; only the very next key may undo it.
+    private var lastExpansion: ExpansionMemory?
+    func rememberExpansion(_ memory: ExpansionMemory?) { lastExpansion = memory }
 
     private var port: CFMachPort?
     private var expander = Expander(keywords: [])
@@ -76,7 +81,7 @@ final class KeyTap {
     var onRevive: ((String) -> Void)?
 
     func setKeywords(from library: Library) { expander = Expander(library: library) }
-    func forgetTyped() { expander.reset() }
+    func forgetTyped() { expander.reset(); lastExpansion = nil }
 
     func start() -> Bool {
         if port != nil { return true }
@@ -123,6 +128,17 @@ final class KeyTap {
                doubles.foreignDelete(at: time) {
                 DispatchQueue.main.async { self.onDoubleExpansion?() }
             }
+            if let last = lastExpansion {
+                lastExpansion = nil   // any key ends the chance; only a plain Backspace uses it
+                let f = event.flags
+                let held = f.contains(.maskCommand) || f.contains(.maskControl) || f.contains(.maskAlternate)
+                let enabled = UserDefaults.standard.object(forKey: "undoExpansion") as? Bool ?? true
+                if UndoExpansion.shouldUndo(last, backspace: code0 == kVK_Delete, withModifiers: held, enabled: enabled) {
+                    expander.reset()
+                    DispatchQueue.main.async { self.onUndoExpansion?(last) }
+                    return
+                }
+            }
             guard watchesSnippets(), !expander.isEmpty else { expander.reset(); return }
             let flags = event.flags
             if flags.contains(.maskCommand) || flags.contains(.maskControl) { expander.reset(); return }
@@ -146,6 +162,7 @@ final class KeyTap {
         default:   // a mouse click: the cursor may be somewhere else now
             taps.reset()
             expander.reset()
+            lastExpansion = nil
         }
     }
 }

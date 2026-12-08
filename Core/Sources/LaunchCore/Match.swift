@@ -19,11 +19,13 @@ public struct Candidate: Equatable, Identifiable {
     /// 0 = none. Lines of one set (the AMS Hand Over Mac lines) with a rank keep that order among the places
     /// they win anyway; a line picked before is left where its picks put it.
     public var rank: Int
+    /// A snippet's whole text (0.19): found by words inside it, below every match on a name or keyword; never shown.
+    public var body: String
 
     public init(id: String, kind: Kind, title: String, detail: String = "", keyword: String = "", isOwn: Bool = false,
-                also: [String] = [], rank: Int = 0) {
+                also: [String] = [], rank: Int = 0, body: String = "") {
         self.id = id; self.kind = kind; self.title = title; self.detail = detail; self.keyword = keyword; self.isOwn = isOwn
-        self.also = also; self.rank = rank
+        self.also = also; self.rank = rank; self.body = body
     }
 }
 
@@ -138,6 +140,9 @@ public enum Ranking {
         return base
     }
 
+    /// What a match inside a snippet's text is worth: less than the weakest name match left after the snippet cut (1).
+    static let textMatchScore = 0.5
+
     /// How well the typed text (already plain) fits the line's name, its other words and its keyword.
     static func fit(_ c: Candidate, typed q: String) -> Double {
         var base = Match.score(q, in: c.title)
@@ -151,6 +156,9 @@ public enum Ranking {
             if k == q { base = max(base, 200) }                     // the short name itself: always first
             else if k.hasPrefix(q) { base = max(base, 85) }
         }
+        // Words inside a snippet's text (0.19): at least 3 letters, one pass, and always below any name or keyword match.
+        if base == 0, c.kind == .snippet, q.count >= 3, !c.body.isEmpty,
+           c.body.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil { return textMatchScore }
         return base
     }
 

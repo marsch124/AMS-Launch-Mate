@@ -284,6 +284,7 @@ private struct SnippetsPage: View {
                     .font(.caption).foregroundStyle(.secondary)
                     .padding(.horizontal, 12).padding(.bottom, 4)
             }
+            UndoExpansionSwitch()
             HStack(alignment: .top, spacing: 0) {
                 groupColumn.frame(width: 220)
                 Divider()
@@ -1208,6 +1209,7 @@ private struct RemovedPage: View {
         let rows = self.rows
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(page: .removed) { EmptyView() }
+            HiddenFromBarSection()
             if rows.isEmpty {
                 Text("Nothing has been removed.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
                 Spacer()
