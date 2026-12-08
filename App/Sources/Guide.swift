@@ -69,6 +69,7 @@ enum GuideData {
             GuideLine("↩ does what the chosen line says, Esc closes. What you pick often moves to the top."),
             GuideLine("Your own AMS apps come first, and what you pick often rises."),
             GuideLine("Type a space first to find files and folders on the Mac."),
+            GuideLine("⌘, opens Settings from the bar; so does the small gear at the right of the key strip."),
         ]),
         GuidePart(title: "Sums and conversions", symbol: "equal.circle", colour: Palette.colour(named: "pink"), picture: "guide-sums", lines: [
             GuideLine("Type a sum, such as 15% of 240, and the answer appears on top."),
@@ -202,6 +203,7 @@ enum GuideData {
         GuideSign(sample: .words("↩ Open", .primary), meaning: "What Return does with the chosen line: Open, Type it, Run or Copy."),
         GuideSign(sample: .words("⌘ ⌘", .secondary), meaning: "Two taps on ⌘ open and close the bar."),
         GuideSign(sample: .words("⌘1 … ⌘9", .secondary), meaning: "Hold ⌘ and press the number to take that line at once."),
+        GuideSign(sample: .words("⌘,", .secondary), meaning: "Opens Settings from the open bar (the small gear at the right of the key strip does the same)."),
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, done or in step with iCloud."),
@@ -223,6 +225,12 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.18.1", date: "8 December 2026", sections: [
+            ("New", [
+                "⌘, opens Settings from the bar. Before: with the bar open, ⌘, did nothing; Settings could only be reached from the rocket in the menu bar (\"Settings…\") or by typing \"settings\" in the bar and pressing Return. Now: press ⌘, with the bar open and the bar closes and the Settings window opens, on the page it showed last. It works whatever is typed and whichever line is chosen.",
+                "A small gear with the words \"⌘, Settings\" now stands at the right end of the key strip under the list (the grey line \"↩ Open · ⌘↩ Show in Finder · …\"). Before: the strip had no Settings entry. Now: a click on the gear does the same as the key. The strip shows only while the list has lines, as before.",
+            ]),
+        ]),
         Release(version: "0.18", date: "8 December 2026", sections: [
             ("New", [
                 "Six new lines for AMS Hand Over Mac. Type capture, screenshot, quick mark or hand over: \"Capture area\", \"Open AMS Hand Over Mac\", \"Capture window\", \"Capture full screen\", \"Text capture\" and \"Repeat last area\", in that order. Before: a capture could only be started with ⌃ ⌥ Q or from Hand Over's menu bar sign. Now: Return on a capture line starts it from the bar (drag over the screen, click a window, take the whole screen, read text, or repeat the last area). \"Open AMS Hand Over Mac\" opens the app and shows its window with Settings and How it works.",

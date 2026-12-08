@@ -65,6 +65,8 @@ final class BarController: NSObject, NSWindowDelegate {
     private var frontBefore: NSRunningApplication?
 
     private var watching: [AnyCancellable] = []
+    /// ⌘, in the open bar, or a click on "⌘, Settings" in the key strip: the settings window.
+    var onSettings: (() -> Void)?
 
     init(model: AppModel) {
         self.model = model
@@ -105,6 +107,7 @@ final class BarController: NSObject, NSWindowDelegate {
                                onMove: { [weak self] in self?.move($0) },
                                onRun: { [weak self] index, alt in self?.run(index, alt: alt) },
                                onClose: { [weak self] in self?.close() },
+                               onSettings: { [weak self] in self?.settings() },
                                onHeight: { [weak self] in self?.resize($0) })
             p.contentView = NSHostingView(rootView: view)
             panel = p
@@ -135,6 +138,7 @@ final class BarController: NSObject, NSWindowDelegate {
                 }
                 guard mods == .command else { return event }
                 if key == kVK_Return { self.run(self.state.selected, alt: true); return nil }
+                if key == kVK_ANSI_Comma { self.settings(); return nil }
                 if key == kVK_ANSI_Y, let path = self.chosenFile { self.look(at: path); return nil }
                 if let n = Int(event.charactersIgnoringModifiers ?? ""), n >= 1, n <= 9, n <= self.state.lines.count { self.run(n - 1, alt: false); return nil }
                 return event
@@ -146,6 +150,13 @@ final class BarController: NSObject, NSWindowDelegate {
     func retype(_ text: String) {
         typed(text)
         state.opened += 1
+    }
+
+    /// ⌘, — the bar goes, the settings window comes.
+    private func settings() {
+        frontBefore = nil   // Settings takes the keyboard, not the app from before a look.
+        close()
+        onSettings?()
     }
 
     func close() {
@@ -210,6 +221,7 @@ final class BarController: NSObject, NSWindowDelegate {
         case "collect": if let path = chosenFile { collect(path) }
         case "back": showLastFiles(of: nil)
         case "down": move(1)
+        case "settings": if isOpen { settings() }
         default: break
         }
     }
@@ -342,6 +354,7 @@ struct BarView: View {
     var onMove: (Int) -> Void
     var onRun: (Int, Bool) -> Void
     var onClose: () -> Void
+    var onSettings: () -> Void
     var onHeight: (CGFloat) -> Void
 
     private var look: BarLook { model.look }
@@ -417,11 +430,20 @@ struct BarView: View {
                 }
                 // What the keys do with the chosen line — always in sight.
                 Divider()
-                Text(chosen.map { Self.keyLine(for: $0, folder: model.isFolder($0)) } ?? "").font(.caption).foregroundStyle(.secondary)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 14).padding(.vertical, 5)
-                    .accessibilityIdentifier("keyLine")
+                HStack(spacing: 10) {
+                    Text(chosen.map { Self.keyLine(for: $0, folder: model.isFolder($0)) } ?? "").font(.caption).foregroundStyle(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("keyLine")
+                    // Settings from the bar: the key, and the same by a click.
+                    Button(action: onSettings) {
+                        Label("⌘, Settings", systemImage: "gearshape").font(.caption).lineLimit(1).fixedSize()
+                    }
+                    .buttonStyle(.plain).foregroundStyle(.secondary)
+                    .help("Opens Settings")
+                    .accessibilityIdentifier("barSettings")
+                }
+                .padding(.horizontal, 14).padding(.vertical, 5)
             }
         }
         .frame(width: look == .preview ? 780 : 640)

@@ -80,6 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
 
         bar = BarController(model: model)
+        bar.onSettings = { [weak self] in self?.openSettings(page: nil) }
         bar.staysOpen = testing
         bar.onRun = { [weak self] line, alt in self?.run(line, alt: alt) }
 
@@ -794,7 +795,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let app = model.apps.first(where: { Match.plain($0.name).hasPrefix(q) }) { bar.showLastFiles(of: app) }
         case "collect":   // for pictures and checks: puts a file in the collection
             if let path = url.queryItems?.first(where: { $0.name == "path" })?.value { model.collection.toggle(path) }
-        case "key":   // for checks: the chosen line's keys — key/tab | key/look | key/collect | key/back
+        case "key":   // for checks: the chosen line's keys — key/tab | key/look | key/collect | key/back | key/settings
             bar.press(part ?? "")
         case "fillin":   // for pictures: the fill-in window of the first fill-in snippet
             if let s = model.library.activeSnippets.first(where: { !Placeholders.fields(in: $0.text).isEmpty }) {

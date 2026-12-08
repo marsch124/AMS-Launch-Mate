@@ -58,6 +58,7 @@ A personal app. It is installed straight on the Mac, not through TestFlight.
 | ⌘↩ | the other action (see the table below) |
 | click on a line | as ↩ |
 | Esc | close |
+| ⌘, (0.18.1) | close the bar and open the Settings window (4.26) |
 
 Up to 9 lines show. The chosen line shows "↩ " and its verb; the others show "⌘n" (n = their place in the list).
 
@@ -308,6 +309,9 @@ Command `ownsettings` (`MacAction.ownSettings`, first in `MacAction.all`): title
 
 ### 4.25 Two colons count as one (0.17.3)
 `Match.oneColon` turns two or more colons at the start of the typed text into one ("::thumb" → ":thumb"); text without a double colon at the start, and colons alone ("::"), are unchanged. `Ranking.worth` takes the better of `Ranking.fit` for the text as typed and for the one-colon form, so the Emoji Pack (names and keywords like ":thumbs up:") is found by "::thumb", ":thumb" and "thumb", and a keyword that really starts with "::" (group prefix of Dynamic Content) still fits exactly as typed. Habit and per-word bonuses (4.22, 4.24) use the text as typed. Test: `testTwoColonsFindWhatOneColonFinds`.
+
+### 4.26 ⌘, opens Settings (0.18.1)
+Before (0.18): with the bar open, ⌘, did nothing; Settings was reached from the menu bar rocket › "Settings…" or by typing "settings" and pressing Return. Now: ⌘, in the open bar closes the bar and opens the Settings window, the same window as the menu's "Settings…", on the page it last showed. It works whatever is typed and whichever line is chosen. On screen: at the right end of the key strip under the list ("↩ Open · ⌘↩ Show in Finder · …") there is always a small gear with the words "⌘, Settings" (accessibility identifier `barSettings`); a click does the same as the key. The strip shows only while the list has lines, as before. Code: the strip button and the key both call the callback `BarController.onSettings`. Check link: `amslaunch://key/settings` does what ⌘, does in the open bar (section 12).
 
 ### 4.23 ⌘1–⌘9 back (0.12)
 Since 0.12 ⌘1–⌘9 run the 1st–9th line of `state.lines` (the order seen on screen, also in Coloured groups) as ↩ does; ignored when fewer lines. Rows 1–9 show "⌘n" (the chosen row shows "↩ verb"; Slim list: "kind · ⌘n"). Rows from the 10th have none. Ranking (4.22) is unchanged. Table row "⌘1 … ⌘9 | the action of that line, as ↩ does" is valid again.
@@ -587,7 +591,7 @@ Each Mac also keeps its own copy in its own folder (section 11, as before) with 
 
 ## 12. Check links and test mode
 
-`amslaunch://…` (for checks and pictures): `bar?q=text` (opens the bar with that text), `snippets` (0.2: opens the bar in Snippets only), `new-snippet?text=…` (0.2: the snippet editor with that text), `close`, `settings`, `page/<name>` (snippets, links, shortNames, searches, bar, cloud, alfred, permissions, removed, guide, news; 0.3 adds `cloud` for the iCloud page; 0.4 adds `keys`), (0.4) `card` (shows the card of keys), `card/close` (closes it), `lastfiles?q=<start of an app's name>` (opens the bar with that app's last files), `collect?path=<path>` (puts a file in the collection, or takes it out again), `key/<tab|look|collect|back|down>` (what the key does on the chosen line: ⇥, ⌘Y, ⌥↑, Backspace to the apps, one line down), `look/<slim|groups|preview>`, `day`, `night`, `system`, `fillin` (shows the fill-in window of the first fill-in snippet), `windows` (writes the window numbers of the bar, the fill-in window and the settings window to `~/Library/Caches/com.schabbauer.AMSLaunchMate/windows.txt`).
+`amslaunch://…` (for checks and pictures): `bar?q=text` (opens the bar with that text), `snippets` (0.2: opens the bar in Snippets only), `new-snippet?text=…` (0.2: the snippet editor with that text), `close`, `settings`, `page/<name>` (snippets, links, shortNames, searches, bar, cloud, alfred, permissions, removed, guide, news; 0.3 adds `cloud` for the iCloud page; 0.4 adds `keys`), (0.4) `card` (shows the card of keys), `card/close` (closes it), `lastfiles?q=<start of an app's name>` (opens the bar with that app's last files), `collect?path=<path>` (puts a file in the collection, or takes it out again), `key/<tab|look|collect|back|down|settings>` (what the key does on the chosen line: ⇥, ⌘Y, ⌥↑, Backspace to the apps, one line down; 0.18.1 `settings` = ⌘, in the open bar: closes the bar and opens Settings), `look/<slim|groups|preview>`, `day`, `night`, `system`, `fillin` (shows the fill-in window of the first fill-in snippet), `windows` (writes the window numbers of the bar, the fill-in window and the settings window to `~/Library/Caches/com.schabbauer.AMSLaunchMate/windows.txt`).
 
 Environment:
 - `AMS_LAUNCH_FOLDER=<folder>`: all data in that folder instead of the real one; the app then shows a Dock icon, never watches the keyboard, never uses the keeper, never fetches rates, and the bar stays open when another window is clicked.
@@ -607,6 +611,7 @@ Environment:
 | grey capsule with letters | what you type: a short name or a snippet keyword |
 | ↩ and a verb on the chosen line | what Return does (Open, Type it, Run, Copy) |
 | ⌘ ⌘ | two taps on ⌘ |
+| ⌘, (0.18.1) | opens Settings from the open bar; the small gear "⌘, Settings" at the right of the key strip does the same |
 | coloured dot | a snippet group |
 | "bar only" | a snippet that is found in the bar but not typed by keyword |
 | green tick | allowed, copied, done |
