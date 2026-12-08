@@ -70,6 +70,8 @@ enum GuideData {
             GuideLine("Your own AMS apps come first, and what you pick often rises."),
             GuideLine("Type a space first to find files and folders on the Mac."),
             GuideLine("⌘, opens Settings from the bar; so does the small gear at the right of the key strip."),
+            GuideLine("With the field empty, ↑ brings back the last words you typed; a grey hint at the right shows them."),
+            GuideLine("⌃⌫ hides the chosen app, command or Shortcut line; Settings › Removed brings it back."),
         ]),
         GuidePart(title: "Sums and conversions", symbol: "equal.circle", colour: Palette.colour(named: "pink"), picture: "guide-sums", lines: [
             GuideLine("Type a sum, such as 15% of 240, and the answer appears on top."),
@@ -85,14 +87,15 @@ enum GuideData {
         ]),
         GuidePart(title: "Mac actions", symbol: "command", colour: Palette.colour(for: .command), picture: "guide-actions", lines: [
             GuideLine("Type a System Settings page by name, such as Bluetooth, to open it."),
-            GuideLine("CleanShot lines take a screenshot, record the screen or read text."),
+            GuideLine("CleanShot lines take a screenshot, record the screen or read text; Settings › The bar can switch them off."),
             GuideLine("Switch day and night look turns the whole Mac light or dark."),
             GuideLine("Type batt for every connected device: Mac, keyboard, mouse, headphones, speakers."),
             GuideLine("Internet speed test opens the Speed window: last numbers, a Run speed test button (about 20 seconds), a box \"What it means\" and five live graphs with time marks (a count-up timer runs during the test; magenta ping, violet Wi-Fi, blue download, brown upload, olive web address lookup)."),
             GuideLine("\"What it means\" says Very good, Good, So-so or Bad in plain words for ping, download, upload, Wi-Fi signal and web address lookup, then one sentence \"In short\"."),
             GuideLine("\"Trace the way\" shows the route to the internet, hop by hop (about 10 seconds); \"Earlier speed tests\" keeps the last 10."),
             GuideLine("Type ip, wifi, net or ping for blue lines with your Wi-Fi signal, addresses (also the router and the DNS server) and ping."),
-            GuideLine("Type timer 3 for a 3 minute timer; timer 30s or timer 2h also work."),
+            GuideLine("Type timer 3 for a 3 minute timer; timer 30s or timer 2h also work, and so do 10m, 2h or 90 sec alone."),
+            GuideLine("A timer that ended while the app was closed still tells you when you open it again."),
         ]),
         GuidePart(title: "Apple Shortcuts", symbol: "square.2.layers.3d", colour: Palette.colour(for: .command), picture: "guide-shortcuts", lines: [
             GuideLine("Every Shortcut of the Mac is a line in the bar."),
@@ -107,6 +110,7 @@ enum GuideData {
             GuideLine("Type ~ or / first to walk through folders; ⇥ goes inside a folder."),
             GuideLine("↩ opens, ⌘↩ shows in Finder, ⌥↩ copies the path, ⌘Y looks at it."),
             GuideLine("On an app line, ⇥ shows the last files that app opened."),
+            GuideLine("Type received or from iphone to list the newest files the iPhone sent to Downloads › Hand Over."),
         ]),
         GuidePart(title: "Collecting files", symbol: "tray.full", colour: Palette.files, picture: "guide-collect", lines: [
             GuideLine("⌥↑ puts the chosen file in your collection."),
@@ -114,12 +118,15 @@ enum GuideData {
             GuideLine("A line under the field says what is collected; a small tray mark sits on each collected file."),
             GuideLine("With the field empty, the bar offers to open all, show all in Finder or copy them."),
             GuideLine("The collection stays until you use one of the five lines, or quit the app."),
+            GuideLine("\"Send all to the iPhone\" sends the collected files through AMS Hand Over Mac."),
         ]),
         GuidePart(title: "Snippets", symbol: "text.cursor", colour: Palette.snippets, picture: "guide-snippets", lines: [
             GuideLine("Type a keyword in any app and it turns into your text."),
             GuideLine("The text is typed for you; the clipboard is never touched."),
             GuideLine("A group has a colour, an on/off switch and an optional sign in front, such as ;."),
             GuideLine("Snippets rest in password fields and in apps you switch them off for."),
+            GuideLine("Words from inside a snippet's text find it in the bar too, below the name matches."),
+            GuideLine("Backspace right after a keyword turned into text brings the keyword back; Settings › Snippets has the switch."),
         ]),
         GuidePart(title: "Snippet picker and new snippets", symbol: "text.badge.plus", colour: Palette.snippets, picture: "guide-picker", lines: [
             GuideLine("⌥⌘P opens the bar with snippets only; ↩ types the one you pick."),
@@ -182,6 +189,33 @@ enum GuideData {
             GuideLine("Allow each once in System Settings, then reopen the app."),
             GuideLine("Without Accessibility, a snippet chosen in the bar goes to the clipboard."),
         ]),
+        GuidePart(title: "Weeks and dates", symbol: "calendar", colour: Palette.colour(for: .answer), picture: "guide-weeks", lines: [
+            GuideLine("Type week, or w12, v12 or week 12, for the week number and its Monday to Sunday."),
+            GuideLine("Type a date, such as 24 dec or 2026-12-24, for its weekday, week number and days to go."),
+            GuideLine("days until 24 dec counts the days; today + 6 weeks or 15 mar - 3 months does the sum."),
+            GuideLine("↩ copies the answer; Swedish and German words work too."),
+        ]),
+        GuidePart(title: "Translate", symbol: "character.bubble", colour: Palette.colour(for: .answer), picture: "guide-translate", lines: [
+            GuideLine("Type sv, en or de, a space and your words: sv thank you gives tack."),
+            GuideLine("↩ copies the translation; it is done by the Mac itself."),
+            GuideLine("An amber line says when the language is not downloaded yet; ↩ opens the Mac's page for it."),
+        ]),
+        GuidePart(title: "Hand Over and the iPhone", symbol: "iphone.and.arrow.forward", colour: Palette.colour(for: .command), picture: "guide-handover", lines: [
+            GuideLine("⌃↩ on a file sends it to the iPhone through AMS Hand Over Mac; the key strip shows it only when Hand Over is installed."),
+            GuideLine("Type received or from iphone to see what the iPhone sent."),
+            GuideLine("An amber line says when Hand Over is missing, or older than 0.20 and so only opens the app."),
+        ]),
+        GuidePart(title: "Quit, restart, eject, mute, Bluetooth", symbol: "power", colour: Palette.colour(for: .command), picture: "guide-macactions", lines: [
+            GuideLine("Type quit to list the open apps; ↩ quits one, ⌘↩ force quits it after asking."),
+            GuideLine("Restart the Mac, Shut down the Mac and Log out use the Mac's own question first."),
+            GuideLine("Eject all disks, and Mute or Unmute, show a short note when done."),
+            GuideLine("Type connect or disconnect and a name, such as connect air, for a Bluetooth device."),
+        ]),
+        GuidePart(title: "Add to PARAGON", symbol: "checklist", colour: Palette.colour(for: .command), picture: "guide-paragon", lines: [
+            GuideLine("Type todo, task or td and your words: buy milk."),
+            GuideLine("↩ puts it into PARAGON's inbox without opening PARAGON."),
+            GuideLine("An amber line says when PARAGON is not on this Mac."),
+        ]),
         GuidePart(title: "Self-check", symbol: "stethoscope", colour: Palette.selfCheck, picture: nil, lines: [
             GuideLine("Settings › Self-check shows if each listener, the keeper and your file are fine."),
             GuideLine("Check now wakes a listener the Mac switched off."),
@@ -206,7 +240,7 @@ enum GuideData {
         GuideSign(sample: .words("⌘,", .secondary), meaning: "Opens Settings from the open bar (the small gear at the right of the key strip does the same)."),
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
-        GuideSign(sample: .symbol("checkmark.circle.fill", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, done or in step with iCloud."),
+        GuideSign(sample: .symbol("checkmark.circle.fill", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, sent, done or in step with iCloud."),
         GuideSign(sample: .symbol("text.bubble", Palette.colour(for: .answer)), meaning: "Speech bubble beside a test in the Speed window's history: you wrote a comment on it."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.colour(named: "green")), meaning: "Green tick in the Speed window: very good or good. Only there, only for a verdict; the graph lines never use green."),
         GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.colour(named: "amber")), meaning: "Amber triangle in the Speed window: so-so. Only there, only for a verdict."),
@@ -220,11 +254,52 @@ enum GuideData {
         GuideSign(sample: .symbol("tray.full", Palette.files), meaning: "A small tray: the file is in the collection."),
         GuideSign(sample: .symbol("keyboard", Palette.keys), meaning: "Sky: the Keys page. A grey cap with a key on it is the key that opens the thing."),
         GuideSign(sample: .words("Hyper C", Palette.keys), meaning: "Hyper on a cap: Caps Lock held, or ⌃⌥⇧⌘ together, with that key."),
+        GuideSign(sample: .words("Amber detail", Palette.colour(named: "amber")), meaning: "Amber words under a line: that line needs something first — AMS Hand Over Mac is missing or older than 0.20, PARAGON is not on this Mac, or a translation language is not downloaded (with an amber triangle)."),
+        GuideSign(sample: .words("Connecting…", .secondary), meaning: "A grey note with three dots in the bar: busy, wait a moment."),
+        GuideSign(sample: .symbol("checkmark.circle.fill", Palette.colour(named: "green")), meaning: "Green tick with a short note in the bar (Sent to the iPhone, Sent to PARAGON, Connected, Muted): it worked."),
+        GuideSign(sample: .words("Could not connect", Palette.colour(named: "amber")), meaning: "An amber note in the bar, shown 2 seconds: it did not work, and the note says why."),
+        GuideSign(sample: .words("↑ last: invoice", .secondary), meaning: "Grey hint in the empty field: ↑ brings back the last words you typed."),
+        GuideSign(sample: .words("⌃⌫ Hide", .secondary), meaning: "Key strip: ⌃⌫ hides the chosen line from the bar; it waits in Settings › Removed › Hidden from the bar."),
+        GuideSign(sample: .words("⌃↩ To iPhone", .secondary), meaning: "Key strip: ⌃↩ sends the chosen file to the iPhone; it shows only when AMS Hand Over Mac is installed."),
+        GuideSign(sample: .words("⌘↩ Force quit", .secondary), meaning: "Key strip on a Quit line: ⌘↩ force quits the app after asking."),
+        GuideSign(sample: .symbol("eye.slash", Palette.removed), meaning: "Settings › Removed › Hidden from the bar: lines you hid; Bring back shows one again."),
         GuideSign(sample: .rocket, meaning: "The rocket in the menu bar (yellow stars, blue window, orange flame): click it for the menu."),
     ]
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.19", date: "8 December 2026", sections: [
+            ("New", [
+                "Weeks and dates. Before: the bar knew sums, units, money and time zones, but not the calendar. Now: week gives \"Week 50 · Mon 7 Dec – Sun 13 Dec\"; w12, week 12, vecka 12, v 12 and v12 give the week with its year (\"Week 12 · Mon 16 Mar – Sun 22 Mar 2026\"), and week 12 2027 picks the year. A date (24 dec, 24/12, 2026-12-24, 24.12.2026, 24 december 2026) gives \"Thursday 24 December 2026 · week 52 · in 16 days\" (or \"today\", or \"37 days ago\"). days until 24 dec gives \"16 days\" with the two dates in grey; days to, days since and days between work too. Sums: today + 6 weeks, 24 dec + 10 days, 15 mar - 3 months. Swedish and German words work as well. A slash date needs a two-digit day and month (10/2 stays the sum 5), and a dotted date needs the year. Every old answer is unchanged.",
+                "Time zones by city. Before: only the cities on the short list. Now: every time zone the Mac knows, by its city: 15:30 in Kuala Lumpur gives \"22:30 Kuala Lumpur\", and Ho Chi Minh and Dar es Salaam work too.",
+                "Translate in the bar. Before: no translation. Now: type sv, en or de first, a space and your words: sv thank you gives \"tack\", with \"English → Swedish\" in grey. Return copies it (\"↩ Copy the translation\"). \"Translating…\" shows meanwhile. Words already in that language stay as they are, with \"Already Swedish\". The Mac does the translating itself. If the language is not downloaded, an amber line with a triangle says \"Swedish is not downloaded for translation\" and where to get it; Return opens Language & Region. If the Mac cannot translate the words: amber \"The Mac could not translate that\" and grey \"Try other words\". The first word must be exactly sv, en or de in small letters.",
+                "Send a file to the iPhone. Before: a file went to the iPhone only from AMS Hand Over Mac itself. Now: ⌃↩ on a file line sends it through Hand Over, the bar stays out of the way, and a green tick says \"Sent to the iPhone\" for a moment. The key strip shows \"⌃↩ To iPhone\" only when Hand Over is installed; on a folder, or with no Hand Over, ⌃↩ just beeps. In the collection, a new line \"Send all 2 to the iPhone\" (for one file: \"Send it to the iPhone\") stands after \"Copy the paths\", with grey \"Through AMS Hand Over Mac\" or \"1 folder is left out\".",
+                "What the iPhone sent. Before: no way to see it in the bar. Now: type received, from iphone, handed over or rec (3 letters or more) and the newest files in Downloads › Hand Over appear, with a detail such as \"Today 14:05 · Downloads › Hand Over\", \"Yesterday 09:10 · …\" or \"6 Dec 14:05 · …\". The whole word ranks first; the 3-letter start comes after better matches. With nothing there: grey \"Nothing received from the iPhone yet (Downloads › Hand Over)\".",
+                "Add to PARAGON. Before: nothing. Now: type todo, task or td and your words, such as todo buy milk, to get the line \"Add to PARAGON: buy milk\" with grey \"Goes to PARAGON's inbox\". Return sends it without bringing PARAGON forward, and a green tick says \"Sent to PARAGON\". Typing todo alone shows a hint: \"todo, then what to do — it goes to PARAGON's inbox\". If PARAGON is not on this Mac, the line says so in amber and Return beeps.",
+                "Quit an app from the bar. Before: only \"Quit all apps\". Now: quit lists the apps that are open in the Dock, the ones you used last first; quit saf gives \"Quit Safari\". Never Launch Mate or Finder. The key strip says \"↩ Quit · ⌘↩ Force quit\"; ⌘↩ asks \"Force quit Safari?\" with \"Unsaved changes are lost.\" and the buttons Cancel and Force quit.",
+                "Restart, shut down, log out, eject, mute. Before: only Sleep, Lock and the few older commands. Now: \"Restart the Mac\" and \"Shut down the Mac\" (grey \"The Mac asks first, with a countdown\"), \"Log out\" (\"The Mac asks first\"), and \"Eject all disks\" (\"External disks and disk images\"), which says \"Ejected 2 disks\", \"No disks to eject\" or, in amber, \"Could not eject <name> — it is in use\". One line, \"Mute\" or \"Unmute\", follows the Mac's sound, and flashes \"Muted\" or \"Unmuted\"; it is also found by sound, volume, silence, audio and quiet.",
+                "Bluetooth from the bar. Before: only the battery lines. Now: connect air gives \"Connect AirPods Pro\" (or \"Disconnect …\"); connect or disconnect alone list the paired devices. A grey \"Connecting…\" turns into a green \"Connected\", or an amber \"Could not connect — is it switched on and near?\" after at most 10 seconds. The Mac asks for the Bluetooth permission the first time.",
+                "Timers are kept. Before: a timer lived only while the app ran, and quitting ended it. Now: they are saved, and a timer that ended less than 12 hours ago while the app was closed shows the finished window with \"It ended at 14:05, while AMS Launch Mate was closed.\" (only the latest one; older ones are dropped).",
+                "Hide a line. Before: an app, command or Shortcut you never use stayed in the list. Now: ⌃⌫ on it hides it, a note says \"Hidden — bring it back in Settings › Removed\", and the key strip shows \"⌃⌫ Hide\". It works on apps, commands, System Settings pages, CleanShot lines and Apple Shortcuts, never on Launch Mate's own settings line. Settings › Removed has a new section \"Hidden from the bar\" (kind, name, Bring back) at the top.",
+                "The last text. Before: the field was empty each time. Now: with the field empty, ↑ (or ⇧Tab) before any other arrow brings back the last words you typed, kept when you pick or press Esc. At the right end of the field, a grey \"↑ last: invoice 2026\" (cut after 24 letters with \"…\") stands where \"⌘ ⌘\" was. It does not show in the snippet picker or in the list of last files.",
+                "Find a snippet by its words. Before: only the name and keyword found a snippet. Now: 3 letters or more also find a snippet by words inside its text, but only when nothing else matched, and always below any name or keyword match.",
+                "Backspace undoes a snippet. Before: a keyword that turned into text could only be undone with ⌘Z. Now: a plain Backspace right after it brings the keyword back, and it does not expand again. It works only for plain keywords (no {cursor} or {ask}) and only as the very next key. Settings › Snippets has the switch \"Backspace right after a snippet brings the keyword back\", on to begin with.",
+                "CleanShot switch. Before: the CleanShot lines always showed when CleanShot X was installed. Now: Settings › The bar has \"Show the CleanShot X lines\" (on to begin with); under it a grey note says \"AMS Hand Over Mac has its own capture lines (type capture).\"",
+            ]),
+            ("Changed", [
+                "Timer words. Before: timer needed its word in front. Now: 10m, 30s, 2h, 1.5h, 90 sec and 10 min alone start a timer; a bare number does nothing, and 5 m in ft or 10 min in s stay conversions.",
+                "AMS Hand Over Mac missing or old. Before: its lines always looked the same. Now: with Hand Over missing, all six lines say in amber \"AMS Hand Over Mac is not on this Mac\" and Return beeps; with a Hand Over older than 0.20, the five capture lines say in amber \"Needs AMS Hand Over Mac 0.20 or newer — opens the app instead\".",
+                "The bar's note can now be grey (busy) or amber (did not work, 2 seconds) as well as green.",
+                "Signs in this app has nine new signs, and How it works has five new parts (Weeks and dates, Translate, Hand Over and the iPhone, Quit, restart, eject, mute, Bluetooth, Add to PARAGON) and new lines in five older parts.",
+                "121 rule tests (before 114): new ones for the Hand Over versions, the received files, the week and date answers, hiding, the snippet undo and the new commands.",
+            ]),
+            ("Fixed", [
+                "Timer words. Before: timer 2 hours, timer 2 mins and timer 3 minutes never worked; the bar showed no timer. Now: all of them start one.",
+            ]),
+            ("Good to know", [
+                "Not tried by hand yet: sending to the iPhone, the received list, translating, Bluetooth, eject, force quit, hiding, the last text and the snippet undo were built and tested by rule tests only. The amber words do not show in the preview pane.",
+            ]),
+        ]),
         Release(version: "0.18.1", date: "8 December 2026", sections: [
             ("New", [
                 "⌘, opens Settings from the bar. Before: with the bar open, ⌘, did nothing; Settings could only be reached from the rocket in the menu bar (\"Settings…\") or by typing \"settings\" in the bar and pressing Return. Now: press ⌘, with the bar open and the bar closes and the Settings window opens, on the page it showed last. It works whatever is typed and whichever line is chosen.",

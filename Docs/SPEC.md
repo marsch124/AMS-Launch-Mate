@@ -1,6 +1,6 @@
 # AMS Launch Mate — specification
 
-Version 0.5 (build 9), 2 December 2026 (0.4.3 was build 8; 0.1 was build 1; 0.1.1 build 2; 0.2 build 3; 0.3 build 4). Sections marked (0.4) are new in this version; (0.3) and (0.2) mark what those versions added. Native Mac app, macOS 15 or newer. Written from the code; every number below is the number in the code.
+Version 0.19 (build 36), 8 December 2026 (0.18.1 was build 35; 0.18 build 34; 0.5 was build 9). Sections 4.27 to 4.40 are new in 0.19, and the lines marked (0.19) elsewhere. Native Mac app, macOS 15 or newer. Written from the code and from the three lane reports of 0.19; every number below is the number in the code. Nothing new in 0.19 was tried by hand yet: the data tests ran and the app built, nothing more.
 
 ## 1. Purpose
 
@@ -59,6 +59,10 @@ A personal app. It is installed straight on the Mac, not through TestFlight.
 | click on a line | as ↩ |
 | Esc | close |
 | ⌘, (0.18.1) | close the bar and open the Settings window (4.26) |
+| ↑ or ⇧Tab in the empty field (0.19) | bring back the last typed text, before any arrow or Tab has moved the choice (4.31) |
+| ⌃⌫ (0.19) | hide the chosen app, command, System Settings, CleanShot or Apple Shortcut line (4.32); key strip "⌃⌫ Hide" |
+| ⌃↩ on a file (0.19) | send it to the iPhone through AMS Hand Over Mac (4.28); key strip "⌃↩ To iPhone" only when Hand Over is installed |
+| ⌘↩ on a Quit line (0.19) | force quit after asking (4.35); key strip "↩ Quit  ·  ⌘↩ Force quit" |
 
 Up to 9 lines show. The chosen line shows "↩ " and its verb; the others show "⌘n" (n = their place in the list).
 
@@ -141,7 +145,7 @@ The look is kept in the Mac's own settings for the app and applies at once, even
 
 ### 4.9 CleanShot X lines (0.2)
 
-Shown only when CleanShot X is on the Mac (bundle name `pl.maketheweb.cleanshotx`, found as an installed app). Each is an indigo Command line; ↩ and ⌘↩ open CleanShot's own link (no confirmation).
+Shown only when CleanShot X is on the Mac (bundle name `pl.maketheweb.cleanshotx`, found as an installed app) and (0.19) the switch Settings › The bar › "Show the CleanShot X lines" (key `showCleanShot`, on to begin with) is on. Under the switch, below "Sound when the speed test ends", a grey note: "AMS Hand Over Mac has its own capture lines (type capture)." Switching it off hides all nine lines and changes nothing else. Each is an indigo Command line; ↩ and ⌘↩ open CleanShot's own link (no confirmation).
 
 | Line | Link |
 |---|---|
@@ -190,6 +194,7 @@ Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as
 - Order is guaranteed by `Candidate.rank` (1 to 6, 0 = none): at equal worth a ranked set stays together in rank order, ahead of unranked lines; and for other typed text the ranked lines swap only among the places they win anyway (`Ranking.results`). No score changes. A line the owner has picked before is left where its picks put it.
 - A capture line: if `NSWorkspace.urlForApplication(toOpen: link)` finds an app, opens the link (AMS Hand Over Mac 0.20+ waits a moment itself so the bar is gone before the screen dims). If none does (older Hand Over), it opens the app by bundle id `com.schabbauer.AMSHandOverMac` instead. No error box. The bar closes.
 - "Open AMS Hand Over Mac": `openApplication` by bundle id; a running app shows its window. Not installed: nothing happens (like AMS Fan Menu missing).
+- (0.19) Amber states (`HandOverStatus`, `HandOverTies.swift`). Hand Over not on the Mac: all six lines show the detail "AMS Hand Over Mac is not on this Mac" in amber, and ↩ beeps (nothing opens). Hand Over older than 0.20 (`capture` = "0.20", compared as dotted numbers; test `testHandOverVersionCompare`): the five capture lines show in amber "Needs AMS Hand Over Mac 0.20 or newer — opens the app instead" (↩ still opens the app, as before); "Open AMS Hand Over Mac" is not amber. The amber is a detail colour only; no new mark. The amber text does not show in the preview pane.
 - With CleanShot X present its lines ("CleanShot: Capture area" …, detail "CleanShot X") follow the six. No new mark or colour; no check link. Data test `testHandOverLinesKeepTheirOrder` (with and without CleanShot).
 
 ### 4.12c Self-check, log and warning (0.10)
@@ -287,7 +292,7 @@ A strip under the lines shows the keys of the chosen line, in all three looks an
 - A Shortcut that asks for input shows its own windows (see 15).
 
 ### 4.17 Timer (0.5)
-Typing `timer ` and a number makes one blue answer line (symbol `timer`): "Start a timer for 3 minutes", Return key label "Start". Rule `TimerAsk.seconds`: a bare number = minutes (decimals allowed, comma too: `timer 1,5` = 90 s); endings `s`/`sec`/`secs`/`second(s)`, `m`/`min`/`mins`/`minute(s)`, `h`/`hr`/`hrs`/`hour(s)`; at least 1 second, at most 24 hours; 0 or anything else gives no line. Return starts it: the bar says "Timer set: 3 minutes" and closes. While timers run, the flame of the rocket stretches and shrinks slowly (the rocket itself stays still; a sine wave, one breath every 2.4 s, redrawn every 0.06 s, the flame between 0.45 and 1.45 times its length) and the menu bar icon shows the time left of the next one beside it (11 pt digits of equal width, left aligned, the item a fixed 56 pt wide — 76 pt from one hour on — so the menu bar never shifts; m:ss, h:mm:ss from one hour; refreshed every second; timers end by the wall clock, so after sleep they still end on time). The empty bar lists running timers first. At the end a borderless, rounded window (60 % of the screen wide, 66 % high, corner radius 12 % of its short side, white 10 pt frame, transparent corners) blinks between bright green (0.1, 1.0, 0.2) and pale green every 0.45 s with two bell symbols, a large timer symbol, "Timer finished", "Time is up: 3 minutes" and a white OK capsule with a tick, above all windows on every desktop; the system sound Glass (Ping if missing) plays at the start and every 6 beats; a click or any key closes it. Typing `tim` (3 letters or more of "timer") or a timer ask also lists running timers ("Timer ends at 17:05 — 2 minutes 10 seconds left", detail "↩ stops it", key label "Stop"); with none running, `timer` alone shows a grey hint line. Timers live in memory only: quitting the app ends them.
+Typing `timer ` and a number makes one blue answer line (symbol `timer`): "Start a timer for 3 minutes", Return key label "Start". Rule `TimerAsk.seconds`: a bare number = minutes (decimals allowed, comma too: `timer 1,5` = 90 s); endings `s`/`sec`/`secs`/`second(s)`, `m`/`min`/`mins`/`minute(s)`, `h`/`hr`/`hrs`/`hour(s)`; at least 1 second, at most 24 hours; 0 or anything else gives no line. Return starts it: the bar says "Timer set: 3 minutes" and closes. While timers run, the flame of the rocket stretches and shrinks slowly (the rocket itself stays still; a sine wave, one breath every 2.4 s, redrawn every 0.06 s, the flame between 0.45 and 1.45 times its length) and the menu bar icon shows the time left of the next one beside it (11 pt digits of equal width, left aligned, the item a fixed 56 pt wide — 76 pt from one hour on — so the menu bar never shifts; m:ss, h:mm:ss from one hour; refreshed every second; timers end by the wall clock, so after sleep they still end on time). The empty bar lists running timers first. At the end a borderless, rounded window (60 % of the screen wide, 66 % high, corner radius 12 % of its short side, white 10 pt frame, transparent corners) blinks between bright green (0.1, 1.0, 0.2) and pale green every 0.45 s with two bell symbols, a large timer symbol, "Timer finished", "Time is up: 3 minutes" and a white OK capsule with a tick, above all windows on every desktop; the system sound Glass (Ping if missing) plays at the start and every 6 beats; a click or any key closes it. Typing `tim` (3 letters or more of "timer") or a timer ask also lists running timers ("Timer ends at 17:05 — 2 minutes 10 seconds left", detail "↩ stops it", key label "Stop"); with none running, `timer` alone shows a grey hint line. (0.19) Timers are kept in `timers.json` in the data folder (4.33), so quitting no longer ends them. Bare lengths start a timer without the word: `10m`, `30s`, `2h`, `1.5h`, `90 sec`, `10 min`; a bare number alone gives nothing, and `5 m in ft` or `10 min in s` stay conversions. Fixed old bug: `timer 2 hours`, `timer 2 mins` and `timer 3 minutes` never parsed before (the endings were listed, but the words were not matched); all now start a timer.
 
 ### 4.18 Launcher key (0.6)
 Settings › The bar, row "Launcher key" (identifiers `launcherKeyChange`, `launcherKeyOff`): one extra key that toggles the bar, like two taps on ⌘, which keep working. Stored in the Mac's own settings (`launcherKey` as a `HotKey`, `launcherKeyLetter`); off until chosen. Registered through the same hot-key service as the snippet picker (`GlobalKey` number 2, no permission needed); a key another app owns gives the amber line "Another app uses … already (Spotlight or Alfred?)". It needs ⌘, ⌃ or ⌥. Space (key code 49) is allowed and shows as `⌘Space`. ⌘ Space belongs to Spotlight until its key is switched off (System Settings › Keyboard › Keyboard Shortcuts › Spotlight).
@@ -312,6 +317,70 @@ Command `ownsettings` (`MacAction.ownSettings`, first in `MacAction.all`): title
 
 ### 4.26 ⌘, opens Settings (0.18.1)
 Before (0.18): with the bar open, ⌘, did nothing; Settings was reached from the menu bar rocket › "Settings…" or by typing "settings" and pressing Return. Now: ⌘, in the open bar closes the bar and opens the Settings window, the same window as the menu's "Settings…", on the page it last showed. It works whatever is typed and whichever line is chosen. On screen: at the right end of the key strip under the list ("↩ Open · ⌘↩ Show in Finder · …") there is always a small gear with the words "⌘, Settings" (accessibility identifier `barSettings`); a click does the same as the key. The strip shows only while the list has lines, as before. Code: the strip button and the key both call the callback `BarController.onSettings`. Check link: `amslaunch://key/settings` does what ⌘, does in the open bar (section 12).
+
+### 4.27 Weeks and dates (0.19)
+Answer lines (blue, symbol of the other answers; ↩ copies; found in `Calc` ahead of the old rules). Today in the examples is Tue 8 Dec 2026.
+- `week` gives "Week 50 · Mon 7 Dec – Sun 13 Dec". `w12`, `week 12`, `vecka 12`, `v 12`, `v12` give "Week 12 · Mon 16 Mar – Sun 22 Mar 2026"; `week 12 2027` picks the year.
+- A date gives "Thursday 24 December 2026 · week 52 · in 16 days" (or "· today", "· 37 days ago"). Forms: `24 dec`, `24/12`, `2026-12-24`, `24.12.2026`, `24 december 2026`. A slash date needs a two-digit day and a two-digit month (`10/2` stays the sum 5); a dotted date needs the year.
+- `days until 24 dec` gives "16 days" with the grey detail "Tue 8 Dec 2026 to Thu 24 Dec 2026"; `days to`, `days since` and `days between` also work.
+- Sums with a date: `today + 6 weeks` gives "Tuesday 19 January 2027 · week 3 · in 42 days"; `24 dec + 10 days`; `15 mar - 3 months`.
+- Swedish and German words are read too. Every old answer is unchanged (a data test compares them).
+- Time zones (0.19): every zone the Mac knows is found by its city, such as "15:30 in Kuala Lumpur" gives "22:30 Kuala Lumpur"; also Ho Chi Minh and Dar es Salaam.
+
+### 4.28 Send to the iPhone (0.19)
+- ⌃↩ on a file line sends it through AMS Hand Over Mac (the app stays in the background). The bar shows a green tick note "Sent to the iPhone" for 0.7 s. A folder, a missing Hand Over or any other line: a beep, nothing sent. Key strip: "⌃↩ To iPhone" is added to a file line only when Hand Over is installed (`HandOverApp.isInstalled`).
+- Collection (4.15): a new line after "Copy the N paths", before "Empty the collection": "Send all 2 to the iPhone" (one file: "Send it to the iPhone"), symbol `iphone.and.arrow.forward`, id `collect:sendToPhone`, grey detail "Through AMS Hand Over Mac", or "1 folder is left out" when folders are in the collection.
+- Code: `HandOverTies.swift` (Core and App). Test `testHandOverVersionCompare`.
+
+### 4.29 What the iPhone sent (0.19)
+- The words `received`, `from iphone`, `handed over`, or `rec…` (3 letters or more) list the newest files in `~/Downloads/Hand Over` (the day folders and the top level). The whole word ranks first; a 3-letter start comes after better fits.
+- Detail: "Today 14:05 · Downloads › Hand Over", "Yesterday 09:10 · …", "6 Dec 14:05 · …".
+- Nothing there: grey line "Nothing received from the iPhone yet (Downloads › Hand Over)".
+- Not in the demo copy. Tests `testReceivedLinesOrder`, `testWhatCountsAsReceived`.
+
+### 4.30 Translate (0.19)
+- `sv thank you` gives "tack", grey detail "English → Swedish"; ↩ copies ("↩ Copy the translation"). Meanwhile the line "Translating…" (detail the language). The first word must be exactly lowercase `sv`, `en` or `de`. The Mac's own Translation does it, on this Mac; nothing goes to a service of ours (`Translate.swift`).
+- Same language: the words stay, grey "Already Swedish" (id `translate:same`).
+- Language not downloaded: amber line with an amber triangle "Swedish is not downloaded for translation — System Settings › General › Language & Region › Translation Languages" (id `translate:missing`); ↩ opens Language & Region.
+- Failure: amber "The Mac could not translate that", grey "Try other words" (id `translate:failed`).
+
+### 4.31 The last text (0.19)
+- The text in the field is saved when the bar closes after a pick or Esc (`lastBarText` in the Mac's settings, this Mac only). With the field empty, ↑ or ⇧Tab before any arrow or Tab fills it. At the right end of the field the grey hint "↑ last: invoice 2026" shows instead of "⌘ ⌘"; the text is cut to 24 letters and then "…" (`BarLane.hintLimit`). Not in the snippet picker and not in the list of last files.
+
+### 4.32 Hide a line (0.19)
+- ⌃⌫ hides the chosen app, command, System Settings, CleanShot or Apple Shortcut line (`HiddenLines.canHide`; test `testHiddenLinesAreFilteredAndOnlyMacLinesCanBeHidden`). Never the line "Settings — AMS Launch Mate" or "Launch Mate settings". Note on screen 1.2 s: "Hidden — bring it back in Settings › Removed". Key strip adds "⌃⌫ Hide" before "Esc Close".
+- Kept in `hidden.json` in the data folder (11); this Mac only, not in the iCloud file. Settings › Removed has a new top section "Hidden from the bar" (heading in the Removed colour; it shows only while something is hidden): per row the symbol `eye.slash`, the kind, the name and "Bring back".
+
+### 4.33 Timers kept (0.19)
+- Running timers are written to `timers.json` in the data folder and come back at the next start. One that ended less than 12 hours ago while the app was closed shows the finished window (4.17) with "It ended at 14:05, while AMS Launch Mate was closed." Only the latest one shows; older ones are dropped, as are all older than 12 hours.
+
+### 4.34 Add to PARAGON (0.19)
+- `todo`, `task` or `td` and words (`todo buy milk`) give the indigo Command line "Add to PARAGON: buy milk" (symbol `checklist`, key label "↩ Add to PARAGON"), detail "Goes to PARAGON's inbox". ↩ opens `amspara://capture?text=…` without bringing PARAGON forward and shows a green tick note "Sent to PARAGON" for 0.7 s.
+- PARAGON missing: the detail is amber "PARAGON is not on this Mac" and ↩ beeps.
+- `todo` alone: a hint line "todo, then what to do — it goes to PARAGON's inbox". The line is not counted in the picks (4.4).
+
+### 4.35 Quit an app (0.19)
+- `quit` lists the apps with a Dock icon, the most recently used first; `quit saf` gives "Quit Safari" (detail "Open now"; id `quit:<bundle id>`; symbol `xmark.circle` only when the app's own icon is gone). Never Launch Mate or Finder. Key strip "↩ Quit  ·  ⌘↩ Force quit". ⌘↩ asks "Force quit Safari?" with "Unsaved changes are lost." and the buttons Cancel and Force quit.
+- Different from "Quit all apps" (section 8), which stays.
+
+### 4.36 Restart, shut down, log out, eject, mute (0.19)
+- "Restart the Mac" and "Shut down the Mac" (detail "The Mac asks first, with a countdown"), "Log out" (detail "The Mac asks first"): the Mac's own dialogs; Launch Mate asks nothing itself.
+- "Eject all disks" (detail "External disks and disk images"): note "Ejected 2 disks" (one: "Ejected 1 disk"), "No disks to eject", or amber "Could not eject <name> — it is in use".
+- One line "Mute" or "Unmute" (detail "Switches the sound off" / "The sound is off now"; symbol `speaker.slash`) follows the sound's state and flashes "Muted" or "Unmuted" ("Could not change the sound" if it fails). Found by mute, unmute, sound, volume, silence, audio, quiet.
+- Test group `Commands2Tests` (6 tests).
+
+### 4.37 Bluetooth connect (0.19)
+- `connect air` gives "Connect AirPods Pro" (or "Disconnect …"); `connect` or `disconnect` alone list the paired devices (symbol `dot.radiowaves.left.and.right`). Nothing fits: "No paired Bluetooth device fits"; while the list is read: "Looking at the Bluetooth devices…".
+- The note: grey "Connecting…" / "Disconnecting…", then green "Connected" / "Disconnected", or amber "Could not connect — is it switched on and near?" (or "Could not disconnect"). Limit 10 seconds. The Mac asks for the Bluetooth permission on first use.
+
+### 4.38 The bar's note (0.19)
+- The one-line note in the bar now has three looks: green tick (it worked; closes after 0.7 s), grey with "…" (still going, stays), amber (did not work; closes after 2 s; `tone: .warn`). On a line, the detail text can be amber (4.12e, 4.34, 4.36).
+
+### 4.39 Snippets found by their words (0.19)
+- Words inside a snippet's text (3 letters or more) find it, only when nothing else matched, and always below any name or keyword match. Test `testWordsInsideSnippetTextFindItBelowNameMatches`. (Section 15's old limit "matching is on titles only" no longer holds for snippets.)
+
+### 4.40 Backspace undoes a snippet (0.19)
+- Settings › Snippets, under the Alfred notes: switch "Backspace right after a snippet brings the keyword back" (key `undoExpansion`, on to begin with). Only for a keyword expansion without {cursor} or {ask}; the very next key must be a plain Backspace; the keyword typed back does not expand again. The Alfred warning (6.9) is not affected. Test `testBackspaceAfterExpansionUndoesOnlyPlainKeywordExpansions`.
 
 ### 4.23 ⌘1–⌘9 back (0.12)
 Since 0.12 ⌘1–⌘9 run the 1st–9th line of `state.lines` (the order seen on screen, also in Coloured groups) as ↩ does; ignored when fewer lines. Rows 1–9 show "⌘n" (the chosen row shows "↩ verb"; Slim list: "kind · ⌘n"). Rows from the 10th have none. Ranking (4.22) is unchanged. Table row "⌘1 … ⌘9 | the action of that line, as ↩ does" is valid again.
@@ -483,6 +552,14 @@ Settings › Keys, first block "Hyper key".
 | Internet speed test (0.2) | runs `networkQuality` (4.13) | no |
 | New snippet from marked text (0.2) | opens the snippet editor with the marked text (6.8) | no |
 | Card of your keys (0.4) | shows the card (7.3) | no |
+| Restart the Mac (0.19) | restarts; the Mac's own dialog with a countdown (4.36) | the Mac asks |
+| Shut down the Mac (0.19) | shuts down; the Mac's own dialog with a countdown | the Mac asks |
+| Log out (0.19) | logs out; the Mac's own dialog | the Mac asks |
+| Eject all disks (0.19) | ejects external disks and disk images (4.36) | no |
+| Mute / Unmute (0.19) | one line that follows the sound's state | no |
+| Quit <app> (0.19) | quits one open app; ⌘↩ force quits (4.35) | ⌘↩ only: "Force quit Safari?" |
+| Add to PARAGON: … (0.19) | sends the words to PARAGON's inbox (4.34) | no |
+| Connect / Disconnect <device> (0.19) | Bluetooth (4.37) | no |
 
 CleanShot X lines (4.9), System Settings pages (4.10), battery lines (4.12) and Apple Shortcuts (4.16) are described in section 4.
 
@@ -504,6 +581,8 @@ Settings › Bring over from Alfred. Copies; Alfred is never changed.
 Window about 860 × 580 pt (at least 820 × 540), sidebar 200 pt, the version "Version 0.5 (9)" under it. Pages, each with its own colour: Snippets (magenta), Links (orange), Web searches (0.2, coral — a warm red-orange, never the signal red), Short names (violet), Keys (0.4, sky, symbol `keyboard`, `Palette.keys`), The bar (blue), Bring over from Alfred (indigo), iCloud (0.3, symbol `icloud`, colour `Palette.cloud`), Permissions (green), Removed (brown), How it works (amber), What's new (pink). Web searches stands after Links. Keys stands between Short names and The bar; its content is in 7.1 to 7.3. iCloud stands after The bar and before Bring over from Alfred; its content is in 11.1.
 
 - Sheets all have Cancel and Save (Done on lists); ⌘↩ saves a snippet; Esc cancels.
+- **Removed** (0.19) has a new top section "Hidden from the bar" (4.32): lines hidden with ⌃⌫, each with its kind, name and "Bring back"; stored in `hidden.json`.
+- **The bar** (0.19) also has the switch "Show the CleanShot X lines" (4.9). **Snippets** (0.19) has the switch "Backspace right after a snippet brings the keyword back" (4.40).
 - **Removed**: groups, snippets, links and short names that were removed, newest first, each with "Bring back". Nothing is deleted: Remove sets a "removed" date. A removed group hides its snippets (they are not marked; bringing the group back returns them).
 - **The bar**: three looks as buttons, a line about the two taps and Esc, the switch Open at login, and (0.2) the Snippet picker key (6.7) with "Change…", "Off" and the amber line when the key is taken.
 - **Web searches** (0.2): the list of searches (name, short word as a grey capsule, the address). Buttons: New search; click a line to edit it. The editor has Name, Short word, Address (with a note "Put {query} where the words go"; the editor refuses an address without `{query}` or without `http://` or `https://`), "Try it" (opens the address with the word "test"), Remove, Cancel and Save (⌘↩ saves; Esc cancels). "Remove" hides the search and it goes to Removed, where "Bring back" returns it; nothing is deleted. (The five ready-made ones can be edited and removed like the others; a removed one comes back through Removed.)
@@ -528,6 +607,8 @@ Folder: `~/Library/Application Support/AMS Launch Mate` (never in the repository
 | `unreadable-<seconds>.json` | a file that could not be read, put aside, never overwritten |
 | `picks.json` | how often and when each line was picked (kept apart: losing it harms nothing) |
 | `rates.json` | the last currency rates fetched |
+| `timers.json` (0.19) | running timers, so they survive a quit (4.33) |
+| `hidden.json` (0.19) | lines hidden from the bar with ⌃⌫ (4.32); this Mac only |
 | `speed.json` (0.2) | the last internet speed test: time, download, upload, responsiveness |
 | `~/Documents/03 Home/02 IT/01 SW/AMS Launch Mate/launch-mate.json` (0.3) | the shared file in iCloud, see 11.1 (not in this folder) |
 
@@ -601,6 +682,8 @@ Environment:
 
 ## 13. Tests
 
+(0.19) 121 Core tests (before 114). New: `testHandOverVersionCompare`, `testReceivedLinesOrder`, `testWhatCountsAsReceived`; `testWordsInsideSnippetTextFindItBelowNameMatches`, `testBackspaceAfterExpansionUndoesOnlyPlainKeywordExpansions`, `testHiddenLinesAreFilteredAndOnlyMacLinesCanBeHidden`; the week and date, time-zone and translation rules (old answers unchanged); `Commands2Tests` (6: timer words, quit, restart and the like, eject, mute, Bluetooth, PARAGON). Not tried by hand: sending to the iPhone, the received list, translating, Bluetooth, eject, force quit, hiding, the last text, the snippet undo, the kept timers. The amber text is not in the preview pane.
+
 `swift test --package-path Core` runs the data tests of the Core package (0.4 adds 101 rule tests in `KeysTests.swift`: the five kinds of key, the key cap and its words, Hyper recognition (all four modifiers), clashes inside Launch Mate, the card order and what it leaves out, broken link keys, the tap, hold and used-with-another-key timing of the Hyper key, reading and changing the key remapping and leaving another tool alone, reading the Shortcuts list and building a Shortcut line and its edit link, format 3 and the old formats without `keys`, and joining keys between two Macs. 0.3 adds 24 tests: `FilesTests` 7 (what the typed text asks, short places, noise, ranking, walking a folder, the collection, an app's recent-files list), `SharedFileTests` 8 (the shared file's rules: nothing written by an empty Mac, the join of two Macs, newer wins, an unreadable file, no groups, a newer format, a file iCloud has not brought, an empty file) and `SyncTests` 9 (stamping, newer wins both ways, removed beats older live, order, ties, off-apps, merge with itself, holds nothing, an old file still decodes); 0.2 adds: web address and search recognition, `{query}` filling, the ready-made searches added to an old file, battery and `networkQuality` text reading, the more-than-2-deletions rule): answers (Calc), ranking, double tap, keywords, placeholders, typing plan, safety copies and loading (Rules), and Alfred reading and merging. Screens are checked by hand with test mode.
 
 ## 14. Signs
@@ -636,10 +719,20 @@ Environment:
 | amber triangle on a key's row (0.4) | the key needs attention: another app uses it already, or its link was removed (the same meaning as every amber triangle) |
 | red line "… has this key already" (0.4) | the key is used inside Launch Mate already; it is refused |
 | indigo line "Apple Shortcut" (0.4) | a Shortcut of the Mac; ↩ runs it |
+| amber detail words on a line (0.19) | the line needs something first: "AMS Hand Over Mac is not on this Mac", "Needs AMS Hand Over Mac 0.20 or newer — opens the app instead", "PARAGON is not on this Mac"; same meaning as every amber |
+| amber triangle on an answer line (0.19) | the translation language is not downloaded, or the Mac could not translate |
+| grey note with "…" in the bar (0.19) | busy: "Connecting…" |
+| green tick note in the bar (0.19) | it worked: "Sent to the iPhone", "Sent to PARAGON", "Connected", "Muted" (the green tick keeps its one meaning: done) |
+| amber note in the bar, 2 s (0.19) | it did not work and says why: "Could not connect — is it switched on and near?" |
+| grey "↑ last: invoice 2026" at the right of the empty field (0.19) | ↑ brings back the last typed text |
+| key strip "⌃⌫ Hide" (0.19) | ⌃⌫ hides the chosen line (Settings › Removed › Hidden from the bar) |
+| key strip "⌃↩ To iPhone" (0.19) | ⌃↩ sends the chosen file to the iPhone; only when Hand Over is installed |
+| key strip "⌘↩ Force quit" (0.19) | ⌘↩ force quits the app on a Quit line, after asking |
+| symbol `eye.slash` in Settings › Removed (0.19) | a line hidden from the bar |
 
 ## 15. Known limits (0.1)
 
-- Matching is on titles and short names only, not on a snippet's text or a link's address.
+- Matching is on titles and short names only, not on a link's address; (0.19) snippets are also found by words inside their text, below name matches (4.39).
 - Currency rates are fetched when the app starts; an app left running for days does not refresh them. Until the first fetch has worked, no currency answers.
 - Time-zone answers know the cities listed in section 5, not every place.
 - Snippets never fire while the bar, the fill-in window or Launch Mate's own windows have the keyboard, and not after a click or an arrow key (the Mac gives no way to know where the cursor went).
@@ -664,6 +757,12 @@ Environment:
 - (0.4) A key of its own that another app took first does nothing; the row says so in amber.
 - (0.4) A Shortcut that asks for input shows its own windows.
 - (0.4) The Shortcuts list is up to a minute old when the bar opens.
+
+- (0.19) Nothing new in 0.19 was tried by hand; only the data tests ran and the build. The amber detail words are not in the preview pane.
+- (0.19) Translation works only for sv, en and de as the first word, and only for languages the Mac has downloaded.
+- (0.19) A slash date needs two-digit day and month, a dotted date needs the year, so `10/2` stays a sum.
+- (0.19) Bluetooth connecting gives up after 10 seconds. Timers that ended more than 12 hours ago while the app was closed are dropped. The "received" list is not in the demo copy.
+- (0.19) ⌃↩ sends files only, never a folder; hiding works on Mac lines only (not snippets, links or files).
 
 ## 16. What later versions will add
 
