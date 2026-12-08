@@ -674,16 +674,21 @@ public enum TimerAsk {
     /// A bare number means minutes. nil = not a timer ask (or 0, or longer than 24 hours).
     public static func seconds(from typed: String) -> Int? {
         let t = typed.trimmingCharacters(in: .whitespaces).lowercased()
-        guard t.hasPrefix("timer ") else { return nil }
-        var rest = t.dropFirst(6).trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        // 0.19: a number with a unit alone starts a timer too ("10m", "1.5h", "90 sec"); a bare number does not.
+        let alone = !t.hasPrefix("timer ")
+        var rest = (alone ? Substring(t) : t.dropFirst(6)).trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
         var unit = 60.0
+        var hadUnit = false
         for (word, factor) in [("seconds", 1.0), ("second", 1.0), ("secs", 1.0), ("sec", 1.0), ("s", 1.0),
                                ("hours", 3600.0), ("hour", 3600.0), ("hrs", 3600.0), ("hr", 3600.0), ("h", 3600.0),
-                               ("minutes", 60.0), ("minute", 60.0), ("mins", 60.0), ("min", 60.0), ("m", 60.0)] where rest.hasSuffix(word) {
+                               ("minutes", 60.0), ("minute", 60.0), ("mins", 60.0), ("min", 60.0), ("m", 60.0)]
+            .sorted(by: { $0.0.count > $1.0.count }) where rest.hasSuffix(word) {   // longest ending first: "hours" before "s"
             rest = String(rest.dropLast(word.count)).trimmingCharacters(in: .whitespaces)
             unit = factor
+            hadUnit = true
             break
         }
+        if alone, !hadUnit || rest.range(of: #"^[0-9]+(\.[0-9]+)?$"#, options: .regularExpression) == nil { return nil }
         guard let n = Double(rest), n > 0 else { return nil }
         let s = Int((n * unit).rounded())
         return s >= 1 && s <= 86_400 ? s : nil

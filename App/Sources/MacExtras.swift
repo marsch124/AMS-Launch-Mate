@@ -238,7 +238,7 @@ final class TimerDoneWindow {
     private var blink: Timer?
     private var keys: Any?
 
-    func show(_ seconds: Int) {
+    func show(_ seconds: Int, note: String? = nil) {
         close()
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let size = NSSize(width: screen.width * 0.6, height: screen.height * 0.66)
@@ -279,6 +279,7 @@ final class TimerDoneWindow {
         symbol("timer", h * 0.2, size.width / 2, h * 0.66, tint: ink)
         label("Timer finished", h * 0.15, h * 0.44)
         label("Time is up: \(TimerAsk.words(seconds))", h * 0.06, h * 0.32, .semibold, 0.8)
+        if let note { label(note, h * 0.034, h * 0.245, .medium, 0.7) }   // 0.19: "It ended at 14:05, while … was closed."
         // A white, rounded "OK" capsule with a tick.
         let capW = size.width * 0.26, capH = h * 0.12
         let cap = NSView(frame: NSRect(x: (size.width - capW) / 2, y: h * 0.11, width: capW, height: capH))

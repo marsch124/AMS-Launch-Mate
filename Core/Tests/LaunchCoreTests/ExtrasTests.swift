@@ -145,7 +145,7 @@ final class TimerAskTests: XCTestCase {
         XCTAssertNil(TimerAsk.seconds(from: "timer"))
         XCTAssertNil(TimerAsk.seconds(from: "timer 0"))
         XCTAssertNil(TimerAsk.seconds(from: "timer 99h"))
-        XCTAssertNil(TimerAsk.seconds(from: "3 min"))
+        XCTAssertEqual(TimerAsk.seconds(from: "3 min"), 180)   // 0.19: a time alone starts a timer
         XCTAssertEqual(TimerAsk.words(90), "1 minute 30 seconds")
         XCTAssertEqual(TimerAsk.words(180), "3 minutes")
         XCTAssertTrue(TimerAsk.asked("tim"))

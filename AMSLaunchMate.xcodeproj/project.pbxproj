@@ -16,6 +16,7 @@
 		37A8196992BF70C9202175B1 /* guide-links-day.png in Resources */ = {isa = PBXBuildFile; fileRef = BEC3E35EF79424FCA2595A14 /* guide-links-day.png */; };
 		3A17B90AA39A65B6B088068D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C171DB55E757A788FD0DA2DB /* SettingsView.swift */; };
 		3D6DEB9DA73A1373FCFC0D6B /* Keeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E9C7490847C31C37F2EEB1 /* Keeper.swift */; };
+		45ECC3A751F911DC5B9AF5E2 /* Commands2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85818DF91693BC00D01A900E /* Commands2.swift */; };
 		4A32F3C9C42D7ADBA202AFE2 /* FileSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 683CF891ECA8136E7C0CE142 /* FileSearch.swift */; };
 		4E613D81C903836D167EF6B4 /* guide-files-night.png in Resources */ = {isa = PBXBuildFile; fileRef = AFD7FBC4F0A5F7169F943EEE /* guide-files-night.png */; };
 		5BE789D6C6F2D328F49AC59F /* SpeedWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB8460C6A42B19F9D8545C51 /* SpeedWindow.swift */; };
@@ -96,6 +97,7 @@
 		73ABAD0EECBE62D9800E8CD0 /* Health.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health.swift; sourceTree = "<group>"; };
 		7BA2AD0C383DCE586FB10E35 /* guide-collect-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-collect-day.png"; sourceTree = "<group>"; };
 		809D3E6EEFF0295FF572E817 /* guide-files-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-files-day.png"; sourceTree = "<group>"; };
+		85818DF91693BC00D01A900E /* Commands2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Commands2.swift; sourceTree = "<group>"; };
 		8FCC353E6800D91530ADD515 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		91B483B7E6791011D159607D /* guide-hyper-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-hyper-night.png"; sourceTree = "<group>"; };
 		93B790F1C0545C7867518B23 /* guide-web-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-web-night.png"; sourceTree = "<group>"; };
@@ -168,6 +170,7 @@
 				F2532D3647BC00C1FC4DDF86 /* BarExtras.swift */,
 				409EB82EAB44049C33B6EE84 /* BarPanel.swift */,
 				E3F193E21C9CD6B62EF93535 /* CloudSync.swift */,
+				85818DF91693BC00D01A900E /* Commands2.swift */,
 				683CF891ECA8136E7C0CE142 /* FileSearch.swift */,
 				1D3109DC48E6DC3A2EF7912E /* Guide.swift */,
 				26ADA05ADCCF1E9E5BB527F6 /* HandOverTies.swift */,
@@ -360,6 +363,7 @@
 				6CE92C02B9A4F24C6CA193D9 /* BarExtras.swift in Sources */,
 				0EA00C57851581CF83C38BBE /* BarPanel.swift in Sources */,
 				61CA941EC263125F8BA051DF /* CloudSync.swift in Sources */,
+				45ECC3A751F911DC5B9AF5E2 /* Commands2.swift in Sources */,
 				4A32F3C9C42D7ADBA202AFE2 /* FileSearch.swift in Sources */,
 				EF35A236B3FC77621C9E6572 /* Guide.swift in Sources */,
 				9BC5ADB2CA207D5CD781814F /* HandOverTies.swift in Sources */,

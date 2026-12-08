@@ -80,6 +80,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
 
         bar = BarController(model: model)
+        RunningApps.start()
+        restoreSavedTimers()
         bar.onSettings = { [weak self] in self?.openSettings(page: nil) }
         bar.staysOpen = testing
         bar.onRun = { [weak self] line, alt in self?.run(line, alt: alt) }
@@ -398,6 +400,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: What a line in the bar does
 
     private func run(_ line: Candidate, alt: Bool) {
+        if Commands2Runner.run(line, alt: alt, bar: bar, model: model) { return }   // 0.19: to-do, quit, Bluetooth, new Mac commands
         model.notePick(line.id, typed: bar.state.typed)
         switch line.kind {
         case .app:
@@ -463,6 +466,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .answer where line.id.hasPrefix("timer:stop:"):
             model.timers.removeAll { "timer:stop:\($0.id)" == line.id }
             timerLengths = timerLengths.filter { id, _ in model.timers.contains { $0.id == id } }
+            TimerKeeper.save(model.timers, timerLengths)
             updateCountdown()
             bar.flash("Timer stopped")
         case .answer where line.id == "timer:hint":
@@ -517,6 +521,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let self, let due = self.model.timers.first(where: { $0.end <= Date() }) {
                 self.model.timers.removeAll { $0.id == due.id }
                 let length = self.timerLengths.removeValue(forKey: due.id) ?? 0
+                TimerKeeper.save(self.model.timers, self.timerLengths)
                 self.updateCountdown()
                 self.timerDone.show(length)
                 return
@@ -531,8 +536,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let end = Date().addingTimeInterval(TimeInterval(seconds))
         model.timers.append((id, end))
         timerLengths[id] = seconds
+        TimerKeeper.save(model.timers, timerLengths)
         updateCountdown()
         bar.flash("Timer set: \(TimerAsk.words(seconds))")
+    }
+
+    /// 0.19: timers kept in timers.json come back at start; one that ended while the app was closed (less than
+    /// 12 hours ago) shows the finished window with a line saying when.
+    private func restoreSavedTimers() {
+        let r = TimerKeeping.restore(TimerKeeper.load(), now: Date())
+        for t in r.running { model.timers.append((t.id, t.end)); timerLengths[t.id] = t.length }
+        if let last = r.ended.last { timerDone.show(last.length, note: TimerKeeping.endedLine(last.end)) }
+        if !r.ended.isEmpty || !r.dropped.isEmpty { TimerKeeper.save(model.timers, timerLengths) }
+        updateCountdown()
     }
 
     /// One thing with all collected files; the collection is empty afterwards.
