@@ -80,7 +80,7 @@ struct SettingsView: View {
                 VStack(spacing: 1) {
                     Text("Version \(Guide.version) (\(Guide.build))")
                         .accessibilityIdentifier("versionLine")
-                    Text("⌘W: close this window")
+                    Text("Esc or ⌘W: close this window")
                         .accessibilityIdentifier("closeHint")
                 }
                 .font(.caption).foregroundStyle(.secondary)
@@ -95,6 +95,13 @@ struct SettingsView: View {
                 if let notice = model.notice {
                     Text(notice).font(.callout).foregroundStyle(Palette.colour(named: "amber")).padding(.horizontal, 12).padding(.top, 8)
                 }
+                // 0.20: the keys of this window, always in sight.
+                Label("Esc or ⌘W: close  ·  ⌘F: search snippets  ·  ⌘, in the bar: the chosen line's page",
+                      systemImage: "keyboard")
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12).padding(.top, 6)
+                    .accessibilityIdentifier("keysLine")
                 pageView
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
@@ -245,6 +252,7 @@ private struct SnippetsPage: View {
     @State private var selected: String?
     @State private var search = ""
     @State private var sheet: SnippetsSheet?
+    @FocusState private var searchFocused: Bool
 
     private var groups: [SnippetGroup] { model.library.activeGroups }
     private var current: SnippetGroup? {
@@ -298,7 +306,17 @@ private struct SnippetsPage: View {
                 VStack(alignment: .leading, spacing: 6) {
                     TextField("Search all snippets", text: $search)
                         .textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                        .focused($searchFocused)
                         .accessibilityIdentifier("snippetSearch")
+                        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("focusSearch"))) { _ in
+                            searchFocused = true
+                        }
+                        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("showGroup"))) { note in
+                            if let id = note.object as? String { search = ""; selected = id; AppDelegate.SnippetsJump.pending = nil }
+                        }
+                        .onAppear {
+                            if let id = AppDelegate.SnippetsJump.pending { search = ""; selected = id; AppDelegate.SnippetsJump.pending = nil }
+                        }
                     if shown.isEmpty {
                         Text(search.isEmpty ? "No snippets in this group yet." : "Nothing found.")
                             .font(.callout).foregroundStyle(.secondary).padding(.top, 4)
@@ -1281,10 +1299,12 @@ private struct PickerKeyRow: View {
         }
         .onAppear { shown = text }
         .onDisappear { stop() }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("stopRecording"))) { _ in if listening { stop() } }
     }
 
     private func listen() {
         listening = true
+        AppDelegate.recordingKey = true
         AppDelegate.shared.pausePickerKey()
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             if Int(event.keyCode) == 53 { stop(); return nil }   // Esc
@@ -1309,6 +1329,7 @@ private struct PickerKeyRow: View {
         monitor = nil
         AppDelegate.shared.registerPickerKey()
         listening = false
+        AppDelegate.recordingKey = false
         shown = text
     }
 
@@ -1632,6 +1653,7 @@ private struct KeyEditor: View {
         .padding(14)
         .frame(width: 560)
         .onDisappear { stopListening() }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("stopRecording"))) { _ in stopListening() }
     }
 
     private func chooser(_ items: [(id: String, name: String)], symbol: String, empty: String) -> some View {
@@ -1669,6 +1691,7 @@ private struct KeyEditor: View {
 
     private func listen() {
         listening = true
+        AppDelegate.recordingKey = true
         AppDelegate.shared.pauseOwnKeys()
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             if Int(event.keyCode) == 53 { stopListening(); return nil }   // Esc
@@ -1687,6 +1710,7 @@ private struct KeyEditor: View {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         listening = false
+        AppDelegate.recordingKey = false
         AppDelegate.shared.resumeOwnKeys()
     }
 

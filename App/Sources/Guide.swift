@@ -69,7 +69,8 @@ enum GuideData {
             GuideLine("↩ does what the chosen line says, Esc closes. What you pick often moves to the top."),
             GuideLine("Your own AMS apps come first, and what you pick often rises."),
             GuideLine("Type a space first to find files and folders on the Mac."),
-            GuideLine("⌘, opens Settings from the bar; so does the small gear at the right of the key strip."),
+            GuideLine("⌘, opens Settings on the page that fits the chosen line (snippet, link or web search); so does the small gear at the right of the key strip."),
+            GuideLine("In Settings, Esc or ⌘W closes the window and ⌘F jumps to the snippet search."),
             GuideLine("With the field empty, ↑ brings back the last words you typed; a grey hint at the right shows them."),
             GuideLine("⌃⌫ hides the chosen app, command or Shortcut line; Settings › Removed brings it back."),
         ]),
@@ -238,8 +239,10 @@ enum GuideData {
         GuideSign(sample: .words("↩ Open", .primary), meaning: "What Return does with the chosen line: Open, Type it, Run or Copy."),
         GuideSign(sample: .words("⌘ ⌘", .secondary), meaning: "Two taps on ⌘ open and close the bar."),
         GuideSign(sample: .words("⌘1 … ⌘9", .secondary), meaning: "Hold ⌘ and press the number to take that line at once."),
-        GuideSign(sample: .words("⌘,", .secondary), meaning: "Opens Settings from the open bar (the small gear at the right of the key strip does the same)."),
-        GuideSign(sample: .words("⌘W", .secondary), meaning: "Closes the Settings window; the small grey line under the version number says so."),
+        GuideSign(sample: .words("⌘,", .secondary), meaning: "Opens Settings from the open bar, on the page that fits the chosen line (the small gear at the right of the key strip does the same)."),
+        GuideSign(sample: .words("⌘W", .secondary), meaning: "Closes the Settings window, like Esc; the small grey line under the version number says so."),
+        GuideSign(sample: .words("Esc", .secondary), meaning: "Closes the Settings window, like ⌘W. While you record a key or an edit page is open, Esc only cancels that."),
+        GuideSign(sample: .words("⌘F", .secondary), meaning: "In Settings: jumps to Search all snippets."),
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, sent, done or in step with iCloud."),
@@ -270,6 +273,18 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.20", date: "8 December 2026", sections: [
+            ("New", [
+                "Esc closes Settings. Before: only ⌘W (since 0.19.1) or the red window button closed the Settings window; Esc did nothing. Now: Esc closes it too. Esc still only cancels while you are recording a key, and while an edit page is open it is still Cancel. The Speed window is not closed by Esc.",
+                "⌘F in Settings jumps to the snippet search. Before: no key; you had to click into the field \"Search all snippets\". Now: ⌘F anywhere in Settings opens the Snippets page (if another page shows) and puts the cursor in its search field.",
+                "⌘, in the bar opens the page that fits the chosen line. Before: ⌘, always opened Settings on the page it showed last. Now: a snippet line opens the Snippets page with that snippet's group chosen; a link line opens Links; a web search line opens Web searches. Any other line (apps, commands, answers, files) opens the page shown last, as before. The small \"⌘, Settings\" gear at the right of the key strip does the same.",
+                "A keys line at the top of every Settings page. Before: nothing said which keys work in Settings. Now: a small grey line with a keyboard symbol reads \"Esc or ⌘W: close  ·  ⌘F: search snippets  ·  ⌘, in the bar: the chosen line's page\".",
+            ]),
+            ("Changed", [
+                "The grey line under the version at the bottom of the Settings list. Before: \"⌘W: close this window\". Now: \"Esc or ⌘W: close this window\".",
+                "How it works: the part \"The bar\" says that ⌘, opens the page that fits the chosen line, and has one new line about Esc, ⌘W and ⌘F in Settings (9 lines now, 8 before). Signs in this app has two new signs, Esc and ⌘F, and the ⌘, and ⌘W signs say what they do now.",
+            ]),
+        ]),
         Release(version: "0.19.2", date: "8 December 2026", sections: [
             ("Fixed", [
                 "A Hyper key that starts a Hand Over capture now keeps an open pop-up menu in the picture. Before: Hyper A (capture area), Hyper W (capture window) and Hyper T (read text) opened the amshandover://capture/… link the normal way, which brought AMS Hand Over Mac to the front — and bringing an app to the front closes any open pop-up menu, so it was gone before the screen froze. ⌃⌥Q in HandOver itself never had this. Now: these links open behind, HandOver stays in the back, the screen freezes with the pop-up still open, exactly like ⌃⌥Q. Other links (web pages, amshandover://open, other apps) open as before.",

@@ -708,3 +708,14 @@ public enum TimerAsk {
         return q.count >= 3 && "timer".hasPrefix(q)
     }
 }
+
+/// 0.20: ⌘, in the bar opens the Settings page that fits the chosen line; nil = the page shown last.
+public enum SettingsJump {
+    public static func page(forLineID id: String?) -> String? {
+        guard let id else { return nil }
+        if id.hasPrefix("snippet:") { return "snippets" }
+        if id.hasPrefix("link:") { return "links" }
+        if id.hasPrefix("search:") || id.hasPrefix("searchhint:") { return "searches" }
+        return nil
+    }
+}

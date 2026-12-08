@@ -199,4 +199,13 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(back.snippets[0].removedAt!.timeIntervalSince1970, 1_796_198_400.123, accuracy: 0.0005)
         XCTAssertTrue(back.activeSnippets.isEmpty)
     }
+
+    func testSettingsJumpFollowsTheChosenLine() {
+        XCTAssertEqual(SettingsJump.page(forLineID: "snippet:abc"), "snippets")
+        XCTAssertEqual(SettingsJump.page(forLineID: "link:x"), "links")
+        XCTAssertEqual(SettingsJump.page(forLineID: "search:search-google:cats"), "searches")
+        XCTAssertEqual(SettingsJump.page(forLineID: "searchhint:search-google"), "searches")
+        XCTAssertNil(SettingsJump.page(forLineID: "/Applications/Safari.app"))
+        XCTAssertNil(SettingsJump.page(forLineID: nil))
+    }
 }

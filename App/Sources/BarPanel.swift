@@ -74,7 +74,7 @@ final class BarController: NSObject, NSWindowDelegate {
 
     private var watching: [AnyCancellable] = []
     /// ⌘, in the open bar, or a click on "⌘, Settings" in the key strip: the settings window.
-    var onSettings: (() -> Void)?
+    var onSettings: ((Candidate?) -> Void)?
 
     init(model: AppModel) {
         self.model = model
@@ -170,8 +170,9 @@ final class BarController: NSObject, NSWindowDelegate {
     /// ⌘, — the bar goes, the settings window comes.
     private func settings() {
         frontBefore = nil   // Settings takes the keyboard, not the app from before a look.
+        let line = chosen   // 0.20: Settings opens on the page that fits this line.
         close()
-        onSettings?()
+        onSettings?(line)
     }
 
     /// Esc: what is in the field is what ↑ brings back next time.

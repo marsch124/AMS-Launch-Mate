@@ -52,7 +52,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let testing = AppModel.testFolder != nil
         // 0.19.1: ⌘W closes the app's own windows (Settings, Speed) by the app itself — a menu-bar
         // app must not lean on the Mac's standard menu for it. Sheets, panels and the bar are left alone.
-        closeKey = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+        closeKey = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
+            // 0.20: in Settings, Esc closes the window (not while a key is recorded or a sheet is open)
+            // and ⌘F goes to "Search all snippets".
+            if let w = event.window, let self, w === self.settingsWindow, w.attachedSheet == nil {
+                if event.keyCode == UInt16(kVK_Escape), mods.isEmpty, !AppDelegate.recordingKey {
+                    w.performClose(nil); return nil
+                }
+                if event.keyCode == UInt16(kVK_ANSI_F), mods == .command, !AppDelegate.recordingKey {
+                    self.openSettings(page: "snippets")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                        NotificationCenter.default.post(name: Notification.Name("focusSearch"), object: nil)
+                    }
+                    return nil
+                }
+            }
             guard event.keyCode == UInt16(kVK_ANSI_W),
                   event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
                   let w = event.window, !(w is NSPanel), w.sheetParent == nil, w.attachedSheet == nil,
@@ -93,7 +108,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         bar = BarController(model: model)
         RunningApps.start()
         restoreSavedTimers()
-        bar.onSettings = { [weak self] in self?.openSettings(page: nil) }
+        bar.onSettings = { [weak self] line in
+            guard let self else { return }
+            let group = line.flatMap { self.model.snippet(for: $0) }?.groupID
+            self.openSettings(page: SettingsJump.page(forLineID: line?.id), group: group)
+        }
         bar.staysOpen = testing
         bar.onRun = { [weak self] line, alt in self?.run(line, alt: alt) }
 
@@ -356,6 +375,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return false
     }
 
+    /// 0.20: the group a fresh Snippets page shows first (⌘, from the bar on a snippet line).
+    enum SnippetsJump { static var pending: String? }
+
+    /// 0.20: true while a key is being recorded — Esc then cancels the recording, not the window.
+    static var recordingKey = false
+
+    /// Settings on a page, with a snippet group chosen there (⌘, from the bar on a snippet line).
+    func openSettings(page: String?, group: String?) {
+        SnippetsJump.pending = group
+        openSettings(page: page)
+        guard let group else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            NotificationCenter.default.post(name: Notification.Name("showGroup"), object: group)
+        }
+    }
+
     func openSettings(page: String?) {
         if settingsWindow == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
@@ -368,6 +403,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // moment of opening): look again at every size change, so it never sticks out.
             NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: w, queue: .main) { n in
                 if let win = n.object as? NSWindow, !win.inLiveResize { Self.fitOnScreen(win) }
+            }
+            // 0.20: a key recording ends with the window (⌘W / Esc / red button keep the page alive).
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
+                AppDelegate.recordingKey = false
+                NotificationCenter.default.post(name: Notification.Name("stopRecording"), object: nil)
             }
         }
         bar.close()
