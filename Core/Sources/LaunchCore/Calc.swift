@@ -15,6 +15,7 @@ public enum Calc {
         let clean = words.joined(separator: " ")
         let sep = locale.decimalSeparator ?? "."
         if let a = zoneAnswer(words, now: now, home: home, locale: locale) { return a }
+        if let a = Dates.answer(words, now: now, home: home) { return a }
         if let a = convertAnswer(words, clean: clean, rates: rates, sep: sep) { return a }
         return sumAnswer(clean, sep: sep)
     }
@@ -382,7 +383,7 @@ public enum Calc {
 
     private static func zone(_ raw: String) -> (String, TimeZone)? {
         let key = raw.lowercased().trimmingCharacters(in: .whitespaces)
-        guard let (name, id) = cities[key], let tz = TimeZone(identifier: id) ?? TimeZone(abbreviation: id) else { return nil }
+        guard let (name, id) = cities[key], let tz = TimeZone(identifier: id) ?? TimeZone(abbreviation: id) else { return ZoneNames.find(raw) }
         return (name, tz)
     }
 

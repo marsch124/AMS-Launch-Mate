@@ -25,6 +25,7 @@
 		638C1A6813F0F590B3EBDFA3 /* guide-picker-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 088D9C624867EB5A7F98E1AC /* guide-picker-day.png */; };
 		63B50A6A89FF131270C53E0B /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC86EF3EE8053C90360B8EE7 /* AppDelegate.swift */; };
 		673D4183E5173D6B4F8A9643 /* guide-collect-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 7BA2AD0C383DCE586FB10E35 /* guide-collect-day.png */; };
+		69A5AD2884765B98F7B3A3B9 /* Translate.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADCC4F3A0614986A45FCEFBC /* Translate.swift */; };
 		6C50BF0CA81E6B246CDC39DE /* guide-permissions-night.png in Resources */ = {isa = PBXBuildFile; fileRef = B730ADA29D0A127D5F02409B /* guide-permissions-night.png */; };
 		6CE92C02B9A4F24C6CA193D9 /* BarExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2532D3647BC00C1FC4DDF86 /* BarExtras.swift */; };
 		6E5329BFB5B12E7AFDC413BB /* MacExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41D3B378187A767088E496D8 /* MacExtras.swift */; };
@@ -102,6 +103,7 @@
 		A209E70BE3946FA015242FB4 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
 		A4515B15BA44527755B9B316 /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Core; path = Core; sourceTree = SOURCE_ROOT; };
 		AB7049E7F048F907112A8CD7 /* guide-alfred-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-alfred-day.png"; sourceTree = "<group>"; };
+		ADCC4F3A0614986A45FCEFBC /* Translate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Translate.swift; sourceTree = "<group>"; };
 		AFD7FBC4F0A5F7169F943EEE /* guide-files-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-files-night.png"; sourceTree = "<group>"; };
 		B730ADA29D0A127D5F02409B /* guide-permissions-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-permissions-night.png"; sourceTree = "<group>"; };
 		B758377BB452D0F81BE91C17 /* KeyTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyTap.swift; sourceTree = "<group>"; };
@@ -179,6 +181,7 @@
 				C171DB55E757A788FD0DA2DB /* SettingsView.swift */,
 				6B9B1478FC6A3C772AE694FE /* SpeedLogging.swift */,
 				BB8460C6A42B19F9D8545C51 /* SpeedWindow.swift */,
+				ADCC4F3A0614986A45FCEFBC /* Translate.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -370,6 +373,7 @@
 				3A17B90AA39A65B6B088068D /* SettingsView.swift in Sources */,
 				D3394FDF924EFA0DF2FB3640 /* SpeedLogging.swift in Sources */,
 				5BE789D6C6F2D328F49AC59F /* SpeedWindow.swift in Sources */,
+				69A5AD2884765B98F7B3A3B9 /* Translate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

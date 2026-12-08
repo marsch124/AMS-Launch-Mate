@@ -38,6 +38,7 @@ struct AppEntry: Identifiable, Equatable {
 @MainActor
 final class AppModel: ObservableObject {
     static let shared = AppModel()
+    let translator = Translator()
 
     /// For checks and pictures: a folder of its own instead of the user's real things.
     nonisolated static var testFolder: URL? {
@@ -453,6 +454,7 @@ final class AppModel: ObservableObject {
                 lines.insert(Candidate(id: SendToPhone.allID, kind: .file, title: send.title, detail: send.detail), at: lines.count - 1)
             }
         }
+        lines += translator.lines(for: typed)
         if let answer = Calc.answer(typed, rates: rates) {
             lines.append(Candidate(id: "answer:\(answer.text)", kind: .answer, title: answer.text, detail: answer.detail))
         }

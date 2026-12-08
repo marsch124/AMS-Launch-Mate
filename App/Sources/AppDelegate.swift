@@ -469,6 +469,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         case .answer where line.id.hasPrefix("speed:"):
             openSpeedWindow()
+        case .answer where line.id == "translate:wait" || line.id == "translate:failed":
+            return
+        case .answer where line.id == "translate:missing":
+            bar.close()
+            if let url = URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension") { NSWorkspace.shared.open(url) }
         case .answer where line.id == "battery:reading" || line.id == "speed:running" || line.id == "battery:none" || line.id == "net:reading":
             return
         case .answer:
