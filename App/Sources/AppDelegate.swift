@@ -96,6 +96,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return !self.model.library.offApps.contains(front)
         }
         tap.onDoubleExpansion = { [weak self] in self?.model.alfredDoubles = true }
+        tap.onUndoExpansion = { [weak self] memory in
+            // The owner's own Backspace has taken one letter; the rest of the text goes, then the keyword is typed again.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) {
+                guard Permission.typing.isGiven else { return }
+                Typist.type(Rendered(text: memory.typed), erase: memory.eraseAfterBackspace)
+                self?.tap.forgetTyped()
+            }
+        }
         tap.setKeywords(from: model.library)
         if !testing { registerPickerKey() }
         ownKeys.register()
@@ -594,9 +602,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func finishTyping(_ snippet: Snippet, answers: [String: String], erase: Int) {
         let rendered = Placeholders.render(snippet.text, clipboard: clipboardText(for: snippet.text), answers: answers)
         tap.forgetTyped()
-        if !Typist.type(rendered, erase: erase), !askedForTyping {
+        let typedOK = Typist.type(rendered, erase: erase)
+        if !typedOK, !askedForTyping {
             askedForTyping = true
             openSettings(page: "permissions")
+        }
+        // Typed by its keyword: Backspace as the very next key brings the keyword back (0.19).
+        if typedOK, erase > 0, let typed = model.library.typedKeyword(of: snippet) {
+            tap.rememberExpansion(UndoExpansion.memory(typed: typed, snippetText: snippet.text, rendered: rendered, byKeyword: true))
         }
     }
 

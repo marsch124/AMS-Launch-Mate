@@ -44,6 +44,8 @@ final class BarState: ObservableObject {
     @Published var snippetsOnly = false
     /// The bar shows this app's last files.
     @Published var lastFilesOf: AppEntry?
+    /// "↑ last: invoice 2026" while ↑ can bring back the last text (0.19).
+    @Published var recallHint: String?
 }
 
 @MainActor
@@ -63,6 +65,10 @@ final class BarController: NSObject, NSWindowDelegate {
     private let looker = Looker()
     /// The app that was in front before a look, so it gets the keyboard back.
     private var frontBefore: NSRunningApplication?
+    /// An arrow key was used since the bar opened (then ↑ only moves) (0.19).
+    private var arrowUsed = false
+    /// The text of the field at a pick or Esc, kept as "last time" when the bar closes (0.19).
+    private var pendingText: String?
 
     private var watching: [AnyCancellable] = []
     /// ⌘, in the open bar, or a click on "⌘, Settings" in the key strip: the settings window.
@@ -99,6 +105,8 @@ final class BarController: NSObject, NSWindowDelegate {
         model.refreshShortcuts()
         state.snippetsOnly = snippetsOnly
         state.lastFilesOf = nil
+        arrowUsed = false
+        state.recallHint = snippetsOnly || !text.isEmpty ? nil : LastText.hint(LastBarText.value)
         if panel == nil {
             let p = FloatingPanel.make()
             p.delegate = self
@@ -106,7 +114,7 @@ final class BarController: NSObject, NSWindowDelegate {
                                onType: { [weak self] in self?.typed($0) },
                                onMove: { [weak self] in self?.move($0) },
                                onRun: { [weak self] index, alt in self?.run(index, alt: alt) },
-                               onClose: { [weak self] in self?.close() },
+                               onClose: { [weak self] in self?.escape() },
                                onSettings: { [weak self] in self?.settings() },
                                onHeight: { [weak self] in self?.resize($0) })
             p.contentView = NSHostingView(rootView: view)
@@ -129,6 +137,10 @@ final class BarController: NSObject, NSWindowDelegate {
                 if mods.isEmpty {
                     if key == kVK_Tab, self.tab() { return nil }
                     if key == kVK_Delete, self.state.typed.isEmpty, self.state.lastFilesOf != nil { self.showLastFiles(of: nil); return nil }
+                    return event
+                }
+                if mods == .control {
+                    if key == kVK_Delete, self.hideChosen() { return nil }
                     return event
                 }
                 if mods == .option {
@@ -160,8 +172,28 @@ final class BarController: NSObject, NSWindowDelegate {
         onSettings?()
     }
 
+    /// Esc: what is in the field is what ↑ brings back next time.
+    private func escape() { pendingText = state.typed; close() }
+
+    /// ⌃⌫ on an app or Mac line: gone from the bar for good (Settings › Removed brings it back).
+    private func hideChosen() -> Bool {
+        guard !state.snippetsOnly, let line = chosen, HiddenLines.canHide(line), HiddenState.shared.hide(line) else { return false }
+        let keep = state.selected
+        let message = "Hidden — bring it back in Settings › Removed"
+        refresh()
+        state.selected = min(keep, max(0, state.lines.count - 1))
+        state.note = message
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            if self?.state.note == message { self?.state.note = nil }
+        }
+        return true
+    }
+
     func close() {
         guard isOpen else { return }
+        if let text = pendingText, !state.snippetsOnly, state.lastFilesOf == nil,
+           !text.trimmingCharacters(in: .whitespaces).isEmpty { LastBarText.value = text }
+        pendingText = nil
         looker.end()
         panel?.orderOut(nil)
         state.typed = ""
@@ -250,6 +282,7 @@ final class BarController: NSObject, NSWindowDelegate {
     }
 
     private func typed(_ text: String) {
+        pendingText = nil
         state.typed = text
         if state.snippetsOnly { model.files.search(nil) }
         else if let app = state.lastFilesOf { model.files.search(.init(typed: text, app: app.path)) }
@@ -265,12 +298,23 @@ final class BarController: NSObject, NSWindowDelegate {
     }
 
     private func move(_ by: Int) {
+        // ↑ in the empty bar, before any arrow key: what was typed last time comes back (0.19).
+        if by < 0, !state.snippetsOnly, state.lastFilesOf == nil,
+           LastText.recalls(typed: state.typed, arrowUsed: arrowUsed, last: LastBarText.value) {
+            arrowUsed = true
+            state.recallHint = nil
+            retype(LastBarText.value)
+            return
+        }
+        arrowUsed = true
+        state.recallHint = nil
         guard !state.lines.isEmpty else { return }
         state.selected = (state.selected + by + state.lines.count) % state.lines.count
     }
 
     private func run(_ index: Int, alt: Bool) {
         guard state.lines.indices.contains(index) else { return }
+        pendingText = state.typed
         onRun?(state.lines[index], alt)
     }
 
@@ -390,9 +434,13 @@ struct BarView: View {
                             : "Type a name, a sum or a web address — a space first finds files",
                          onMove: onMove, onReturn: { onRun(state.selected, false) }, onEscape: onClose)
                 if let note = state.note {
-                    Label(note, systemImage: "checkmark.circle").font(.callout).foregroundStyle(.green)
+                    Label(note, systemImage: "checkmark.circle").font(.callout).foregroundStyle(.green).lineLimit(1)
                 } else if state.snippetsOnly {
                     Text("Snippets only").font(.callout).foregroundStyle(Palette.snippets)
+                } else if let hint = state.recallHint, state.typed.isEmpty {
+                    Text(hint).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                        .help("↑ brings back what you typed last time")
+                        .accessibilityIdentifier("recallHint")
                 } else {
                     Text("⌘ ⌘").font(.callout).foregroundStyle(.tertiary).help("Two taps on ⌘ open and close the bar")
                 }
@@ -545,6 +593,13 @@ struct BarView: View {
 
     /// The keys for a line, for the strip under the preview.
     static func keyLine(for line: Candidate, folder: Bool = false) -> String {
+        let base = baseKeyLine(for: line, folder: folder)
+        // ⌃⌫ hides an app or Mac line for good (0.19).
+        guard HiddenLines.canHide(line) else { return base }
+        return base.replacingOccurrences(of: "  ·  Esc Close", with: "  ·  ⌃⌫ Hide  ·  Esc Close")
+    }
+
+    private static func baseKeyLine(for line: Candidate, folder: Bool) -> String {
         switch line.kind {
         case .file where line.id.hasPrefix("collect:"): return "↩ Do it with all collected files  ·  ↑ ↓ Move  ·  Esc Close"
         case .file where !line.id.hasPrefix("file:/"): return "Space first: a file's name  ·  in + words: inside files  ·  ~ or /: walk through folders"
