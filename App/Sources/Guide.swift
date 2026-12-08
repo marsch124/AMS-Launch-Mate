@@ -270,6 +270,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.19.2", date: "8 December 2026", sections: [
+            ("Fixed", [
+                "A Hyper key that starts a Hand Over capture now keeps an open pop-up menu in the picture. Before: Hyper A (capture area), Hyper W (capture window) and Hyper T (read text) opened the amshandover://capture/… link the normal way, which brought AMS Hand Over Mac to the front — and bringing an app to the front closes any open pop-up menu, so it was gone before the screen froze. ⌃⌥Q in HandOver itself never had this. Now: these links open behind, HandOver stays in the back, the screen freezes with the pop-up still open, exactly like ⌃⌥Q. Other links (web pages, amshandover://open, other apps) open as before.",
+            ]),
+        ]),
         Release(version: "0.19.1", date: "8 December 2026", sections: [
             ("New", [
                 "A hint for closing Settings. Before: the Settings window showed only the grey version line (\"Version 0.19 (36)\") at the bottom of its left list, and nothing on the screen said which key closes the window. Now: a second small grey line, \"⌘W: close this window\", stands right under the version. It is under the version, not beside it, because both on one line need about 235 points and the list is only 200 points wide.",

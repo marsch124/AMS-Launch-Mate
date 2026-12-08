@@ -247,7 +247,7 @@ final class OwnKeyCenter {
         case .place:
             NSWorkspace.shared.open(URL(fileURLWithPath: (key.target as NSString).expandingTildeInPath))
         case .web:
-            if let url = URL(string: key.target.trimmingCharacters(in: .whitespaces)) { NSWorkspace.shared.open(url) }
+            if let url = URL(string: key.target.trimmingCharacters(in: .whitespaces)) { AppDelegate.openLink(url) }
         case .shortcut:
             ShortcutRunner.run(key.target)
         }

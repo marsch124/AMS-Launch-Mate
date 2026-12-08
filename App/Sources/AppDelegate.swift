@@ -595,8 +595,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .folderOrFile:
             NSWorkspace.shared.open(URL(fileURLWithPath: (link.target as NSString).expandingTildeInPath))
         case .web, .appPage:
-            if let url = URL(string: link.target.trimmingCharacters(in: .whitespaces)) { NSWorkspace.shared.open(url) }
+            if let url = URL(string: link.target.trimmingCharacters(in: .whitespaces)) { openLink(url) }
         }
+    }
+
+    /// Opens a web or app link; a Hand Over capture link opens behind, so an open pop-up menu stays in the picture (0.19.2).
+    static func openLink(_ url: URL) {
+        guard QuietLink.staysBehind(url.absoluteString) else { NSWorkspace.shared.open(url); return }
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = false
+        NSWorkspace.shared.open(url, configuration: config) { _, _ in }
     }
 
     private func copy(_ text: String) {
@@ -689,7 +697,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func askHandOver(link: String?) {
         let ws = NSWorkspace.shared
         if let link, let url = URL(string: link), ws.urlForApplication(toOpen: url) != nil {
-            ws.open(url)
+            AppDelegate.openLink(url)
             return
         }
         if let url = ws.urlForApplication(withBundleIdentifier: "com.schabbauer.AMSHandOverMac") {

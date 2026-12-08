@@ -37,4 +37,12 @@ final class HandOverTiesTests: XCTestCase {
         XCTAssertFalse(ReceivedFiles.counts(name: ".DS_Store", isFolder: false))
         XCTAssertFalse(ReceivedFiles.counts(name: "2026-12-08", isFolder: true))
     }
+
+    func testCaptureLinksStayBehind() {
+        XCTAssertTrue(QuietLink.staysBehind("amshandover://capture/area"))
+        XCTAssertTrue(QuietLink.staysBehind(" AMSHandOver://capture/window "))
+        XCTAssertFalse(QuietLink.staysBehind("amshandover://open"))
+        XCTAssertFalse(QuietLink.staysBehind("cleanshot://capture-area"))
+        XCTAssertFalse(QuietLink.staysBehind("https://capture.example.com"))
+    }
 }

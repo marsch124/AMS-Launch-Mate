@@ -682,6 +682,7 @@ Environment:
 - `AMS_LAUNCH_FOLDER=<folder>`: all data in that folder instead of the real one; the app then shows a Dock icon, never watches the keyboard, never uses the keeper, never fetches rates, and the bar stays open when another window is clicked.
 - `AMS_LAUNCH_DEMO=1`: invented snippets (Letters: Kind regards `;reg`, Reply: thank you, Today's date, Return address; Signs), links (Reading list `rl`, Weather page, Recipes folder, Capture a task), one short name (`rem`), invented picks, round-number rates, and only Apple's own apps in the list.
 
+- 0.19.2: a key or link whose target is `amshandover://capture/…` (any case) opens with `NSWorkspace.OpenConfiguration.activates = false` (`QuietLink.staysBehind`, `AppDelegate.openLink`), so Hand Over is not brought forward and an open pop-up menu stays on screen for the frozen picture; every other web/app link opens as before. Test: `HandOverTiesTests.testCaptureLinksStayBehind`.
 - 0.19.1: `amslaunch://closekey` sends a ⌘W key event through the app to the window that has the keyboard (else to the open Settings window), so a check can see the Settings window close (4.41).
 - 0.4, test copy only: `amslaunch://newkey` (the editor for a new key), `amslaunch://hyperkey/hold?code=8` | `hyperkey/tap` | `hyperkey/alone` (the copy presses Caps Lock as F18 itself; start it with `AMS_LAUNCH_HYPERTEST=1` so the Hyper watcher runs without changing the keyboard). `amslaunch://windows` also writes `card=<n>` and `hyper=watching|off`.
 

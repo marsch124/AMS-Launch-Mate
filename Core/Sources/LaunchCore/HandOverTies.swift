@@ -148,3 +148,13 @@ public enum SendToPhone {
         return (title, detail)
     }
 }
+
+/// 0.19.2: a capture link must reach Hand Over WITHOUT bringing it to the front — bringing an app forward
+/// closes the open pop-up menu before the screen is frozen (his report: Hyper A lost the pop-up, ⌃⌥Q kept it).
+public enum QuietLink {
+    /// True for amshandover://capture/… links (any case); every other link opens as usual.
+    public static func staysBehind(_ link: String) -> Bool {
+        guard let u = URL(string: link.trimmingCharacters(in: .whitespaces)) else { return false }
+        return u.scheme?.lowercased() == "amshandover" && u.host?.lowercased() == "capture"
+    }
+}
