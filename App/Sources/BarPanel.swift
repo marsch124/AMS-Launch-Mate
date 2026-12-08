@@ -136,6 +136,7 @@ final class BarController: NSObject, NSWindowDelegate {
                     if key == kVK_UpArrow, let path = self.chosenFile { self.collect(path); return nil }
                     return event
                 }
+                if mods == .control, key == kVK_Return, let path = self.chosenFile { self.sendToPhone(path); return nil }
                 guard mods == .command else { return event }
                 if key == kVK_Return { self.run(self.state.selected, alt: true); return nil }
                 if key == kVK_ANSI_Comma { self.settings(); return nil }
@@ -200,6 +201,13 @@ final class BarController: NSObject, NSWindowDelegate {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(path, forType: .string)
         flash("Path copied")
+    }
+
+    /// ⌃↩ on a file line: AMS Hand Over sends it to the iPhone (a folder or a missing Hand Over only beeps).
+    private func sendToPhone(_ path: String) {
+        guard HandOverApp.isInstalled, !HandOverApp.isFolder(path), FileManager.default.fileExists(atPath: path) else { NSSound.beep(); return }
+        HandOverApp.send([path])
+        flash(SendToPhone.done)
     }
 
     private func collect(_ path: String) {
@@ -502,7 +510,7 @@ struct BarView: View {
             if let path = model.filePath(for: line), model.collection.paths.contains(path) {
                 Image(systemName: "tray.full").font(.caption).foregroundStyle(Palette.files).help("In the collection")
             }
-            Text(line.detail).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).layoutPriority(0)
+            Text(line.detail).font(.callout).foregroundStyle(HandOverStatus.isWarning(line.detail) ? Palette.colour(named: "amber") : .secondary).lineLimit(1).truncationMode(.middle).layoutPriority(0)
             Spacer(minLength: 6)
             // The chosen line says what Return does; the others show their own key.
             Text(isChosen ? (Self.verb(for: line).isEmpty ? "" : "↩ " + Self.verb(for: line)) : (kindWord ? line.kind.word + " · " : "") + (index < 9 ? "⌘\(index + 1)" : ""))
@@ -540,7 +548,7 @@ struct BarView: View {
         switch line.kind {
         case .file where line.id.hasPrefix("collect:"): return "↩ Do it with all collected files  ·  ↑ ↓ Move  ·  Esc Close"
         case .file where !line.id.hasPrefix("file:/"): return "Space first: a file's name  ·  in + words: inside files  ·  ~ or /: walk through folders"
-        case .file: return "↩ Open  ·  ⌘↩ Show in Finder  ·  ⌥↩ Copy path  ·  ⌘Y Look at it  ·  ⌥↑ Collect" + (folder ? "  ·  ⇥ Go inside" : "")
+        case .file: return "↩ Open  ·  ⌘↩ Show in Finder  ·  ⌥↩ Copy path  ·  ⌘Y Look at it  ·  ⌥↑ Collect" + (folder ? "  ·  ⇥ Go inside" : (HandOverApp.isInstalled ? "  ·  ⌃↩ To iPhone" : ""))
         case .app: return "↩ Open  ·  ⌘↩ Show in Finder  ·  ⇥ Its last files  ·  ↑ ↓ Move  ·  Esc Close"
         case .link where line.id.hasPrefix("searchhint:"): return "↩ Start the search  ·  ↑ ↓ Move  ·  Esc Close"
         case .link: return "↩ Open  ·  ⌘↩ Copy the address  ·  ↑ ↓ Move  ·  Esc Close"
@@ -603,7 +611,7 @@ struct LineIcon: View {
         case .answer where line.id.hasPrefix("net:"): return "network"
         case .answer where line.id.hasPrefix("timer:"): return "timer"
         case .file where line.id.hasPrefix("collect:"):
-            return FileCollection.Action(rawValue: String(line.id.dropFirst("collect:".count)))?.symbol ?? "tray.full"
+            return FileCollection.Action(rawValue: String(line.id.dropFirst("collect:".count)))?.symbol ?? (line.id == SendToPhone.allID ? SendToPhone.symbol : "tray.full")
         case .file where line.id == "file:searching": return "hourglass"
         case .file: return "doc.text.magnifyingglass"
         default: return line.kind.symbol

@@ -436,6 +436,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .command:
             bar.close()
             if let command = Command(rawValue: String(line.id.dropFirst("command:".count))) { perform(command) }
+        case .file where line.id == SendToPhone.allID:
+            let files = model.collection.paths.filter { !HandOverApp.isFolder($0) }
+            model.collection.empty()
+            guard HandOverApp.send(files) else { NSSound.beep(); return }
+            bar.flash(SendToPhone.done)
         case .file where line.id.hasPrefix("collect:"):
             guard let action = FileCollection.Action(rawValue: String(line.id.dropFirst("collect:".count))) else { return }
             perform(action)
@@ -618,9 +623,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             bar.close()
             askFanMenu(full: seconds)
         case .handOverCapture(let link):
+            if HandOverApp.status == .notInstalled { NSSound.beep(); return }
             bar.close()
             askHandOver(link: link)
         case .handOverOpen:
+            if HandOverApp.status == .notInstalled { NSSound.beep(); return }
             bar.close()
             askHandOver(link: nil)
         }

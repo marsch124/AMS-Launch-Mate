@@ -856,6 +856,7 @@ private struct BarPage: View {
     @ObservedObject var model: AppModel
     @State private var atLogin = LoginItem.isOn
     @State private var speedSound = (UserDefaults.standard.object(forKey: "speedSound") as? Bool) ?? true
+    @State private var showCleanShot = (UserDefaults.standard.object(forKey: "showCleanShot") as? Bool) ?? true
 
     private func line(_ look: BarLook) -> String {
         switch look {
@@ -910,6 +911,10 @@ private struct BarPage: View {
                 Toggle("Sound when the speed test ends", isOn: Binding(get: { speedSound }, set: { speedSound = $0; UserDefaults.standard.set($0, forKey: "speedSound") }))
                     .toggleStyle(.switch)
                     .accessibilityIdentifier("speedSound")
+                Toggle("Show the CleanShot X lines", isOn: Binding(get: { showCleanShot }, set: { showCleanShot = $0; UserDefaults.standard.set($0, forKey: "showCleanShot") }))
+                    .toggleStyle(.switch)
+                    .accessibilityIdentifier("showCleanShot")
+                Text("AMS Hand Over Mac has its own capture lines (type capture).").font(.callout).foregroundStyle(.secondary)
             }
             .padding(.horizontal, 12)
             Spacer()

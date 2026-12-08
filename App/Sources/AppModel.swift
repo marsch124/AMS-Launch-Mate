@@ -382,11 +382,17 @@ final class AppModel: ObservableObject {
                       detail: s.text.replacingOccurrences(of: "\n", with: " ⏎ "), keyword: library.typedKeyword(of: s) ?? "")
         }
         all += Command.allCases.map(\.candidate)
-        all += MacAction.all(cleanShot: cleanShotCached).map(\.candidate)
+        all += MacAction.all(cleanShot: cleanShotCached && showCleanShot).map { a -> Candidate in
+            var c = a.candidate
+            if let words = HandOverApp.warning(forActionID: a.id) { c.detail = words }
+            return c
+        }
         all += shortcuts.map(Shortcuts.candidate)
         return all
     }
     private lazy var cleanShotCached = hasCleanShot
+    /// Settings › The bar: "Show the CleanShot X lines" (on unless switched off).
+    var showCleanShot: Bool { (UserDefaults.standard.object(forKey: "showCleanShot") as? Bool) ?? true }
 
     func action(for candidate: Candidate) -> MacAction? {
         guard candidate.id.hasPrefix("action:") else { return nil }
@@ -439,6 +445,11 @@ final class AppModel: ObservableObject {
         if typed.trimmingCharacters(in: .whitespaces).isEmpty, !collection.isEmpty {
             lines += FileCollection.Action.allCases.map {
                 Candidate(id: "collect:\($0.rawValue)", kind: .file, title: $0.title(collection.count), detail: $0.detail)
+            }
+            // 0.19: "Send all 2 to the iPhone", after "Copy the … paths", before "Empty the collection".
+            let folders = collection.paths.filter(HandOverApp.isFolder).count
+            if HandOverApp.isInstalled, let send = SendToPhone.line(files: collection.count - folders, folders: folders) {
+                lines.insert(Candidate(id: SendToPhone.allID, kind: .file, title: send.title, detail: send.detail), at: lines.count - 1)
             }
         }
         if let answer = Calc.answer(typed, rates: rates) {
@@ -509,7 +520,11 @@ final class AppModel: ObservableObject {
                 }
             }
         }
-        lines += Ranking.results(typed: typed, candidates: candidates, uses: uses, limit: max(1, AppModel.maxLines - lines.count - (hint == nil ? 0 : 1)))
+        var ranked = Ranking.results(typed: typed, candidates: candidates, uses: uses, limit: max(1, AppModel.maxLines - lines.count - (hint == nil ? 0 : 1)))
+        if ReceivedAsk.asked(typed), !AppModel.isDemo {
+            ranked = ReceivedAsk.merge(typed: typed, ranked: ranked, received: HandOverApp.receivedLines(limit: AppModel.maxLines), uses: uses)
+        }
+        lines += ranked
         if let hint { lines.append(hint) }
         return Array(lines.prefix(AppModel.maxLines))
     }
