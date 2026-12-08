@@ -73,7 +73,7 @@ final class BarController: NSObject, NSWindowDelegate {
         super.init()
         // Battery levels and the speed test arrive later: the lines follow while the bar is open.
         let later = model.$batteries.map { _ in () }.merge(with: model.$speedRunning.map { _ in () }).merge(with: model.$network.map { _ in () })
-            .merge(with: model.files.$result.map { _ in () }).merge(with: model.$collection.map { _ in () })
+            .merge(with: model.files.$result.map { _ in () }).merge(with: model.$collection.map { _ in () }).merge(with: model.translator.$outcome.map { _ in () })
         looker.onEnd = { [weak self] in
             guard let self, self.isOpen else { return }
             self.panel?.makeKeyAndOrderFront(nil)
@@ -498,6 +498,7 @@ struct BarView: View {
         return HStack(spacing: 8) {
             LineIcon(line: line, model: model, tinted: tinted).frame(width: 20, height: 20)
             Text(line.title).lineLimit(1).layoutPriority(2)
+                .foregroundStyle(line.id == "translate:missing" || line.id == "translate:failed" ? Palette.colour(named: "amber") : Color.primary)
             if !line.keyword.isEmpty { KeyWord(text: line.keyword) }
             if let path = model.filePath(for: line), model.collection.paths.contains(path) {
                 Image(systemName: "tray.full").font(.caption).foregroundStyle(Palette.files).help("In the collection")
@@ -524,6 +525,8 @@ struct BarView: View {
         if line.id.hasPrefix("search:") { return "Search" }
         if line.id.hasPrefix("timer:start:") { return "Start" }
         if line.id.hasPrefix("timer:stop:") { return "Stop" }
+        if line.id == "translate:missing" { return "Open" }
+        if line.id == "translate:wait" || line.id == "translate:failed" { return line.id == "translate:wait" ? "Wait" : "" }
         if line.id == "battery:reading" || line.id == "speed:running" || line.id == "net:reading" || line.id == "file:searching" { return "Wait" }
         if line.id == "file:hint" || line.id == "file:none" || line.id == "timer:hint" { return "" }
         if line.id.hasPrefix("collect:") { return "Do it" }
@@ -547,6 +550,8 @@ struct BarView: View {
         case .snippet: return "↩ Type it where the cursor was  ·  ⌘↩ Copy the text  ·  Esc Close"
         case .command where line.id.hasPrefix("shortcut:"): return "↩ Run  ·  ⌘↩ Change it in Shortcuts  ·  ↑ ↓ Move  ·  Esc Close"
         case .command: return "↩ Run  ·  ↑ ↓ Move  ·  Esc Close"
+        case .answer where line.id == "translate:missing": return "↩ Open System Settings (Language & Region)  ·  Esc Close"
+        case .answer where line.id.hasPrefix("translate:done") || line.id == "translate:same": return "↩ Copy the translation  ·  Esc Close"
         case .answer where line.id.hasPrefix("timer:start:"): return "↩ Start the timer  ·  Esc Close"
         case .answer where line.id.hasPrefix("timer:stop:"): return "↩ Stop the timer  ·  Esc Close"
         case .answer where line.id == "timer:hint": return "Type timer and a number: minutes (timer 3), or 30s, 2h  ·  Esc Close"
@@ -601,6 +606,8 @@ struct LineIcon: View {
         case .answer where line.id.hasPrefix("net:Wi-Fi"): return "wifi"
         case .answer where line.id.hasPrefix("net:Ping"): return "waveform.path.ecg"
         case .answer where line.id.hasPrefix("net:"): return "network"
+        case .answer where line.id == "translate:missing" || line.id == "translate:failed": return "exclamationmark.triangle"
+        case .answer where line.id.hasPrefix("translate:"): return "character.bubble"
         case .answer where line.id.hasPrefix("timer:"): return "timer"
         case .file where line.id.hasPrefix("collect:"):
             return FileCollection.Action(rawValue: String(line.id.dropFirst("collect:".count)))?.symbol ?? "tray.full"
