@@ -941,6 +941,7 @@ private struct BarPage: View {
     @ObservedObject var model: AppModel
     @State private var atLogin = LoginItem.isOn
     @State private var speakOn = Speaker.isOn
+    @State private var timerSparkles = (UserDefaults.standard.object(forKey: "timerSparkles") as? Bool) ?? true
     @State private var speedSound = (UserDefaults.standard.object(forKey: "speedSound") as? Bool) ?? true
     @State private var showCleanShot = (UserDefaults.standard.object(forKey: "showCleanShot") as? Bool) ?? true
 
@@ -996,6 +997,8 @@ private struct BarPage: View {
                 .accessibilityIdentifier("openAtLogin")
                 Toggle("Speak my own words when a snippet, link, search or key is done", isOn: Binding(get: { speakOn }, set: { speakOn = $0; Speaker.isOn = $0 }))
                     .toggleStyle(.switch).accessibilityIdentifier("speakWhenDone")
+                Toggle("Sparkles beside the timer in the menu bar", isOn: Binding(get: { timerSparkles }, set: { timerSparkles = $0; UserDefaults.standard.set($0, forKey: "timerSparkles") }))
+                    .toggleStyle(.switch).accessibilityIdentifier("timerSparkles")
                 Toggle("Sound when the speed test ends", isOn: Binding(get: { speedSound }, set: { speedSound = $0; UserDefaults.standard.set($0, forKey: "speedSound") }))
                     .toggleStyle(.switch)
                     .accessibilityIdentifier("speedSound")

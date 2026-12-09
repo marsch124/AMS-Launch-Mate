@@ -849,3 +849,8 @@ Environment:
 ## 4.44 Timer look in the menu bar (0.25)
 - Time left: monospaced digits 9 pt semibold, systemYellow, baseline +1; status item 52 pt (70 pt when 1 h or more).
 - Sparkle: "✦" in systemYellow, before or after the digits (random), shown 0.9 s, size and opacity follow sin(t/0.9·π); size 6–9 pt, height −1…6 pt at random; next one 3–7 s later (first 2–5 s after the timer starts). Drawn on the flame tick (0.06 s).
+
+## 4.45 Timer colour, last 10 s, switch (0.26)
+- Digits and normal sparkle: dynamic orange — day sRGB(0.80, 0.30, 0.00), night sRGB(1.00, 0.58, 0.20).
+- Last 10 s of the next timer: sparkle size ×1.4, systemYellow, next one 0.3 s after the previous ends (≈ every 1.2 s).
+- UserDefaults `timerSparkles` (default true), Settings › The bar toggle id `timerSparkles`; off = no sparkle ever.

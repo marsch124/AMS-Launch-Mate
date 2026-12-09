@@ -616,20 +616,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 0.25: yellow digits; about every 5 s (3–7 s, at random) a small star twinkles beside them for 0.9 s.
     private func drawTimerText() {
         guard !timerText.isEmpty, let button = statusItem.button, model.timers.isEmpty == false else { return }
+        // 0.26: dark orange (readable on a light menu bar), a brighter orange at night.
+        let orange = NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 1.0, green: 0.58, blue: 0.2, alpha: 1) : NSColor(srgbRed: 0.80, green: 0.30, blue: 0.0, alpha: 1) }
+        let sparkles = (UserDefaults.standard.object(forKey: "timerSparkles") as? Bool) ?? true
+        let lastTen = (model.timers.map(\.end).min()?.timeIntervalSinceNow ?? 99) <= 10
         let digits: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .semibold),
-            .foregroundColor: NSColor.systemYellow, .baselineOffset: 1]
+            .foregroundColor: orange, .baselineOffset: 1]
         let out = NSMutableAttributedString(string: " ")
         let age = Date().timeIntervalSince(sparkleAt)
         var star: NSAttributedString?
-        if age >= 0 && age < 0.9 {
+        if !sparkles {
+        } else if age >= 0 && age < 0.9 {
             let glow = CGFloat(sin(age / 0.9 * .pi))   // grows, then fades
+            let big: CGFloat = lastTen ? 1.4 : 1      // 0.26: last 10 s — bigger, brighter, more often
             star = NSAttributedString(string: "✦", attributes: [
-                .font: NSFont.systemFont(ofSize: sparkleSize * (0.6 + 0.4 * glow)),
-                .foregroundColor: NSColor.systemYellow.withAlphaComponent(glow),
+                .font: NSFont.systemFont(ofSize: sparkleSize * big * (0.6 + 0.4 * glow)),
+                .foregroundColor: (lastTen ? NSColor.systemYellow : orange).withAlphaComponent(glow),
                 .baselineOffset: sparkleLift])
         } else if age >= 0.9 {
-            sparkleAt = Date().addingTimeInterval(Double.random(in: 3...7))
+            sparkleAt = Date().addingTimeInterval(lastTen ? 0.3 : Double.random(in: 3...7))
             sparkleLift = CGFloat.random(in: -1...6); sparkleSize = CGFloat.random(in: 6...9)
             sparkleBefore = Bool.random()
         }
