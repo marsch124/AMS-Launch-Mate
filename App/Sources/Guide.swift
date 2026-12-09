@@ -124,6 +124,7 @@ enum GuideData {
         GuidePart(title: "Snippets", symbol: "text.cursor", colour: Palette.snippets, picture: "guide-snippets", lines: [
             GuideLine("Type a keyword in any app and it turns into your text."),
             GuideLine("The text is typed for you; the clipboard is never touched."),
+            GuideLine("Say when done: words of your own spoken when a snippet, link, web search or key is done; empty = silent."),
             GuideLine("A group has a colour and an optional sign in front, such as a semicolon; its On switch is in Edit group."),
             GuideLine("Snippets rest in password fields and in apps you switch them off for."),
             GuideLine("Words from inside a snippet's text find it in the bar too, below the name matches."),
@@ -285,6 +286,18 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.24", date: "9 December 2026", sections: [
+            ("New", [
+                "Spoken confirmation in your own words. Before: a snippet, link, web search or key worked silently. Now: each one has a new box \"Say when done (empty = silent)\". Write a word there, such as \"Bank\" for your Swedbank link, and the Mac says it aloud when it is done. Leave it empty and nothing is said. You choose the words, so nothing private is said in public.",
+                "One switch for all of it: Settings › The bar › \"Speak my own words when a snippet, link, search or key is done\" (on to begin with). Off = silent everywhere, your words stay kept.",
+                "A search box on the Links page (\"Search links\") and on the Web searches page (\"Search web searches\"), like the one on the Snippets page. Before: no search on those two pages. It finds the name, short word, address and spoken words.",
+            ]),
+            ("Changed", [
+                "A key that opens a link: if the key has its own words, those are said; if not, the link's words are said (never both).",
+                "Your words travel through iCloud with the rest. An older Launch Mate on another Mac may drop them when it saves that thing — update both Macs.",
+                "How it works: the part \"Snippets\" has one new line about Say when done (one line more). Signs in this app: no new sign.",
+            ]),
+        ]),
         Release(version: "0.23", date: "9 December 2026", sections: [
             ("New", [
                 "An Options button on the Snippets page. Before: Off in apps…, the Backspace switch and the grey Alfred note stood loose on the page, in the top row and in a block of 3 small lines under it. Now: one button, Options, opens a small panel that holds all three: Off in apps…, the switch \"Backspace right after a snippet brings the keyword back\" (still on to begin with) and the grey Alfred note. The red warning \"Alfred is expanding snippets too — words vanish…\" stays on the page itself when it applies, because it is a real problem.",

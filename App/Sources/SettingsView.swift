@@ -500,6 +500,12 @@ private struct SnippetEditor: View {
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Say when done (empty = silent)")
+                TextField("e.g. Bank — words of your own", text: $draft.say).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("snippetSay")
+                Text("Spoken aloud so you hear it worked. Pick words that are fine in public.").font(.caption).foregroundStyle(.secondary)
+            }
+            VStack(alignment: .leading, spacing: 2) {
                 FieldLabel("Text")
                 TextEditor(text: $draft.text)
                     .font(.body)
@@ -701,6 +707,12 @@ private struct LinkSheet: Identifiable {
 private struct LinksPage: View {
     @ObservedObject var model: AppModel
     @State private var sheet: LinkSheet?
+    @State private var find = ""
+    private var shown: [Link] {
+        let q = find.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return model.library.activeLinks }
+        return model.library.activeLinks.filter { "\($0.name) \($0.keyword) \($0.target) \($0.say)".lowercased().contains(q) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -710,12 +722,14 @@ private struct LinksPage: View {
                 }
                 .buttonStyle(.borderedProminent).tint(Palette.links).accessibilityIdentifier("newLink")
             }
+            TextField("Search links", text: $find).textFieldStyle(.roundedBorder)
+                .padding(.horizontal, 12).padding(.bottom, 4).accessibilityIdentifier("findLinks")
             if model.library.activeLinks.isEmpty {
                 Text("No links yet.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
                 Spacer()
             } else {
                 List {
-                    ForEach(model.library.activeLinks) { l in
+                    ForEach(shown) { l in
                         Button { sheet = LinkSheet(link: l, isNew: false) } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: symbol(l.kind)).foregroundStyle(Palette.links).frame(width: 20)
@@ -774,6 +788,12 @@ private struct LinkEditor: View {
                 FieldLabel("Web address, app link or folder")
                 TextField("https://…", text: $draft.target).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("linkTarget")
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Say when done (empty = silent)")
+                TextField("e.g. Bank — words of your own", text: $draft.say).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("linkSay")
+                Text("Spoken aloud so you hear it worked. Pick words that are fine in public.").font(.caption).foregroundStyle(.secondary)
             }
             HStack(spacing: 8) {
                 Button(action: choose) { Label("Choose a folder or file…", systemImage: "folder") }
@@ -920,6 +940,7 @@ private struct ShortNameEditor: View {
 private struct BarPage: View {
     @ObservedObject var model: AppModel
     @State private var atLogin = LoginItem.isOn
+    @State private var speakOn = Speaker.isOn
     @State private var speedSound = (UserDefaults.standard.object(forKey: "speedSound") as? Bool) ?? true
     @State private var showCleanShot = (UserDefaults.standard.object(forKey: "showCleanShot") as? Bool) ?? true
 
@@ -973,6 +994,8 @@ private struct BarPage: View {
                 }))
                 .toggleStyle(.switch)
                 .accessibilityIdentifier("openAtLogin")
+                Toggle("Speak my own words when a snippet, link, search or key is done", isOn: Binding(get: { speakOn }, set: { speakOn = $0; Speaker.isOn = $0 }))
+                    .toggleStyle(.switch).accessibilityIdentifier("speakWhenDone")
                 Toggle("Sound when the speed test ends", isOn: Binding(get: { speedSound }, set: { speedSound = $0; UserDefaults.standard.set($0, forKey: "speedSound") }))
                     .toggleStyle(.switch)
                     .accessibilityIdentifier("speedSound")
@@ -1388,6 +1411,12 @@ private struct SearchSheet: Identifiable {
 private struct SearchesPage: View {
     @ObservedObject var model: AppModel
     @State private var sheet: SearchSheet?
+    @State private var find = ""
+    private var shown: [WebSearch] {
+        let q = find.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return model.library.activeSearches }
+        return model.library.activeSearches.filter { "\($0.name) \($0.keyword) \($0.address) \($0.say)".lowercased().contains(q) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -1399,12 +1428,14 @@ private struct SearchesPage: View {
             }
             Text("In the bar: the short word, a space, then the words — “g red cats”.")
                 .font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 4)
+            TextField("Search web searches", text: $find).textFieldStyle(.roundedBorder)
+                .padding(.horizontal, 12).padding(.bottom, 4).accessibilityIdentifier("findSearches")
             if model.library.activeSearches.isEmpty {
                 Text("No web searches.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
                 Spacer()
             } else {
                 List {
-                    ForEach(model.library.activeSearches) { w in
+                    ForEach(shown) { w in
                         Button { sheet = SearchSheet(search: w, isNew: false) } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: "magnifyingglass").foregroundStyle(Palette.searches).frame(width: 20)
@@ -1467,6 +1498,12 @@ private struct SearchEditor: View {
                 TextField("https://www.google.com/search?q={query}", text: $draft.address)
                     .textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("searchAddress")
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Say when done (empty = silent)")
+                TextField("e.g. Bank — words of your own", text: $draft.say).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("searchSay")
+                Text("Spoken aloud so you hear it worked. Pick words that are fine in public.").font(.caption).foregroundStyle(.secondary)
             }
             Button {
                 if let link = draft.url(for: "test"), let url = URL(string: link) { NSWorkspace.shared.open(url) }
@@ -1664,6 +1701,12 @@ private struct KeyEditor: View {
             case .web:
                 TextField("https://… or a page inside an app", text: $typed)
                     .textFieldStyle(.roundedBorder).multilineTextAlignment(.leading).accessibilityIdentifier("keyWeb")
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Say when done (empty = silent)")
+                TextField("e.g. Bank — words of your own", text: $draft.say).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("keySay")
+                Text("Spoken aloud so you hear it worked. Pick words that are fine in public.").font(.caption).foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 2) {
                 FieldLabel("Its key")

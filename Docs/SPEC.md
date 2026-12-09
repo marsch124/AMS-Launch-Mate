@@ -431,6 +431,14 @@ Before (0.20): Settings › Snippets did not show the first row of its list, bec
 - Test: `testShotSearch` (one data test). Nothing in 0.22 was tried by hand yet.
 - Not in the demo copy.
 
+### 4.47 Spoken confirmation + search on Links and Web searches (0.24)
+- New field `say` (String, empty = silent) on Snippet, Link, WebSearch, OwnKey; old files read as "". Rule `Spoken.words(_:isOn:)` trims, caps at 120 characters, nil when empty or switched off (test SpokenTests).
+- `Speaker` (App/Sources/Speaker.swift): AVSpeechSynthesizer, system voice; a new phrase cuts off one still speaking. Switch `speakWhenDone` (UserDefaults, default on) in Settings › The bar, id `speakWhenDone`.
+- When: snippet after it was typed OK (keyword or bar); link on open (bar, key); web search when its line opens (`search:<id>:<words>`); own key when it runs. Key of kind link: key words if any, else the link's.
+- Editors: box "Say when done (empty = silent)", ids snippetSay, linkSay, searchSay, keySay.
+- Links page: field "Search links" (findLinks), Web searches page "Search web searches" (findSearches); match on name, short word, address/target, say.
+- Older apps on another Mac do not know `say` and drop it when they save that record.
+
 ### 4.46 A calmer Snippets page (0.23)
 - Right panel colour at night (0.23): every Settings page stands on a grey of 17 % white (before: the window's own black, about 12 %), so the panel does not merge with a dark app behind the window. By day it is unchanged. Identifier `settingsPanel`.
 Before (0.22): Settings › Snippets was very busy. The top row had the title and three buttons (Off in apps…, Edit group, New snippet), under it a block of 3 small lines (the grey Alfred note, the Backspace switch), and above every Settings page the keys line (4.42). "Search all snippets" stood in a field with a yellow frame. Each group in the list showed its name, a number and a yellow on/off switch (6 switches for 6 groups). Now:

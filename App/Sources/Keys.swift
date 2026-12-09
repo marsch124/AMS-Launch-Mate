@@ -239,11 +239,12 @@ final class OwnKeyCenter {
     }
 
     static func open(_ key: OwnKey, in library: Library) {
+        Speaker.say(key.say)
         switch key.kind {
         case .app:
             NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: key.target), configuration: NSWorkspace.OpenConfiguration())
         case .link:
-            if let link = library.activeLinks.first(where: { $0.id == key.target }) { AppDelegate.open(link) }
+            if let link = library.activeLinks.first(where: { $0.id == key.target }) { AppDelegate.open(link, speak: Spoken.words(key.say, isOn: true) == nil) }
         case .place:
             NSWorkspace.shared.open(URL(fileURLWithPath: (key.target as NSString).expandingTildeInPath))
         case .web:

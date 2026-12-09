@@ -38,6 +38,8 @@ public struct WebSearch: Codable, Identifiable, Equatable {
     public var keyword: String
     /// The address with {query} where the words go.
     public var address: String
+    /// Spoken when the search opens (0.24). Empty = silent.
+    public var say: String = ""
     public var removedAt: Date?
     public var changedAt: Date?
 
@@ -46,13 +48,14 @@ public struct WebSearch: Codable, Identifiable, Equatable {
         self.changedAt = changedAt
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, keyword, address, removedAt, changedAt }
+    enum CodingKeys: String, CodingKey { case id, name, keyword, address, say, removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         name = try c.get(.name, "")
         keyword = try c.get(.keyword, "")
         address = try c.get(.address, "")
+        say = try c.get(.say, "")
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
         changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
     }

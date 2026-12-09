@@ -55,6 +55,8 @@ public struct Snippet: Codable, Identifiable, Equatable {
     public var text: String
     /// False = never expands while typing, only from the bar.
     public var auto: Bool
+    /// Spoken when it is done (0.24). Empty = silent.
+    public var say: String = ""
     public var removedAt: Date?
     public var changedAt: Date?
 
@@ -64,7 +66,7 @@ public struct Snippet: Codable, Identifiable, Equatable {
         self.auto = auto; self.removedAt = removedAt; self.changedAt = changedAt
     }
 
-    enum CodingKeys: String, CodingKey { case id, groupID, name, keyword, text, auto, removedAt, changedAt }
+    enum CodingKeys: String, CodingKey { case id, groupID, name, keyword, text, auto, say, removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -73,6 +75,7 @@ public struct Snippet: Codable, Identifiable, Equatable {
         keyword = try c.get(.keyword, "")
         text = try c.get(.text, "")
         auto = try c.get(.auto, true)
+        say = try c.get(.say, "")
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
         changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
     }
@@ -86,6 +89,8 @@ public struct Link: Codable, Identifiable, Equatable {
     public var keyword: String
     /// "https://…", "amspara://capture" or "/Users/…/Folder".
     public var target: String
+    /// Spoken when it opens (0.24). Empty = silent.
+    public var say: String = ""
     public var removedAt: Date?
     public var changedAt: Date?
 
@@ -101,13 +106,14 @@ public struct Link: Codable, Identifiable, Equatable {
         return lower.hasPrefix("http://") || lower.hasPrefix("https://") ? .web : .appPage
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, keyword, target, removedAt, changedAt }
+    enum CodingKeys: String, CodingKey { case id, name, keyword, target, say, removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         name = try c.get(.name, "")
         keyword = try c.get(.keyword, "")
         target = try c.get(.target, "")
+        say = try c.get(.say, "")
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
         changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
     }

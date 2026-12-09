@@ -471,7 +471,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .link where line.id.hasPrefix("web:") || line.id.hasPrefix("search:"):
             if alt { copy(line.detail); bar.flash("Copied"); return }
             bar.close()
-            if let url = URL(string: line.detail) { NSWorkspace.shared.open(url) }
+            guard let url = URL(string: line.detail) else { return }
+            NSWorkspace.shared.open(url)
+            if line.id.hasPrefix("search:") {
+                let sid = line.id.split(separator: ":", omittingEmptySubsequences: false).dropFirst().first.map(String.init) ?? ""
+                if let s = model.library.activeSearches.first(where: { $0.id == sid }) { Speaker.say(s.say) }
+            }
         case .link:
             guard let link = model.link(for: line) else { return }
             if alt { copy(link.target); bar.flash("Copied"); return }
@@ -646,7 +651,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    static func open(_ link: Link) {
+    static func open(_ link: Link, speak: Bool = true) {
+        if speak { Speaker.say(link.say) }
         switch link.kind {
         case .folderOrFile:
             NSWorkspace.shared.open(URL(fileURLWithPath: (link.target as NSString).expandingTildeInPath))
@@ -704,6 +710,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let rendered = Placeholders.render(snippet.text, clipboard: clipboardText(for: snippet.text), answers: answers)
         tap.forgetTyped()
         let typedOK = Typist.type(rendered, erase: erase)
+        if typedOK { Speaker.say(snippet.say) }
         if !typedOK, !askedForTyping {
             askedForTyping = true
             openSettings(page: "permissions")

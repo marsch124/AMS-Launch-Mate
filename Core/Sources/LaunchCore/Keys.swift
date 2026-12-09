@@ -49,6 +49,8 @@ public struct OwnKey: Codable, Identifiable, Equatable {
     public var key: HotKey?
     /// The key's cap as shown ("C", "F5", "Space").
     public var letter: String
+    /// Spoken when the key runs (0.24). Empty = silent.
+    public var say: String = ""
     public var removedAt: Date?
     public var changedAt: Date?
 
@@ -58,7 +60,7 @@ public struct OwnKey: Codable, Identifiable, Equatable {
         self.removedAt = removedAt; self.changedAt = changedAt
     }
 
-    enum CodingKeys: String, CodingKey { case id, kind, target, name, key, letter, removedAt, changedAt }
+    enum CodingKeys: String, CodingKey { case id, kind, target, name, key, letter, say, removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -67,6 +69,7 @@ public struct OwnKey: Codable, Identifiable, Equatable {
         name = try c.get(.name, "")
         key = try c.decodeIfPresent(HotKey.self, forKey: .key)
         letter = try c.get(.letter, "")
+        say = try c.get(.say, "")
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
         changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
     }
