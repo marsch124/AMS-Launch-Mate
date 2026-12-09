@@ -65,6 +65,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 struct SettingsView: View {
     @ObservedObject var model: AppModel
     @State private var page: SettingsPage = .snippets
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(spacing: 0) {
@@ -80,8 +81,9 @@ struct SettingsView: View {
                 VStack(spacing: 1) {
                     Text("Version \(Guide.version) (\(Guide.build))")
                         .accessibilityIdentifier("versionLine")
-                    Text("Esc or ⌘W: close this window")
-                        .accessibilityIdentifier("closeHint")
+                    // 0.23: the keys of this window stand here, short (they were a line above every page).
+                    Text("Esc close  ·  ⌘F search")
+                        .accessibilityIdentifier("keysLine")
                 }
                 .font(.caption).foregroundStyle(.secondary)
                 .padding(.vertical, 6)
@@ -95,16 +97,13 @@ struct SettingsView: View {
                 if let notice = model.notice {
                     Text(notice).font(.callout).foregroundStyle(Palette.colour(named: "amber")).padding(.horizontal, 12).padding(.top, 8)
                 }
-                // 0.20: the keys of this window, always in sight.
-                Label("Esc or ⌘W: close  ·  ⌘F: search snippets  ·  ⌘, in the bar: the chosen line's page",
-                      systemImage: "keyboard")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 12).padding(.top, 6)
-                    .accessibilityIdentifier("keysLine")
                 pageView
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            // 0.23: at night the right panel is a lighter grey, so it does not melt into a dark app behind the window
+            // (it was the same black). By day it stays white.
+            .background(scheme == .dark ? Color(white: 0.17) : Color.clear)
+            .accessibilityIdentifier("settingsPanel")
         }
         .frame(minWidth: 820, idealWidth: 860, minHeight: 540, idealHeight: 580)
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("showPage"))) { note in
@@ -252,6 +251,7 @@ private struct SnippetsPage: View {
     @State private var selected: String?
     @State private var search = ""
     @State private var sheet: SnippetsSheet?
+    @State private var showOptions = false
     @FocusState private var searchFocused: Bool
 
     private var groups: [SnippetGroup] { model.library.activeGroups }
@@ -271,42 +271,38 @@ private struct SnippetsPage: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PageHeader(page: .snippets) {
-                Button { sheet = .offApps } label: { Label("Off in apps…", systemImage: "nosign") }
-                    .buttonStyle(.bordered).accessibilityIdentifier("offInApps")
-                if let g = current {
-                    Button { sheet = .group(g, isNew: false) } label: { Label("Edit group", systemImage: "pencil") }
-                        .buttonStyle(.bordered).accessibilityIdentifier("editGroup")
-                }
-                Button { newSnippet() } label: { Label("New snippet", systemImage: "plus") }
-                    .buttonStyle(.borderedProminent).tint(Palette.snippets)
-                    .accessibilityIdentifier("newSnippet")
-            }
-            if model.alfredDoubles {
+        HStack(alignment: .top, spacing: 0) {
+            groupColumn.frame(width: 190)
+            Divider()
+            VStack(alignment: .leading, spacing: 8) {
+                // 0.23: a calm top row: the title, Options, and the one main button.
                 HStack(spacing: 8) {
-                    Label("Alfred is expanding snippets too — words vanish. In Alfred › Features › Snippets, untick “Automatically expand snippets by keyword”.",
-                          systemImage: "exclamationmark.triangle.fill")
-                        .font(.callout).foregroundStyle(.red)
-                    Spacer(minLength: 4)
-                    Button { model.alfredDoubles = false } label: { Label("I fixed it", systemImage: "checkmark") }
-                        .buttonStyle(.bordered).accessibilityIdentifier("alfredFixed")
+                    Label(SettingsPage.snippets.title, systemImage: SettingsPage.snippets.symbol)
+                        .font(.title3.bold()).foregroundStyle(SettingsPage.snippets.colour)
+                    Spacer()
+                    Button { showOptions = true } label: { Label("Options", systemImage: "slider.horizontal.3") }
+                        .buttonStyle(.bordered).accessibilityIdentifier("snippetOptions")
+                        .popover(isPresented: $showOptions, arrowEdge: .bottom) { optionsPanel }
+                    Button { newSnippet() } label: { Label("New snippet", systemImage: "plus") }
+                        .buttonStyle(.borderedProminent).tint(Palette.snippets)
+                        .accessibilityIdentifier("newSnippet")
                 }
-                .padding(.horizontal, 12).padding(.bottom, 6)
-            } else if alfredRuns {
-                Label("Alfred runs too: keep its “Automatically expand snippets by keyword” unticked (Features › Snippets).",
-                      systemImage: "info.circle")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .padding(.horizontal, 12).padding(.bottom, 4)
-            }
-            UndoExpansionSwitch()
-            HStack(alignment: .top, spacing: 0) {
-                groupColumn.frame(width: 220)
-                Divider()
-                VStack(alignment: .leading, spacing: 6) {
+                if model.alfredDoubles {
+                    HStack(spacing: 8) {
+                        Label("Alfred is expanding snippets too — words vanish. In Alfred › Features › Snippets, untick “Automatically expand snippets by keyword”.",
+                              systemImage: "exclamationmark.triangle.fill")
+                            .font(.callout).foregroundStyle(.red)
+                        Spacer(minLength: 4)
+                        Button { model.alfredDoubles = false } label: { Label("I fixed it", systemImage: "checkmark") }
+                            .buttonStyle(.bordered).accessibilityIdentifier("alfredFixed")
+                    }
+                }
+                // A quiet grey outline, no yellow frame (the focus ring is switched off).
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                     TextField("Search all snippets", text: $search)
-                        .textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
-                        .focused($searchFocused)
+                        .textFieldStyle(.plain).multilineTextAlignment(.leading)
+                        .focused($searchFocused).focusEffectDisabled()
                         .accessibilityIdentifier("snippetSearch")
                         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("focusSearch"))) { _ in
                             searchFocused = true
@@ -317,28 +313,44 @@ private struct SnippetsPage: View {
                         .onAppear {
                             if let id = AppDelegate.SnippetsJump.pending { search = ""; selected = id; AppDelegate.SnippetsJump.pending = nil }
                         }
-                    if shown.isEmpty {
-                        Text(search.isEmpty ? "No snippets in this group yet." : "Nothing found.")
-                            .font(.callout).foregroundStyle(.secondary).padding(.top, 4)
+                }
+                .padding(.horizontal, 8).padding(.vertical, 5)
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.35), lineWidth: 1))
+                .contentShape(Rectangle()).onTapGesture { searchFocused = true }   // a click anywhere in the box types in it
+                // The group's name, and its Edit group at the right (or "Results" while searching).
+                HStack {
+                    if search.trimmingCharacters(in: .whitespaces).isEmpty, let g = current {
+                        Circle().fill(Palette.colour(named: g.colour)).frame(width: 9, height: 9)
+                        Text(g.name).font(.headline).lineLimit(1)
                         Spacer()
+                        Button { sheet = .group(g, isNew: false) } label: { Label("Edit group", systemImage: "pencil") }
+                            .buttonStyle(.borderless).accessibilityIdentifier("editGroup")
                     } else {
-                        // 0.21: a plain scrolling column, not a List. The List never showed its first row (My snippets
-                        // said 2 and showed 1; "scree", whose only match was that row, looked empty). New id = starts at the top.
-                        ScrollView {
-                            LazyVStack(alignment: .leading, spacing: 0) {
-                                ForEach(shown) { s in
-                                    row(s).padding(.vertical, 4).padding(.horizontal, 4)
-                                        .accessibilityIdentifier("snippetRow")
-                                    Divider().opacity(0.4)
-                                }
-                            }
-                        }
-                        .id("\(current?.id ?? "")|\(search)")
-                        .accessibilityIdentifier("snippetList")
+                        Text("Results").font(.headline)
+                        Spacer()
                     }
                 }
-                .padding(.horizontal, 12).padding(.bottom, 8)
+                if shown.isEmpty {
+                    Text(search.isEmpty ? "No snippets in this group yet." : "Nothing found.")
+                        .font(.callout).foregroundStyle(.secondary)
+                    Spacer()
+                } else {
+                    // 0.21: a plain scrolling column, not a List. The List never showed its first row (My snippets
+                    // said 2 and showed 1; "scree", whose only match was that row, looked empty). New id = starts at the top.
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(shown) { s in
+                                row(s).padding(.vertical, 4).padding(.horizontal, 4)
+                                    .accessibilityIdentifier("snippetRow")
+                                Divider().opacity(0.4)
+                            }
+                        }
+                    }
+                    .id("\(current?.id ?? "")|\(search)")
+                    .accessibilityIdentifier("snippetList")
+                }
             }
+            .padding(12)
         }
         .sheet(item: $sheet) { which in
             switch which {
@@ -350,6 +362,22 @@ private struct SnippetsPage: View {
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("newSnippetText"))) { note in
             newSnippet(text: note.object as? String ?? "")
         }
+    }
+
+    /// 0.23: what used to crowd the top of the page.
+    private var optionsPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { showOptions = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { sheet = .offApps } } label: { Label("Off in apps…", systemImage: "nosign") }
+                .buttonStyle(.bordered).accessibilityIdentifier("offInApps")
+            UndoExpansionSwitch().padding(.horizontal, -12)   // the switch has its own side padding
+            if alfredRuns && !model.alfredDoubles {
+                Label("Alfred runs too: keep its “Automatically expand snippets by keyword” unticked (Features › Snippets).",
+                      systemImage: "info.circle")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: 300, alignment: .leading)
+            }
+        }
+        .padding(12)
     }
 
     private var alfredRuns: Bool {
@@ -368,18 +396,18 @@ private struct SnippetsPage: View {
         return VStack(alignment: .leading, spacing: 6) {
             List(selection: Binding<String?>(get: { current?.id }, set: { selected = $0; search = "" })) {
                 ForEach(groups) { g in
+                    // 0.23: name and number only. A group that is switched off is grey and says "off".
                     HStack(spacing: 6) {
-                        Circle().fill(Palette.colour(named: g.colour)).frame(width: 9, height: 9)
+                        Circle().fill(g.isOn ? Palette.colour(named: g.colour) : Color.clear)
+                            .overlay(Circle().stroke(Palette.colour(named: g.colour), lineWidth: g.isOn ? 0 : 1.5))
+                            .frame(width: 9, height: 9)
                         Text(g.name).font(.body).lineLimit(1)
                         Spacer(minLength: 2)
-                        Text("\(counts[g.id] ?? 0)").font(.caption).foregroundStyle(.secondary)
-                        Toggle("On", isOn: Binding(get: { g.isOn }, set: { on in
-                            var copy = g; copy.isOn = on; model.save(group: copy)
-                        }))
-                        .toggleStyle(.switch).controlSize(.mini).labelsHidden()
-                        .accessibilityIdentifier("groupOn-\(g.id)")
+                        Text(g.isOn ? "\(counts[g.id] ?? 0)" : "off").font(.caption).foregroundStyle(.secondary)
                     }
+                    .foregroundStyle(g.isOn ? Color.primary : Color.secondary)
                     .tag(Optional(g.id))
+                    .accessibilityIdentifier("group-\(g.id)")
                 }
             }
             .listStyle(.sidebar)
@@ -387,7 +415,7 @@ private struct SnippetsPage: View {
                 let colour = GroupColour.next(after: model.library.groups.map(\.colour))
                 sheet = .group(SnippetGroup(name: "", colour: colour), isNew: true)
             } label: { Label("New group", systemImage: "plus") }
-                .buttonStyle(.bordered).accessibilityIdentifier("newGroup")
+                .buttonStyle(.borderless).accessibilityIdentifier("newGroup")
                 .padding(.horizontal, 12).padding(.bottom, 8)
         }
     }
@@ -556,6 +584,9 @@ private struct GroupEditor: View {
                     }
                 }
             }
+            Toggle("On: its snippets expand while you type", isOn: $draft.isOn)
+                .toggleStyle(.switch).font(.callout)
+                .accessibilityIdentifier("groupOn")
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     FieldLabel("Typed before every keyword")
@@ -1001,7 +1032,7 @@ private struct AlfredPage: View {
                         Text(words(preview).map { "Would add \($0)." } ?? "Everything is already here.").font(.callout)
                             .accessibilityIdentifier("alfredPreview")
                     }
-                    Text("A group whose keywords are plain letters starts switched off, so ordinary words never set it off. Its snippets are still found in the bar. To use it while typing: Edit group, give it a sign to type first (such as ;), then switch it on.")
+                    Text("A group whose keywords are plain letters starts switched off, so ordinary words never set it off. Its snippets are still found in the bar. To use it while typing: Edit group, give it a sign to type first (such as ;), then switch the group on in Edit group.")
                         .font(.callout).foregroundStyle(.secondary)
                     Button { bringOver() } label: { Label("Bring over from Alfred", systemImage: "square.and.arrow.down") }
                         .buttonStyle(.borderedProminent).tint(Palette.alfred)

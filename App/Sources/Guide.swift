@@ -70,7 +70,7 @@ enum GuideData {
             GuideLine("Your own AMS apps come first, and what you pick often rises."),
             GuideLine("Type a space first to find files and folders on the Mac."),
             GuideLine("⌘, opens Settings on the page that fits the chosen line (snippet, link or web search); so does the small gear at the right of the key strip."),
-            GuideLine("In Settings, Esc or ⌘W closes the window and ⌘F jumps to the snippet search."),
+            GuideLine("In Settings, Esc or ⌘W closes the window and ⌘F jumps to the snippet search; the small line under the version says so."),
             GuideLine("With the field empty, ↑ brings back the last words you typed; a grey hint at the right shows them."),
             GuideLine("⌃⌫ hides the chosen app, command or Shortcut line; Settings › Removed brings it back."),
         ]),
@@ -124,10 +124,11 @@ enum GuideData {
         GuidePart(title: "Snippets", symbol: "text.cursor", colour: Palette.snippets, picture: "guide-snippets", lines: [
             GuideLine("Type a keyword in any app and it turns into your text."),
             GuideLine("The text is typed for you; the clipboard is never touched."),
-            GuideLine("A group has a colour, an on/off switch and an optional sign in front, such as ;."),
+            GuideLine("A group has a colour and an optional sign in front, such as a semicolon; its On switch is in Edit group."),
             GuideLine("Snippets rest in password fields and in apps you switch them off for."),
             GuideLine("Words from inside a snippet's text find it in the bar too, below the name matches."),
-            GuideLine("Backspace right after a keyword turned into text brings the keyword back; Settings › Snippets has the switch."),
+            GuideLine("Backspace right after a keyword turned into text brings the keyword back; the switch is under Options on the Snippets page."),
+            GuideLine("On the Snippets page, Options holds Off in apps, the Backspace switch and the Alfred note."),
         ]),
         GuidePart(title: "Snippet picker and new snippets", symbol: "text.badge.plus", colour: Palette.snippets, picture: "guide-picker", lines: [
             GuideLine("⌥⌘P opens the bar with snippets only; ↩ types the one you pick."),
@@ -175,7 +176,7 @@ enum GuideData {
             GuideLine("Nothing in Alfred changes, and a second run only adds what is new."),
             GuideLine("Your file is kept first, under a dated name, in Safety copies."),
             GuideLine("A group with plain-letter keywords starts switched off, so ordinary words never set it off."),
-            GuideLine("Give such a group a sign to type first (Edit group), then switch it on."),
+            GuideLine("In Edit group, give such a group a sign to type first, then switch On."),
         ]),
         GuidePart(title: "iCloud", symbol: "icloud", colour: Palette.cloud, picture: "guide-icloud", lines: [
             GuideLine("Your snippets, links, short names and searches also live in one file in iCloud."),
@@ -249,10 +250,11 @@ enum GuideData {
         GuideSign(sample: .words("⌘ ⌘", .secondary), meaning: "Two taps on ⌘ open and close the bar."),
         GuideSign(sample: .words("⌘1 … ⌘9", .secondary), meaning: "Hold ⌘ and press the number to take that line at once."),
         GuideSign(sample: .words("⌘,", .secondary), meaning: "Opens Settings from the open bar, on the page that fits the chosen line (the small gear at the right of the key strip does the same)."),
-        GuideSign(sample: .words("⌘W", .secondary), meaning: "Closes the Settings window, like Esc; the small grey line under the version number says so."),
+        GuideSign(sample: .words("⌘W", .secondary), meaning: "Closes the Settings window, like Esc; the small grey line \"Esc close · ⌘F search\" under the version number reminds you."),
         GuideSign(sample: .words("Esc", .secondary), meaning: "Closes the Settings window, like ⌘W. While you record a key or an edit page is open, Esc only cancels that."),
         GuideSign(sample: .words("⌘F", .secondary), meaning: "In Settings: jumps to Search all snippets."),
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
+        GuideSign(sample: .words("off", .secondary), meaning: "Grey on a group in Settings › Snippets: the group is switched off and types nothing; Edit group switches it on."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, sent, done or in step with iCloud."),
         GuideSign(sample: .symbol("text.bubble", Palette.colour(for: .answer)), meaning: "Speech bubble beside a test in the Speed window's history: you wrote a comment on it."),
@@ -283,6 +285,22 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.23", date: "9 December 2026", sections: [
+            ("New", [
+                "An Options button on the Snippets page. Before: Off in apps…, the Backspace switch and the grey Alfred note stood loose on the page, in the top row and in a block of 3 small lines under it. Now: one button, Options, opens a small panel that holds all three: Off in apps…, the switch \"Backspace right after a snippet brings the keyword back\" (still on to begin with) and the grey Alfred note. The red warning \"Alfred is expanding snippets too — words vanish…\" stays on the page itself when it applies, because it is a real problem.",
+            ]),
+            ("Changed", [
+                "The right panel of Settings at night. Before: it was the same black as a dark app behind the window, so the window seemed to have no edge. Now: it is a lighter grey (about 17 % white, before 12 %), lighter than the black but darker than the two lists at its left. By day nothing changed: it stays white.",
+                "A calmer Snippets page. Before: the page was very busy. Now: it reads like a page, in six steps (the points below, grouped in Changed). Nothing else changed: the bar, the keys and your data are the same.",
+                "The top row. Before: the title and 3 buttons (Off in apps…, Edit group, New snippet), then 3 lines of small text, and a keys line above everything. Now: the title \"Snippets\", one button \"Options\" and the main button \"New snippet\". Nothing else is in that row (2 buttons now, 3 before).",
+                "The search. Before: \"Search all snippets\" stood in a field with a yellow frame. Now: it stands right under the title, in a quiet grey outline, with no yellow frame.",
+                "The list of groups. Before: each group showed its name, a number and a yellow on/off switch (6 switches for 6 groups). Now: name and number only, no switches (0 now, 6 before). A group that is switched off is grey and says \"off\" instead of its number.",
+                "Switching a group on or off. Before: the yellow switch in the list. Now: the group's own page (Edit group) has a switch \"On\".",
+                "The heading of the snippet list. Before: no heading; Edit group was a button in the top row. Now: the list on the right starts with the group's name and, at its right, \"Edit group\". While you search, the heading says \"Results\" instead.",
+                "The keys line. Before: a line with a keyboard symbol at the top of every Settings page: \"Esc or ⌘W: close · ⌘F: search snippets · ⌘, in the bar: the chosen line's page\". Now: it stands at the bottom left under the version, short: \"Esc close · ⌘F search\" (it replaces the line \"Esc or ⌘W: close this window\"). ⌘W still closes the window; the ⌘, rule stays in How it works.",
+                "How it works: the part \"Snippets\" says where the group switch and the Backspace switch are now and has one new line about Options (7 lines now, 6 before); the part \"Bring over from Alfred\" says to switch On in Edit group; the part \"The bar\" mentions the small line under the version. Signs in this app has one new sign, the grey word \"off\" on a group, and the ⌘W sign names the new line.",
+            ]),
+        ]),
         Release(version: "0.22", date: "9 December 2026", sections: [
             ("New", [
                 "Find a screenshot by the text in it. Before: typing hist listed the newest 40 screenshots and you had to look through the little pictures yourself. Now: type hist, a space and one or more words, such as hist mail or hist invoice 2026 (history mail, screenshots mail and screenshot mail work too), and the bar lists only the screenshots that have all your words written in the picture. The start word needs at least 4 letters of history (hist, histo and so on); his mail does not search screenshots.",
