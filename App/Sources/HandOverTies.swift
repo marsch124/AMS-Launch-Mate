@@ -1,5 +1,6 @@
 import AppKit
 import LaunchCore
+import Vision
 
 /// AMS Hand Over Mac as seen from the bar (0.19): is it here, which version, send files to it.
 enum HandOverApp {
@@ -40,23 +41,51 @@ enum HandOverApp {
         return HandOverStatus.warning(status, capture: id != "handoveropen")
     }
 
-    private static var shotCache: (at: Date, limit: Int, files: [ReceivedFile])?
+    private static var shotCache: (at: Date, files: [ReceivedFile])?
+    /// How many pictures of the folder the bar looks at (Hand Over keeps 40; more only if the owner adds some).
+    private static let shotScan = 200
 
-    /// 0.21: the newest captures in Pictures › Hand Over history, newest first (read at most every 5 seconds).
-    static func shotLines(limit: Int) -> [Candidate] {
+    /// The pictures in Pictures › Hand Over history, newest first (read at most every 5 seconds).
+    private static func shotFiles() -> [ReceivedFile] {
+        if let c = shotCache, Date().timeIntervalSince(c.at) < 5 { return c.files }
         let root = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Pictures").appendingPathComponent(ShotAsk.folderName)
-        let files: [ReceivedFile]
-        if let c = shotCache, Date().timeIntervalSince(c.at) < 5, c.limit >= limit { files = Array(c.files.prefix(limit)) }
-        else {
-            files = ReceivedFiles.newest(ReceivedFiles.scan(root, limit: 500)
-                .filter { ShotAsk.counts(name: ($0.path as NSString).lastPathComponent) }, limit: limit)
-            shotCache = (Date(), limit, files)
-        }
+        let files = ReceivedFiles.newest(ReceivedFiles.scan(root, limit: 500)
+            .filter { ShotAsk.counts(name: ($0.path as NSString).lastPathComponent) }, limit: shotScan)
+        shotCache = (Date(), files)
+        ShotText.shared.read(files)   // 0.22: their text is read in the background, ready for "hist mail"
+        return files
+    }
+
+    /// 0.21: the newest captures in Pictures › Hand Over history, newest first.
+    static func shotLines(limit: Int) -> [Candidate] {
+        let files = shotFiles().prefix(limit)
         if files.isEmpty { return [Candidate(id: "shot:none", kind: .answer, title: ShotAsk.none)] }
         return files.map {
             Candidate(id: "file:\($0.path)", kind: .file, title: "Screenshot",
                       detail: ReceivedFiles.when($0.date) + " · " + ShotAsk.shown)
         }
+    }
+
+    /// 0.22: "hist mail" — only the captures with these words in the picture, newest first.
+    /// While pictures are still being read, a last line says how far the reading is.
+    static func shotSearchLines(words: [String], limit: Int) -> [Candidate] {
+        let files = shotFiles()
+        if files.isEmpty { return [Candidate(id: "shot:none", kind: .answer, title: ShotAsk.none)] }
+        var lines: [Candidate] = []
+        var unread = 0
+        for f in files {
+            guard let text = ShotText.shared.text(for: f) else { unread += 1; continue }
+            guard lines.count < limit - 1, ShotAsk.fits(text: text, words: words) else { continue }
+            lines.append(Candidate(id: "file:\(f.path)", kind: .file, title: "Screenshot",
+                                   detail: ReceivedFiles.when(f.date) + " · " + ShotAsk.excerpt(text: text, words: words)))
+        }
+        if unread > 0 {
+            lines.append(Candidate(id: "shot:reading", kind: .answer, title: ShotAsk.reading(done: files.count - unread, total: files.count),
+                                   detail: "The list fills in by itself"))
+        } else if lines.isEmpty {
+            lines.append(Candidate(id: "shot:none", kind: .answer, title: ShotAsk.noneWith(words), detail: ShotAsk.shown))
+        }
+        return lines
     }
 
     /// ⌘↩ on a history line: Hand Over opens it with its marks still changeable.
@@ -81,5 +110,83 @@ enum HandOverApp {
             Candidate(id: "file:\($0.path)", kind: .file, title: ($0.path as NSString).lastPathComponent,
                       detail: ReceivedFiles.when($0.date) + " · " + ReceivedFiles.shown)
         }
+    }
+}
+
+extension Notification.Name {
+    /// A history picture's text was read: the bar asks again while it is open.
+    static let shotTextRead = Notification.Name("AMSLaunchMateShotTextRead")
+}
+
+/// 0.22: the text in each history picture, read on this Mac (the Mac's own text recognition) and remembered
+/// in shot-text.json, so "hist mail" finds a screenshot by what stands in it. Used from the main thread.
+final class ShotText {
+    static let shared = ShotText()
+    private struct Entry: Codable { var date: Double; var text: String }
+
+    private var known: [String: Entry]
+    private var busy: Set<String> = []
+    private var failed: [String: Int] = [:]
+    private let queue = DispatchQueue(label: "com.schabbauer.AMSLaunchMate.shot-text", qos: .utility)
+    private static var file: URL { AppModel.dataFolder.appendingPathComponent("shot-text.json") }
+
+    private init() {
+        known = (try? Data(contentsOf: Self.file)).flatMap { try? JSONDecoder().decode([String: Entry].self, from: $0) } ?? [:]
+    }
+
+    /// nil = not read yet (or the picture changed since).
+    func text(for f: ReceivedFile) -> String? {
+        guard let e = known[f.path], e.date == f.date.timeIntervalSince1970 else { return nil }
+        return e.text
+    }
+
+    /// Reads what is new or changed, one picture after the other; forgets pictures that left the folder.
+    func read(_ files: [ReceivedFile]) {
+        let paths = Set(files.map(\.path))
+        let before = known.count
+        // An empty look (folder briefly unreadable) forgets nothing.
+        if !files.isEmpty { known = known.filter { paths.contains($0.key) } }
+        if known.count != before { save() }
+        for f in files where text(for: f) == nil && !busy.contains(f.path) {
+            busy.insert(f.path)
+            queue.async {
+                let text = Self.recognise(f.path)
+                DispatchQueue.main.async {
+                    self.busy.remove(f.path)
+                    // nil = the picture could not be opened just now (still being written): try again next time.
+                    // After two tries it counts as a picture without text, so "Reading…" always ends.
+                    if text == nil { self.failed[f.path, default: 0] += 1 }
+                    if let text = text ?? (self.failed[f.path, default: 0] >= 2 ? "" : nil) {
+                        self.known[f.path] = Entry(date: f.date.timeIntervalSince1970, text: text)
+                        self.failed[f.path] = nil
+                    }
+                    if self.busy.isEmpty || self.known.count % 5 == 0 { self.save() }
+                    NotificationCenter.default.post(name: .shotTextRead, object: nil)
+                }
+            }
+        }
+    }
+
+    private func save() {
+        guard !AppModel.isDemo, let d = try? JSONEncoder().encode(known) else { return }
+        do {
+            try FileManager.default.createDirectory(at: AppModel.dataFolder, withIntermediateDirectories: true)
+            try d.write(to: Self.file, options: .atomic)
+        } catch { NSLog("Launch Mate: could not keep the screenshots' text: \(error)") }
+    }
+
+    /// English, Swedish and German, as far as this Mac knows them. "" = a picture without text.
+    private static func recognise(_ path: String) -> String? {
+        guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+              let cg = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = true
+        let can = (try? request.supportedRecognitionLanguages()) ?? []
+        let wanted = ["en-US", "sv-SE", "de-DE"].filter(can.contains)
+        if !wanted.isEmpty { request.recognitionLanguages = wanted }
+        do { try VNImageRequestHandler(cgImage: cg).perform([request]) }
+        catch { NSLog("Launch Mate: could not read the text in \(path): \(error)"); return "" }
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
     }
 }

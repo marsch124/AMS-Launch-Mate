@@ -209,6 +209,7 @@ enum GuideData {
         ]),
         GuidePart(title: "Screenshot history", symbol: "photo.on.rectangle", colour: Palette.colour(for: .command), picture: nil, lines: [
             GuideLine("Type history, screenshots or hist to list the newest captures from AMS Hand Over Mac."),
+            GuideLine("Add a word, such as hist mail, to find screenshots by the text in them."),
             GuideLine("Each line shows a small picture of the screenshot; the preview beside the list shows it bigger."),
             GuideLine("↩ copies the picture, then paste it with ⌘V."),
             GuideLine("⌘↩ opens it in Hand Over with its marks still changeable; ⌘Y looks at it big."),
@@ -282,6 +283,23 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.22", date: "9 December 2026", sections: [
+            ("New", [
+                "Find a screenshot by the text in it. Before: typing hist listed the newest 40 screenshots and you had to look through the little pictures yourself. Now: type hist, a space and one or more words, such as hist mail or hist invoice 2026 (history mail, screenshots mail and screenshot mail work too), and the bar lists only the screenshots that have all your words written in the picture. The start word needs at least 4 letters of history (hist, histo and so on); his mail does not search screenshots.",
+                "Capital letters and accents do not matter, and a word fits inside a longer word. Before: nothing to match. Now: mail finds Mailbox and email.",
+                "Launch Mate reads the words in each picture itself, with the Mac's own text recognition, in English, Swedish and German. It all happens on this Mac; nothing is sent anywhere. Each picture is read once, about a third of a second each, and the words are remembered in the file shot-text.json in the folder AMS Launch Mate inside Application Support. A picture whose marks changed is read again; a picture that left the folder is forgotten.",
+                "The reading starts when you type hist, so it is usually finished before you type a word. While pictures are still being read, one grey line at the end says \"Reading the screenshots… 12 of 40\" and the list fills in by itself.",
+                "A found line has the small picture, the title \"Screenshot\" and a grey detail with the time and the words around the hit, about 60 characters, such as \"Today 07:12 · …your order from Mailbox has shipped…\". Found lines come first in the bar, newest first.",
+                "Keys on a found line are the same as on every screenshot line: ↩ copies the picture, ⌘↩ opens it in Hand Over with its marks still changeable, ⌘Y looks at it big, ⌃↩ sends it to the iPhone, ⌥↩ copies its path.",
+                "Nothing found: one grey line says No screenshot with \"mail\" in it, with your words in the quotes.",
+                "It works with AMS Hand Over Mac 0.24 as it is installed now; Hand Over itself did not change.",
+            ]),
+            ("Changed", [
+                "The word at the right of a screenshot line. Before: it said \"Open\", although ↩ copies the picture. Now: it says \"Copy\". The lines \"No screenshots yet\" and \"No screenshot with … in it\" no longer say \"Copy\" and ↩ does nothing on them (before: ↩ copied the sentence).",
+                "How it works: the part \"Screenshot history\" has one new line about adding a word, such as hist mail (7 lines now, 6 before). Signs in this app has no new sign.",
+                "Not in the demo copy.",
+            ]),
+        ]),
         Release(version: "0.21", date: "9 December 2026", sections: [
             ("New", [
                 "Screenshot history in the bar. Before: the screenshots AMS Hand Over Mac took could only be found in its own window or in Finder. Now: type history (any start of it from 3 letters, such as hist), or screenshots, or screenshot history, and the bar lists the newest captures, up to 40, newest first. Each line has a small picture of the screenshot, the title \"Screenshot\" and a grey detail such as \"Today 07:12 · Pictures › Hand Over history\". The preview beside the list shows the picture.",

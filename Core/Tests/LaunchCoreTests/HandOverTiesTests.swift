@@ -65,4 +65,26 @@ final class HandOverTiesTests: XCTestCase {
         let app = Candidate(id: "app:/x", kind: .app, title: "Safari")
         XCTAssertEqual(ShotAsk.merge(typed: "history", ranked: [app], shots: [shot], uses: Uses()).map(\.id), ["file:/s.png", "app:/x"])
     }
+
+    func testShotSearch() {
+        XCTAssertEqual(ShotAsk.search("hist mail"), ["mail"])
+        XCTAssertEqual(ShotAsk.search("History Invoice 2026"), ["invoice", "2026"])
+        XCTAssertEqual(ShotAsk.search("screenshots mail"), ["mail"])
+        XCTAssertEqual(ShotAsk.search("screenshot history mail"), ["mail"])
+        XCTAssertNil(ShotAsk.search("hist"))
+        XCTAssertNil(ShotAsk.search("hist "))
+        XCTAssertNil(ShotAsk.search("his name"))
+        XCTAssertNil(ShotAsk.search("screenshot history"))
+        XCTAssertNil(ShotAsk.search("histogram mail"))
+        XCTAssertTrue(ShotAsk.fits(text: "Your order from Mailbox\nÄr på väg", words: ["mail", "ar pa"]))
+        XCTAssertFalse(ShotAsk.fits(text: "Your order", words: ["order", "mail"]))
+        XCTAssertFalse(ShotAsk.fits(text: "anything", words: []))
+        XCTAssertEqual(ShotAsk.excerpt(text: "Short\ntext", words: ["text"]), "Short text")
+        let long = String(repeating: "word ", count: 20) + "Mailbox " + String(repeating: "tail ", count: 20)
+        let cut = ShotAsk.excerpt(text: long, words: ["mail"])
+        XCTAssertTrue(cut.hasPrefix("…") && cut.hasSuffix("…") && cut.contains("Mailbox"))
+        XCTAssertLessThanOrEqual(cut.count, 62)
+        XCTAssertEqual(ShotAsk.noneWith(["mail", "box"]), "No screenshot with \"mail box\" in it")
+        XCTAssertEqual(ShotAsk.reading(done: 12, total: 40), "Reading the screenshots… 12 of 40")
+    }
 }

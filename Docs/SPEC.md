@@ -1,6 +1,6 @@
 # AMS Launch Mate — specification
 
-Version 0.21 (build 40), 9 December 2026. Sections 4.43 and 4.44 are new in 0.21. (Earlier: version 0.19 (build 36), 8 December 2026 (0.18.1 was build 35; 0.18 build 34; 0.5 was build 9). Sections 4.27 to 4.40 are new in 0.19, and the lines marked (0.19) elsewhere.) Native Mac app, macOS 15 or newer. Written from the code and from the three lane reports of 0.19; every number below is the number in the code. Nothing new in 0.19 was tried by hand yet: the data tests ran and the app built, nothing more.
+Version 0.22 (build 41), 9 December 2026. Section 4.45 is new in 0.22. (Earlier: version 0.21 (build 40), 9 December 2026, sections 4.43 and 4.44; version 0.19 (build 36), 8 December 2026 (0.18.1 was build 35; 0.18 build 34; 0.5 was build 9). Sections 4.27 to 4.40 are new in 0.19, and the lines marked (0.19) elsewhere.) Native Mac app, macOS 15 or newer. Written from the code and from the three lane reports of 0.19; every number below is the number in the code. Nothing new in 0.19 was tried by hand yet: the data tests ran and the app built, nothing more.
 
 ## 1. Purpose
 
@@ -416,6 +416,20 @@ Since 0.12 ⌘1–⌘9 run the 1st–9th line of `state.lines` (the order seen o
 
 ### 4.44 Snippet list shows every row (0.21, fix)
 Before (0.20): Settings › Snippets did not show the first row of its list, because the List view never drew its first row. A group that said 2 showed only 1 (My snippets showed "AMS Financial Steward" only; the hidden row was "Screenshot"); searching "scre" showed 2 of 3 matches and "scree" (only match: Screenshot) looked empty. Now: every row shows, and the list scrolls to the top whenever the chosen group or the search words change.
+
+### 4.45 Find a screenshot by its text (0.22)
+- Words: `hist`, then a space, then one or more words, for example `hist mail` or `hist invoice 2026`. The start word is `history`, `screenshots`, `screenshot` or any start of `history` from 4 letters (`hist`, `histo` …). `his mail` does not search screenshots. Before (0.21): `hist` only listed the newest 40 (4.43); the words after it found nothing.
+- Match: the bar lists only the screenshots whose text contains ALL typed words. Capital letters and accents do not matter; a word fits anywhere inside a longer word ("mail" finds "Mailbox" and "email"). Core code: `ShotAsk.search` (splits the typed text into start word and words), `ShotAsk.fits` (the all-words test), `ShotAsk.excerpt` (about 60 characters around the first hit).
+- Reading the pictures: `ShotText` (App/Sources/HandOverTies.swift) reads the text of each picture with the Mac's own text recognition (Vision), in English, Swedish and German. On this Mac only; nothing is sent anywhere.
+- Memory: each picture is read once (roughly a third of a second each). The text is kept in `shot-text.json` in `~/Library/Application Support/AMS Launch Mate`. A picture whose marks changed (its file changed) is read again; a picture that left the folder is forgotten.
+- Timing: the reading starts as soon as `hist` is typed (the plain list of 4.43), so it is usually done when a word is typed. While pictures are still being read, one grey line at the end says "Reading the screenshots… 12 of 40" and the list fills in by itself.
+- Found line: the small picture, title "Screenshot", grey detail = the time and then the words around the hit, for example "Today 07:12 · …your order from Mailbox has shipped…" (about 60 characters of the text). Found lines come first in the bar, newest first.
+- Keys: as on every screenshot line (4.43): ↩ copies the picture, ⌘↩ opens it in Hand Over with its marks changeable, ⌘Y looks at it big, ⌃↩ to iPhone, ⌥↩ copies the path.
+- Nothing found: one grey line, No screenshot with "mail" in it (the typed words in the quotes).
+- Works with AMS Hand Over Mac 0.24 as installed; Hand Over itself was not changed.
+- Guide: the part "Screenshot history" has one new line ("Add a word, such as hist mail, to find screenshots by the text in them."), 7 lines now, 6 before. No new sign.
+- Test: `testShotSearch` (one data test). Nothing in 0.22 was tried by hand yet.
+- Not in the demo copy.
 
 ## 5. Answers: sums, units, currency, time zones (`Calc.swift`)
 

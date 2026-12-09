@@ -112,6 +112,45 @@ public enum ShotAsk {
         !name.hasPrefix(".") && ["png", "jpg", "jpeg"].contains((name as NSString).pathExtension.lowercased())
     }
 
+    // MARK: 0.22 — find a screenshot by the text in it ("hist mail")
+
+    public static func noneWith(_ words: [String]) -> String { "No screenshot with \"\(words.joined(separator: " "))\" in it" }
+    public static func reading(done: Int, total: Int) -> String { "Reading the screenshots… \(done) of \(total)" }
+
+    /// The words after the history word: "hist mail" → ["mail"]. nil when this is not a search.
+    /// The start needs 4 letters of "history" here ("his name" stays an ordinary search).
+    public static func search(_ typed: String) -> [String]? {
+        let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)
+        if phrases.contains(q) { return nil }
+        var rest: Substring?
+        for p in phrases.sorted(by: { $0.count > $1.count }) where q.hasPrefix(p + " ") { rest = q.dropFirst(p.count); break }
+        if rest == nil, let gap = q.firstIndex(of: " ") {
+            let head = String(q[..<gap])
+            if (head.count >= 4 && word.hasPrefix(head)) || head == "screenshot" { rest = q[gap...] }
+        }
+        guard let words = rest?.split(separator: " ").map(String.init), !words.isEmpty else { return nil }
+        return words
+    }
+
+    /// Every word stands somewhere in the picture's text (capitals and accents do not matter).
+    public static func fits(text: String, words: [String]) -> Bool {
+        let t = Match.plain(text)
+        return !words.isEmpty && words.allSatisfy { t.contains($0) }
+    }
+
+    /// The text around the first word found, on one line: "…your order from Mailbox has shipped…".
+    public static func excerpt(text: String, words: [String], length: Int = 60) -> String {
+        let flat = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let hit = words.lazy.compactMap { flat.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) }.first
+        let chars = Array(flat)
+        guard chars.count > length else { return flat }
+        let at = hit.map { flat.distance(from: flat.startIndex, to: $0.lowerBound) } ?? 0
+        let wordLength = hit.map { flat.distance(from: $0.lowerBound, to: $0.upperBound) } ?? 0
+        let start = max(0, min(chars.count - length, at - max(0, length - wordLength) / 2))
+        let end = min(chars.count, start + length)
+        return (start > 0 ? "…" : "") + String(chars[start..<end]).trimmingCharacters(in: .whitespaces) + (end < chars.count ? "…" : "")
+    }
+
     /// The link that makes Hand Over open the picture with its marks: amshandover://history/<file name>.
     public static func link(forFile name: String) -> URL? {
         var c = URLComponents()

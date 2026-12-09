@@ -82,6 +82,7 @@ final class BarController: NSObject, NSWindowDelegate {
         // Battery levels and the speed test arrive later: the lines follow while the bar is open.
         let later = model.$batteries.map { _ in () }.merge(with: model.$speedRunning.map { _ in () }).merge(with: model.$network.map { _ in () }).merge(with: model.$btDevices.map { _ in () })
             .merge(with: model.files.$result.map { _ in () }).merge(with: model.$collection.map { _ in () }).merge(with: model.translator.$outcome.map { _ in () })
+            .merge(with: NotificationCenter.default.publisher(for: .shotTextRead).map { _ in () })   // 0.22
         looker.onEnd = { [weak self] in
             guard let self, self.isOpen else { return }
             self.panel?.makeKeyAndOrderFront(nil)
@@ -592,6 +593,10 @@ struct BarView: View {
         if line.id == "battery:reading" || line.id == "speed:running" || line.id == "net:reading" || line.id == "file:searching" { return "Wait" }
         if line.id == "file:hint" || line.id == "file:none" || line.id == "timer:hint" { return "" }
         if line.id.hasPrefix("collect:") { return "Do it" }
+        // 0.22: the word says what ↩ really does on the screenshot lines.
+        if line.id == "shot:reading" { return "Wait" }
+        if line.id == "shot:none" { return "" }
+        if line.id.hasPrefix("file:/"), ShotAsk.isShot(String(line.id.dropFirst(5))) { return "Copy" }
         switch line.kind {
         case .app, .link, .file: return "Open"
         case .snippet: return "Type it"
@@ -627,6 +632,8 @@ struct BarView: View {
         case .answer where line.id.hasPrefix("timer:start:"): return "↩ Start the timer  ·  Esc Close"
         case .answer where line.id.hasPrefix("timer:stop:"): return "↩ Stop the timer  ·  Esc Close"
         case .answer where line.id == "timer:hint": return "Type timer and a number: minutes (timer 3), or 30s, 2h  ·  Esc Close"
+        case .answer where line.id == "shot:reading": return "The screenshots are being read; the list fills in by itself  ·  Esc Close"
+        case .answer where line.id == "shot:none": return "Type hist and a word that stands in the screenshot  ·  Esc Close"
         case .answer: return "↩ Copy the answer  ·  Esc Close"
         }
     }

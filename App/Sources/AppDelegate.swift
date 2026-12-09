@@ -549,7 +549,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .answer where line.id == "translate:missing":
             bar.close()
             if let url = URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension") { NSWorkspace.shared.open(url) }
-        case .answer where line.id == "battery:reading" || line.id == "speed:running" || line.id == "battery:none" || line.id == "net:reading":
+        case .answer where line.id == "battery:reading" || line.id == "speed:running" || line.id == "battery:none" || line.id == "net:reading"
+            || line.id == "shot:reading" || line.id == "shot:none":   // 0.22: nothing to copy on these
             return
         case .answer:
             copy(line.title)

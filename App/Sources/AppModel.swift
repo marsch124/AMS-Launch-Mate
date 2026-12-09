@@ -533,7 +533,11 @@ final class AppModel: ObservableObject {
         if ReceivedAsk.asked(typed), !AppModel.isDemo {
             ranked = ReceivedAsk.merge(typed: typed, ranked: ranked, received: HandOverApp.receivedLines(limit: AppModel.maxLines), uses: uses)
         }
-        if ShotAsk.asked(typed), !AppModel.isDemo {
+        if !AppModel.isDemo, let words = ShotAsk.search(typed) {
+            // 0.22: "hist mail" — screenshots with these words in the picture come first; "none" / "reading" stand last.
+            let shots = HandOverApp.shotSearchLines(words: words, limit: AppModel.maxLines)
+            ranked = shots.contains { $0.kind == .file } ? shots + ranked : ranked + shots
+        } else if ShotAsk.asked(typed), !AppModel.isDemo {
             ranked = ShotAsk.merge(typed: typed, ranked: ranked, shots: HandOverApp.shotLines(limit: AppModel.maxLines), uses: uses)
         }
         if ranked.isEmpty { lines += translation }
