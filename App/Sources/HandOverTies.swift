@@ -40,6 +40,33 @@ enum HandOverApp {
         return HandOverStatus.warning(status, capture: id != "handoveropen")
     }
 
+    private static var shotCache: (at: Date, limit: Int, files: [ReceivedFile])?
+
+    /// 0.21: the newest captures in Pictures › Hand Over history, newest first (read at most every 5 seconds).
+    static func shotLines(limit: Int) -> [Candidate] {
+        let root = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Pictures").appendingPathComponent(ShotAsk.folderName)
+        let files: [ReceivedFile]
+        if let c = shotCache, Date().timeIntervalSince(c.at) < 5, c.limit >= limit { files = Array(c.files.prefix(limit)) }
+        else {
+            files = ReceivedFiles.newest(ReceivedFiles.scan(root, limit: 500)
+                .filter { ShotAsk.counts(name: ($0.path as NSString).lastPathComponent) }, limit: limit)
+            shotCache = (Date(), limit, files)
+        }
+        if files.isEmpty { return [Candidate(id: "shot:none", kind: .answer, title: ShotAsk.none)] }
+        return files.map {
+            Candidate(id: "file:\($0.path)", kind: .file, title: "Screenshot",
+                      detail: ReceivedFiles.when($0.date) + " · " + ShotAsk.shown)
+        }
+    }
+
+    /// ⌘↩ on a history line: Hand Over opens it with its marks still changeable.
+    @discardableResult
+    static func openShot(_ path: String) -> Bool {
+        guard isInstalled, let link = ShotAsk.link(forFile: (path as NSString).lastPathComponent) else { return false }
+        NSWorkspace.shared.open(link)
+        return true
+    }
+
     private static var receivedCache: (at: Date, limit: Int, files: [ReceivedFile])?
 
     /// The received files (0.19): the newest in Downloads › Hand Over, as ordinary file lines.

@@ -1,6 +1,6 @@
 # AMS Launch Mate — specification
 
-Version 0.19 (build 36), 8 December 2026 (0.18.1 was build 35; 0.18 build 34; 0.5 was build 9). Sections 4.27 to 4.40 are new in 0.19, and the lines marked (0.19) elsewhere. Native Mac app, macOS 15 or newer. Written from the code and from the three lane reports of 0.19; every number below is the number in the code. Nothing new in 0.19 was tried by hand yet: the data tests ran and the app built, nothing more.
+Version 0.21 (build 40), 9 December 2026. Sections 4.43 and 4.44 are new in 0.21. (Earlier: version 0.19 (build 36), 8 December 2026 (0.18.1 was build 35; 0.18 build 34; 0.5 was build 9). Sections 4.27 to 4.40 are new in 0.19, and the lines marked (0.19) elsewhere.) Native Mac app, macOS 15 or newer. Written from the code and from the three lane reports of 0.19; every number below is the number in the code. Nothing new in 0.19 was tried by hand yet: the data tests ran and the app built, nothing more.
 
 ## 1. Purpose
 
@@ -403,6 +403,19 @@ Since 0.12 ⌘1–⌘9 run the 1st–9th line of `state.lines` (the order seen o
 
 ### 4.22 No ⌘ numbers (0.8.1) — replaced by 4.23 in 0.12
 ⌘1–⌘9 and the ⌘ numbers beside lines are removed. Order comes from `Ranking.worth`: match quality + up to 40 for how often a line was picked (7·log2(1+count)) + 10 if picked in the last 7 days (0.12; before: 20 / 4· / 5); with nothing typed, the picked lines by count then last use. Picks are recorded when a line is run.
+
+### 4.43 Screenshot history (0.21)
+- Words: `history`, `screenshots`, `screenshot history`, or `his…` (any start of "history" from 3 letters: `his`, `hist`, `histo` …) list the newest captures of AMS Hand Over Mac. Merge rule like the "received" lines (4.29): typed in full (`history`, `screenshots`, `screenshot history`) the lines rank first; a shorter start such as `his` puts them after lines that fit better.
+- Source: the folder `~/Pictures/Hand Over history` (the "Pictures › Hand Over history" in the detail). The newest 40 files, newest first. The folder is read at most every 5 seconds (cached in between), so typing does not hit the disk on every key.
+- Line: a small thumbnail of the screenshot as its picture, title "Screenshot", grey detail "Today 07:12 · Pictures › Hand Over history" (also "Yesterday 09:10 · …", "6 Dec 14:05 · …"). The preview pane beside the list shows the picture.
+- Keys: ↩ copies the picture to the clipboard and the bar closes (paste with ⌘V). ⌘↩ opens it in AMS Hand Over Mac with its marks still changeable, through the link `amshandover://history/<file name>` (the file name only, percent-encoded). ⌘Y looks at it big (Quick Look, as on file lines). ⌃↩ sends it to the iPhone (as 4.28). ⌥↩ copies its path.
+- Nothing there (folder missing or empty): one grey line "No screenshots yet — AMS Hand Over Mac 0.24 keeps them in Pictures › Hand Over history".
+- Needs AMS Hand Over Mac 0.24 or newer: that version copies each capture into the history folder at once and keeps the folder. An older Hand Over only gives the empty line.
+- Guide: How it works has the part "Screenshot history" (no picture yet; the picture is still to be taken); Signs in this app has the new sign "small picture of a screenshot on a line" (section 14).
+- Not in the demo copy.
+
+### 4.44 Snippet list shows every row (0.21, fix)
+Before (0.20): Settings › Snippets did not show the first row of its list, because the List view never drew its first row. A group that said 2 showed only 1 (My snippets showed "AMS Financial Steward" only; the hidden row was "Screenshot"); searching "scre" showed 2 of 3 matches and "scree" (only match: Screenshot) looked empty. Now: every row shows, and the list scrolls to the top whenever the chosen group or the search words change.
 
 ## 5. Answers: sums, units, currency, time zones (`Calc.swift`)
 

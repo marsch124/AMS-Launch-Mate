@@ -511,6 +511,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .file where line.id.hasPrefix("collect:"):
             guard let action = FileCollection.Action(rawValue: String(line.id.dropFirst("collect:".count))) else { return }
             perform(action)
+        case .file where model.filePath(for: line).map { ShotAsk.isShot($0) && ShotAsk.counts(name: ($0 as NSString).lastPathComponent) } == true:
+            // 0.21: a screenshot from the history. ↩ copies the picture; ⌘↩ opens it in Hand Over with its marks.
+            guard let path = model.filePath(for: line), let png = try? Data(contentsOf: URL(fileURLWithPath: path)) else { NSSound.beep(); return }
+            if alt {
+                guard HandOverApp.openShot(path) else { NSSound.beep(); return }
+                bar.close()
+                return
+            }
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            let item = NSPasteboardItem()
+            item.setData(png, forType: .png)
+            guard pb.writeObjects([item]) else { NSSound.beep(); return }
+            bar.flash("Copied — \u{2318}V pastes it")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.bar.close() }
         case .file:
             guard let path = model.filePath(for: line) else { return }
             let url = URL(fileURLWithPath: path)

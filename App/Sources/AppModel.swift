@@ -533,6 +533,9 @@ final class AppModel: ObservableObject {
         if ReceivedAsk.asked(typed), !AppModel.isDemo {
             ranked = ReceivedAsk.merge(typed: typed, ranked: ranked, received: HandOverApp.receivedLines(limit: AppModel.maxLines), uses: uses)
         }
+        if ShotAsk.asked(typed), !AppModel.isDemo {
+            ranked = ShotAsk.merge(typed: typed, ranked: ranked, shots: HandOverApp.shotLines(limit: AppModel.maxLines), uses: uses)
+        }
         if ranked.isEmpty { lines += translation }
         lines += ranked
         if !ranked.isEmpty { lines += translation }

@@ -72,6 +72,54 @@ public enum ReceivedAsk {
     }
 }
 
+/// 0.21: the screenshot history — what the owner types to see AMS Hand Over Mac's newest captures.
+public enum ShotAsk {
+    static let word = "history"
+    static let phrases = ["screenshots", "screenshot history", "screenshots history"]
+    public static let shown = "Pictures › Hand Over history"
+    public static let none = "No screenshots yet — AMS Hand Over Mac 0.24 keeps them in Pictures › Hand Over history"
+    public static let folderName = "Hand Over history"
+
+    /// "hist" (any start of "history" from 3 letters), "screenshots", "screenshot history".
+    public static func asked(_ typed: String) -> Bool {
+        let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)
+        if phrases.contains(q) { return true }
+        return q.count >= 3 && word.hasPrefix(q)
+    }
+
+    public static func isFull(_ typed: String) -> Bool {
+        let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)
+        return q == word || phrases.contains(q)
+    }
+
+    /// Same rule as the received lines: in full they come first; a start stands after lines that fit better.
+    public static func merge(typed: String, ranked: [Candidate], shots: [Candidate], uses: Uses, now: Date = Date()) -> [Candidate] {
+        if isFull(typed) { return shots + ranked }
+        let bar = Match.score(typed, in: word)
+        let at = ranked.firstIndex { Ranking.worth($0, typed: typed, uses: uses, now: now) < bar } ?? ranked.count
+        return Array(ranked[..<at]) + shots + Array(ranked[at...])
+    }
+
+    /// A file in the history folder (its lines copy the picture on Return).
+    public static func isShot(_ path: String) -> Bool {
+        let parent = (path as NSString).deletingLastPathComponent
+        return (parent as NSString).lastPathComponent == folderName
+            && ((parent as NSString).deletingLastPathComponent as NSString).lastPathComponent == "Pictures"
+    }
+
+    /// Only pictures count (the hidden index and anything else are left out).
+    public static func counts(name: String) -> Bool {
+        !name.hasPrefix(".") && ["png", "jpg", "jpeg"].contains((name as NSString).pathExtension.lowercased())
+    }
+
+    /// The link that makes Hand Over open the picture with its marks: amshandover://history/<file name>.
+    public static func link(forFile name: String) -> URL? {
+        var c = URLComponents()
+        c.scheme = "amshandover"; c.host = "history"; c.path = "/" + name
+        return c.url
+    }
+}
+
 /// A file that arrived from the iPhone.
 public struct ReceivedFile: Equatable {
     public let path: String

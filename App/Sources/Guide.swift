@@ -207,6 +207,14 @@ enum GuideData {
             GuideLine("Type received or from iphone to see what the iPhone sent."),
             GuideLine("An amber line says when Hand Over is missing, or older than 0.20 and so only opens the app."),
         ]),
+        GuidePart(title: "Screenshot history", symbol: "photo.on.rectangle", colour: Palette.colour(for: .command), picture: nil, lines: [
+            GuideLine("Type history, screenshots or hist to list the newest captures from AMS Hand Over Mac."),
+            GuideLine("Each line shows a small picture of the screenshot; the preview beside the list shows it bigger."),
+            GuideLine("↩ copies the picture, then paste it with ⌘V."),
+            GuideLine("⌘↩ opens it in Hand Over with its marks still changeable; ⌘Y looks at it big."),
+            GuideLine("⌃↩ sends it to the iPhone; ⌥↩ copies its path."),
+            GuideLine("It needs AMS Hand Over Mac 0.24 or newer."),
+        ]),
         GuidePart(title: "Quit, restart, eject, mute, Bluetooth", symbol: "power", colour: Palette.colour(for: .command), picture: "guide-macactions", lines: [
             GuideLine("Type quit to list the open apps; ↩ quits one, ⌘↩ force quits it after asking."),
             GuideLine("Restart the Mac, Shut down the Mac and Log out use the Mac's own question first."),
@@ -266,6 +274,7 @@ enum GuideData {
         GuideSign(sample: .words("↑ last: invoice", .secondary), meaning: "Grey hint in the empty field: ↑ brings back the last words you typed."),
         GuideSign(sample: .words("⌃⌫ Hide", .secondary), meaning: "Key strip: ⌃⌫ hides the chosen line from the bar; it waits in Settings › Removed › Hidden from the bar."),
         GuideSign(sample: .words("⌃↩ To iPhone", .secondary), meaning: "Key strip: ⌃↩ sends the chosen file to the iPhone; it shows only when AMS Hand Over Mac is installed."),
+        GuideSign(sample: .symbol("photo", Palette.colour(for: .command)), meaning: "A small picture of a screenshot at the left of a line: a capture from AMS Hand Over Mac's history (type history)."),
         GuideSign(sample: .words("⌘↩ Force quit", .secondary), meaning: "Key strip on a Quit line: ⌘↩ force quits the app after asking."),
         GuideSign(sample: .symbol("eye.slash", Palette.removed), meaning: "Settings › Removed › Hidden from the bar: lines you hid; Bring back shows one again."),
         GuideSign(sample: .rocket, meaning: "The rocket in the menu bar (yellow stars, blue window, orange flame): click it for the menu."),
@@ -273,6 +282,21 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.21", date: "9 December 2026", sections: [
+            ("New", [
+                "Screenshot history in the bar. Before: the screenshots AMS Hand Over Mac took could only be found in its own window or in Finder. Now: type history (any start of it from 3 letters, such as hist), or screenshots, or screenshot history, and the bar lists the newest captures, up to 40, newest first. Each line has a small picture of the screenshot, the title \"Screenshot\" and a grey detail such as \"Today 07:12 · Pictures › Hand Over history\". The preview beside the list shows the picture.",
+                "Keys on a screenshot line. ↩ copies the picture (the bar closes; paste with ⌘V). ⌘↩ opens it in AMS Hand Over Mac with its marks still changeable. ⌘Y looks at it big. ⌃↩ sends it to the iPhone. ⌥↩ copies its path.",
+                "Order. Typed in full (history) the screenshot lines come first; a shorter start such as his puts them after lines that fit better.",
+                "Nothing there yet: one line says \"No screenshots yet — AMS Hand Over Mac 0.24 keeps them in Pictures › Hand Over history\".",
+                "This needs AMS Hand Over Mac 0.24 or newer: that version copies each capture at once and keeps the history folder.",
+            ]),
+            ("Fixed", [
+                "Settings › Snippets never showed the first row of its list. Before: a group said 2 snippets but showed only one (My snippets showed only \"AMS Financial Steward\"; the hidden one was \"Screenshot\"); searching scre showed 2 of 3 matches, and searching scree, whose only match is Screenshot, looked empty. Now: every row shows, and the list starts at the top whenever you change the group or the search.",
+            ]),
+            ("Changed", [
+                "How it works has a new part, \"Screenshot history\" (6 lines, no picture yet). Signs in this app has one new sign: the small picture of a screenshot on a history line.",
+            ]),
+        ]),
         Release(version: "0.20", date: "8 December 2026", sections: [
             ("New", [
                 "Esc closes Settings. Before: only ⌘W (since 0.19.1) or the red window button closed the Settings window; Esc did nothing. Now: Esc closes it too. Esc still only cancels while you are recording a key, and while an edit page is open it is still Cancel. The Speed window is not closed by Esc.",

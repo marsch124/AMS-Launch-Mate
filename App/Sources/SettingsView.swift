@@ -322,10 +322,18 @@ private struct SnippetsPage: View {
                             .font(.callout).foregroundStyle(.secondary).padding(.top, 4)
                         Spacer()
                     } else {
-                        List {
-                            ForEach(shown) { s in row(s) }
+                        // 0.21: a plain scrolling column, not a List. The List never showed its first row (My snippets
+                        // said 2 and showed 1; "scree", whose only match was that row, looked empty). New id = starts at the top.
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 0) {
+                                ForEach(shown) { s in
+                                    row(s).padding(.vertical, 4).padding(.horizontal, 4)
+                                        .accessibilityIdentifier("snippetRow")
+                                    Divider().opacity(0.4)
+                                }
+                            }
                         }
-                        .listStyle(.plain)
+                        .id("\(current?.id ?? "")|\(search)")
                         .accessibilityIdentifier("snippetList")
                     }
                 }

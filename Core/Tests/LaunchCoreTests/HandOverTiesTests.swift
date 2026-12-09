@@ -45,4 +45,24 @@ final class HandOverTiesTests: XCTestCase {
         XCTAssertFalse(QuietLink.staysBehind("cleanshot://capture-area"))
         XCTAssertFalse(QuietLink.staysBehind("https://capture.example.com"))
     }
+
+    /// 0.21: the screenshot history — which words ask for it, which files count, the link for ⌘↩.
+    func testShotHistory() {
+        XCTAssertTrue(ShotAsk.asked("hist"))
+        XCTAssertTrue(ShotAsk.asked("History"))
+        XCTAssertTrue(ShotAsk.asked("screenshots"))
+        XCTAssertFalse(ShotAsk.asked("hi"))
+        XCTAssertFalse(ShotAsk.asked("histogram"))
+        XCTAssertTrue(ShotAsk.isFull("history"))
+        XCTAssertFalse(ShotAsk.isFull("hist"))
+        XCTAssertTrue(ShotAsk.isShot("/Users/a/Pictures/Hand Over history/Screenshot 2026-12-09 at 07.12.33.png"))
+        XCTAssertFalse(ShotAsk.isShot("/Users/a/Downloads/Hand Over history/x.png"))
+        XCTAssertFalse(ShotAsk.counts(name: ".sessions.json"))
+        XCTAssertTrue(ShotAsk.counts(name: "Screenshot 2026-12-09 at 07.12.33.png"))
+        XCTAssertEqual(ShotAsk.link(forFile: "Screenshot 2026-12-09 at 07.12.33.png")?.absoluteString,
+                       "amshandover://history/Screenshot%202026-12-09%20at%2007.12.33.png")
+        let shot = Candidate(id: "file:/s.png", kind: .file, title: "Screenshot")
+        let app = Candidate(id: "app:/x", kind: .app, title: "Safari")
+        XCTAssertEqual(ShotAsk.merge(typed: "history", ranked: [app], shots: [shot], uses: Uses()).map(\.id), ["file:/s.png", "app:/x"])
+    }
 }

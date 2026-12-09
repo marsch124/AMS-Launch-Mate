@@ -612,6 +612,8 @@ struct BarView: View {
         if let k = Commands2.keyLine(for: line) { return k }
         switch line.kind {
         case .file where line.id.hasPrefix("collect:"): return "↩ Do it with all collected files  ·  ↑ ↓ Move  ·  Esc Close"
+        case .file where line.id.hasPrefix("file:/") && ShotAsk.isShot(String(line.id.dropFirst(5))):
+            return "↩ Copy the picture  ·  ⌘↩ Change its marks in Hand Over  ·  ⌘Y Look at it  ·  ⌥↩ Copy path  ·  ⌃↩ To iPhone  ·  Esc Close"
         case .file where !line.id.hasPrefix("file:/"): return "Space first: a file's name  ·  in + words: inside files  ·  ~ or /: walk through folders"
         case .file: return "↩ Open  ·  ⌘↩ Show in Finder  ·  ⌥↩ Copy path  ·  ⌘Y Look at it  ·  ⌥↑ Collect" + (folder ? "  ·  ⇥ Go inside" : (HandOverApp.isInstalled ? "  ·  ⌃↩ To iPhone" : ""))
         case .app: return "↩ Open  ·  ⌘↩ Show in Finder  ·  ⇥ Its last files  ·  ↑ ↓ Move  ·  Esc Close"
@@ -652,6 +654,10 @@ struct LineIcon: View {
             Image(nsImage: Icons.icon(forFile: app.path)).resizable().interpolation(.high)
         } else if let image = Commands2.appIcon(for: line) {
             Image(nsImage: image).resizable().interpolation(.high)
+        } else if let path = model.filePath(for: line), ShotAsk.isShot(path), let thumb = Icons.thumbnail(path) {
+            // 0.21: a history line shows a small picture of the screenshot.
+            Image(nsImage: thumb).resizable().interpolation(.high).scaledToFit()
+                .clipShape(RoundedRectangle(cornerRadius: 3))
         } else if let path = model.filePath(for: line) {
             Image(nsImage: Icons.fileIcon(path, isFolder: model.isFolder(line))).resizable().interpolation(.high)
         } else {
@@ -693,6 +699,21 @@ struct LineIcon: View {
 
 enum Icons {
     private static let cache = NSCache<NSString, NSImage>()
+    private static let thumbs = NSCache<NSString, NSImage>()
+
+    /// 0.21: a small copy of a picture for a history line (made once, by its path and date).
+    static func thumbnail(_ path: String, size: Int = 96) -> NSImage? {
+        // Hand Over rewrites the same file when marks change, so its date is part of the key (one quick look at the file).
+        let date = (try? FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+        let key = "\(path)|\(date)|\(size)" as NSString
+        if let hit = thumbs.object(forKey: key) { return hit }
+        guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+              let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                                                    kCGImageSourceThumbnailMaxPixelSize: size] as CFDictionary) else { return nil }
+        let image = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+        thumbs.setObject(image, forKey: key)
+        return image
+    }
     static func icon(forFile path: String) -> NSImage {
         if let hit = cache.object(forKey: path as NSString) { return hit }
         let image = NSWorkspace.shared.icon(forFile: path)
@@ -730,7 +751,14 @@ struct PreviewPane: View {
                 case .command, .answer:
                     grey(line.detail)
                 case .file:
-                    grey(model.filePath(for: line) ?? line.detail)
+                    if let path = model.filePath(for: line), ShotAsk.isShot(path), let big = Icons.thumbnail(path, size: 480) {
+                        Image(nsImage: big).resizable().interpolation(.high).scaledToFit()
+                            .frame(maxWidth: .infinity, maxHeight: 220)
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                        grey(line.detail)
+                    } else {
+                        grey(model.filePath(for: line) ?? line.detail)
+                    }
                 }
                 if !line.keyword.isEmpty {
                     HStack(spacing: 4) { Text("You type").font(.caption).foregroundStyle(.secondary); KeyWord(text: line.keyword) }
