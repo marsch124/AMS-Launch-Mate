@@ -39,6 +39,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var countdown: Timer?
     private var shaker: Timer?
     private var timerLengths: [String: Int] = [:]
+    private var timerText = ""                       // 0.25: the yellow digits now shown
+    private var sparkleAt = Date.distantFuture       // 0.25: when the next sparkle starts
+    private var sparkleLift: CGFloat = 0, sparkleSize: CGFloat = 7, sparkleBefore = false
     private var askedForTyping = false
     private let pickerKey = GlobalKey(number: 1)
     private let launcherKey = GlobalKey(number: 2)
@@ -568,7 +571,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         countdown?.invalidate(); countdown = nil
         guard let next = model.timers.map(\.end).min() else {
             statusItem.length = NSStatusItem.squareLength
-            statusItem.button?.title = ""
+            statusItem.button?.title = ""; timerText = ""
             statusItem.button?.imagePosition = .imageOnly
             shaker?.invalidate(); shaker = nil
             statusItem.button?.image = RocketIcon.image()
@@ -576,21 +579,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         // Small digits that are all equally wide, and a fixed width, so the menu bar never shifts (0.5.1).
         let long = next.timeIntervalSinceNow >= 3600
-        statusItem.button?.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
-        statusItem.length = long ? 76 : 56
+        statusItem.button?.font = .monospacedDigitSystemFont(ofSize: 9, weight: .medium)
+        statusItem.length = long ? 70 : 52   // 0.25: smaller digits (9 pt, was 11) + room for a sparkle
         statusItem.button?.imagePosition = .imageLeft
         if shaker == nil {   // the flame slowly stretches and shrinks while a timer runs (one breath = 2.4 s)
             let begin = Date()
             shaker = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
                 let wave = sin(Date().timeIntervalSince(begin) / 2.4 * 2 * .pi)
                 self?.statusItem.button?.image = RocketIcon.image(flame: 0.95 + 0.5 * CGFloat(wave))
+                self?.drawTimerText()
             }
+            sparkleAt = Date().addingTimeInterval(Double.random(in: 2...5))
         }
         func tick() {
             let left = max(0, Int(next.timeIntervalSinceNow.rounded(.up)))
             let t = left >= 3600 ? String(format: "%d:%02d:%02d", left / 3600, left % 3600 / 60, left % 60) : String(format: "%d:%02d", left / 60, left % 60)
-            statusItem.button?.title = " " + t
+            timerText = t
             statusItem.button?.alignment = .left
+            drawTimerText()
         }
         tick()
         countdown = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -605,6 +611,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             tick()
         }
+    }
+
+    /// 0.25: yellow digits; about every 5 s (3–7 s, at random) a small star twinkles beside them for 0.9 s.
+    private func drawTimerText() {
+        guard !timerText.isEmpty, let button = statusItem.button, model.timers.isEmpty == false else { return }
+        let digits: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .semibold),
+            .foregroundColor: NSColor.systemYellow, .baselineOffset: 1]
+        let out = NSMutableAttributedString(string: " ")
+        let age = Date().timeIntervalSince(sparkleAt)
+        var star: NSAttributedString?
+        if age >= 0 && age < 0.9 {
+            let glow = CGFloat(sin(age / 0.9 * .pi))   // grows, then fades
+            star = NSAttributedString(string: "✦", attributes: [
+                .font: NSFont.systemFont(ofSize: sparkleSize * (0.6 + 0.4 * glow)),
+                .foregroundColor: NSColor.systemYellow.withAlphaComponent(glow),
+                .baselineOffset: sparkleLift])
+        } else if age >= 0.9 {
+            sparkleAt = Date().addingTimeInterval(Double.random(in: 3...7))
+            sparkleLift = CGFloat.random(in: -1...6); sparkleSize = CGFloat.random(in: 6...9)
+            sparkleBefore = Bool.random()
+        }
+        let space = NSAttributedString(string: " ", attributes: [.font: NSFont.systemFont(ofSize: 6)])
+        if sparkleBefore { out.append(star ?? space) }
+        out.append(NSAttributedString(string: timerText, attributes: digits))
+        if !sparkleBefore { out.append(star ?? NSAttributedString(string: "")) }
+        button.attributedTitle = out
     }
 
     /// A timer (0.5): the bar says it is set and closes; at the end the Mac plays a sound and a window says so.
