@@ -854,3 +854,6 @@ Environment:
 - Digits and normal sparkle: dynamic orange — day sRGB(0.80, 0.30, 0.00), night sRGB(1.00, 0.58, 0.20).
 - Last 10 s of the next timer: sparkle size ×1.4, systemYellow, next one 0.3 s after the previous ends (≈ every 1.2 s).
 - UserDefaults `timerSparkles` (default true), Settings › The bar toggle id `timerSparkles`; off = no sparkle ever.
+
+## 4.46 Fix (0.26.1)
+- Star drawn into the rocket image (top-right, four-point, 8 pt; 10 pt yellow in last 10 s), alpha = glow; title = digits only; status item length = width of " 00:00" (or " 0:00:00") + 24 pt. Check link amslaunch://timer/<s>. Cause of the bug: growing title overflowed the fixed length and macOS hid the title.

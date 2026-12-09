@@ -41,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var timerLengths: [String: Int] = [:]
     private var timerText = ""                       // 0.25: the yellow digits now shown
     private var sparkleAt = Date.distantFuture       // 0.25: when the next sparkle starts
-    private var sparkleLift: CGFloat = 0, sparkleSize: CGFloat = 7, sparkleBefore = false
+    private var sparkleGlow: CGFloat = 0, sparkleSize: CGFloat = 8, sparkleColour = NSColor.systemOrange
     private var askedForTyping = false
     private let pickerKey = GlobalKey(number: 1)
     private let launcherKey = GlobalKey(number: 2)
@@ -586,8 +586,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let begin = Date()
             shaker = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
                 let wave = sin(Date().timeIntervalSince(begin) / 2.4 * 2 * .pi)
-                self?.statusItem.button?.image = RocketIcon.image(flame: 0.95 + 0.5 * CGFloat(wave))
-                self?.drawTimerText()
+                guard let self else { return }
+                self.drawTimerText()
+                self.statusItem.button?.image = self.rocketWithStar(RocketIcon.image(flame: 0.95 + 0.5 * CGFloat(wave)))
             }
             sparkleAt = Date().addingTimeInterval(Double.random(in: 2...5))
         }
@@ -613,6 +614,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// 0.26.1: the rocket with a small four-point star in its top-right corner, as bright as sparkleGlow.
+    private func rocketWithStar(_ rocket: NSImage) -> NSImage {
+        guard sparkleGlow > 0.01 else { return rocket }
+        let glow = sparkleGlow, size = sparkleSize * (0.6 + 0.4 * glow), colour = sparkleColour
+        let image = NSImage(size: rocket.size, flipped: false) { rect in
+            rocket.draw(in: rect)
+            let c = NSPoint(x: rect.maxX - size / 2, y: rect.maxY - size / 2), r = size / 2, w = r * 0.28
+            let star = NSBezierPath()
+            star.move(to: NSPoint(x: c.x, y: c.y + r))
+            star.line(to: NSPoint(x: c.x + w, y: c.y + w)); star.line(to: NSPoint(x: c.x + r, y: c.y))
+            star.line(to: NSPoint(x: c.x + w, y: c.y - w)); star.line(to: NSPoint(x: c.x, y: c.y - r))
+            star.line(to: NSPoint(x: c.x - w, y: c.y - w)); star.line(to: NSPoint(x: c.x - r, y: c.y))
+            star.line(to: NSPoint(x: c.x - w, y: c.y + w)); star.close()
+            colour.withAlphaComponent(glow).setFill(); star.fill()
+            return true
+        }
+        image.isTemplate = false
+        return image
+    }
+
     /// 0.25: yellow digits; about every 5 s (3–7 s, at random) a small star twinkles beside them for 0.9 s.
     private func drawTimerText() {
         guard !timerText.isEmpty, let button = statusItem.button, model.timers.isEmpty == false else { return }
@@ -624,26 +645,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let digits: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .semibold),
             .foregroundColor: orange, .baselineOffset: 1]
+        // 0.26.1: the star twinkles ON the rocket (top-right corner), never beside the numbers,
+        // so the timer takes only the room of its digits.
         let out = NSMutableAttributedString(string: " ")
+        out.append(NSAttributedString(string: timerText, attributes: digits))
         let age = Date().timeIntervalSince(sparkleAt)
-        var star: NSAttributedString?
-        if !sparkles {
-        } else if age >= 0 && age < 0.9 {
-            let glow = CGFloat(sin(age / 0.9 * .pi))   // grows, then fades
-            let big: CGFloat = lastTen ? 1.4 : 1      // 0.26: last 10 s — bigger, brighter, more often
-            star = NSAttributedString(string: "✦", attributes: [
-                .font: NSFont.systemFont(ofSize: sparkleSize * big * (0.6 + 0.4 * glow)),
-                .foregroundColor: (lastTen ? NSColor.systemYellow : orange).withAlphaComponent(glow),
-                .baselineOffset: sparkleLift])
+        sparkleGlow = 0
+        if sparkles && age >= 0 && age < 0.9 {
+            sparkleGlow = CGFloat(sin(age / 0.9 * .pi))   // grows, then fades
         } else if age >= 0.9 {
             sparkleAt = Date().addingTimeInterval(lastTen ? 0.3 : Double.random(in: 3...7))
-            sparkleLift = CGFloat.random(in: -1...6); sparkleSize = CGFloat.random(in: 6...9)
-            sparkleBefore = Bool.random()
         }
-        let space = NSAttributedString(string: " ", attributes: [.font: NSFont.systemFont(ofSize: 6)])
-        if sparkleBefore { out.append(star ?? space) }
-        out.append(NSAttributedString(string: timerText, attributes: digits))
-        if !sparkleBefore { out.append(star ?? NSAttributedString(string: "")) }
+        sparkleColour = lastTen ? .systemYellow : orange
+        sparkleSize = lastTen ? 10 : 8
+        let widest = NSMutableAttributedString(string: " ")
+        widest.append(NSAttributedString(string: timerText.count > 5 ? "0:00:00" : "00:00", attributes: digits))
+        let room = (widest.size().width + 24).rounded(.up)
+        if abs(statusItem.length - room) > 0.5 { statusItem.length = room }
         button.attributedTitle = out
     }
 
@@ -953,6 +971,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "newkey":   // for pictures: the editor for a new key
             openSettings(page: "keys")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("newKey"), object: nil) }
+        case "timer": startTimer(Int(part ?? "") ?? 15)   // check link (0.26.1): amslaunch://timer/15 starts a 15 s timer
         case "speedwindow": openSpeedWindow()   // check link: opens the Speed window
         case "speedexport": model.exportSpeedLog()   // check link: same as the Export all to iCloud button
         case "card": if part == "close" { card.hide() } else { card.show(sticky: true) }
