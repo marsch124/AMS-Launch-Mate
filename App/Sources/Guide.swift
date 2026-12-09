@@ -96,7 +96,7 @@ enum GuideData {
             GuideLine("\"Trace the way\" shows the route to the internet, hop by hop (about 10 seconds); \"Earlier speed tests\" keeps the last 10."),
             GuideLine("Type ip, wifi, net or ping for blue lines with your Wi-Fi signal, addresses (also the router and the DNS server) and ping."),
             GuideLine("Type timer 3 for a 3 minute timer; timer 30s or timer 2h also work, and so do 10m, 2h or 90 sec alone."),
-            GuideLine("While a timer runs, the time left shows in small dark orange numbers beside the rocket; a little star twinkles on the rocket about every 5 seconds, and every second in the last 10 seconds (switch: Settings › The bar › Sparkles)."),
+            GuideLine("While a timer runs, the time left shows in small dark orange numbers beside the rocket; a little star twinkles on the rocket about every 5 seconds and a tiny one above the numbers every 2 to 5 seconds, and every second in the last 10 seconds (switch: Settings › The bar › Sparkles)."),
             GuideLine("A timer that ended while the app was closed still tells you when you open it again."),
         ]),
         GuidePart(title: "Apple Shortcuts", symbol: "square.2.layers.3d", colour: Palette.colour(for: .command), picture: "guide-shortcuts", lines: [
@@ -287,6 +287,13 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.27", date: "9 December 2026", sections: [
+            ("New", [
+                "Stars above the numbers. Before (0.26.1): one star, on the rocket. Now: also a tiny star twinkles just above the timer numbers, at a random place, every 2 to 5 seconds (in the last 10 seconds, almost all the time, in yellow). The timer is no wider: still about 45 points.",
+                "The Sparkles switch in Settings › The bar turns both stars off.",
+                "How it works: the timer line names the new star. Signs in this app: no new sign.",
+            ]),
+        ]),
         Release(version: "0.26.1", date: "9 December 2026", sections: [
             ("Fixed", [
                 "Timer numbers vanished when a star was due, and no star showed. Before (0.25–0.26): the star made the text wider than its space, so the Mac hid all of it. Now: the star is drawn on the rocket, and the space is measured from the numbers so nothing is cut.",

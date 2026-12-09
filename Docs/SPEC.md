@@ -857,3 +857,6 @@ Environment:
 
 ## 4.46 Fix (0.26.1)
 - Star drawn into the rocket image (top-right, four-point, 8 pt; 10 pt yellow in last 10 s), alpha = glow; title = digits only; status item length = width of " 00:00" (or " 0:00:00") + 24 pt. Check link amslaunch://timer/<s>. Cause of the bug: growing title overflowed the fixed length and macOS hid the title.
+
+## 4.47 Star above the digits (0.27)
+- Status item shows ONE image (imageOnly, title empty): rocket (with its corner star) + digits + a 4-point star r≈2.6 pt at the top edge, x random 10–90 % over the digits, 0.8 s twinkle, next 2–5 s later (0.2 s in the last 10 s). Same colour as the corner star; off with `timerSparkles`. Width unchanged.

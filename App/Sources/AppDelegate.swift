@@ -42,6 +42,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var timerText = ""                       // 0.25: the yellow digits now shown
     private var sparkleAt = Date.distantFuture       // 0.25: when the next sparkle starts
     private var sparkleGlow: CGFloat = 0, sparkleSize: CGFloat = 8, sparkleColour = NSColor.systemOrange
+    private var timerTitle = NSAttributedString()      // 0.27: the digits, drawn into the menu bar picture
+    private var aboveAt = Date.distantFuture, aboveX: CGFloat = 0.5, aboveGlow: CGFloat = 0   // 0.27: star above the digits
     private var askedForTyping = false
     private let pickerKey = GlobalKey(number: 1)
     private let launcherKey = GlobalKey(number: 2)
@@ -581,22 +583,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let long = next.timeIntervalSinceNow >= 3600
         statusItem.button?.font = .monospacedDigitSystemFont(ofSize: 9, weight: .medium)
         statusItem.length = long ? 70 : 52   // 0.25: smaller digits (9 pt, was 11) + room for a sparkle
-        statusItem.button?.imagePosition = .imageLeft
+        statusItem.button?.imagePosition = .imageOnly   // 0.27: rocket, digits and stars are one picture
+        statusItem.button?.title = ""
         if shaker == nil {   // the flame slowly stretches and shrinks while a timer runs (one breath = 2.4 s)
             let begin = Date()
             shaker = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
                 let wave = sin(Date().timeIntervalSince(begin) / 2.4 * 2 * .pi)
                 guard let self else { return }
                 self.drawTimerText()
-                self.statusItem.button?.image = self.rocketWithStar(RocketIcon.image(flame: 0.95 + 0.5 * CGFloat(wave)))
+                self.statusItem.button?.image = self.timerPicture(self.rocketWithStar(RocketIcon.image(flame: 0.95 + 0.5 * CGFloat(wave))))
             }
             sparkleAt = Date().addingTimeInterval(Double.random(in: 2...5))
+            aboveAt = Date().addingTimeInterval(Double.random(in: 1...3))
         }
         func tick() {
             let left = max(0, Int(next.timeIntervalSinceNow.rounded(.up)))
             let t = left >= 3600 ? String(format: "%d:%02d:%02d", left / 3600, left % 3600 / 60, left % 60) : String(format: "%d:%02d", left / 60, left % 60)
             timerText = t
-            statusItem.button?.alignment = .left
             drawTimerText()
         }
         tick()
@@ -658,11 +661,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         sparkleColour = lastTen ? .systemYellow : orange
         sparkleSize = lastTen ? 10 : 8
+        // 0.27: a second, smaller star twinkles just above the digits, at a random place, every 2–5 s.
+        let aAge = Date().timeIntervalSince(aboveAt)
+        aboveGlow = 0
+        if sparkles && aAge >= 0 && aAge < 0.8 {
+            aboveGlow = CGFloat(sin(aAge / 0.8 * .pi))
+        } else if aAge >= 0.8 {
+            aboveAt = Date().addingTimeInterval(lastTen ? 0.2 : Double.random(in: 2...5))
+            aboveX = CGFloat.random(in: 0.1...0.9)
+        }
         let widest = NSMutableAttributedString(string: " ")
         widest.append(NSAttributedString(string: timerText.count > 5 ? "0:00:00" : "00:00", attributes: digits))
         let room = (widest.size().width + 24).rounded(.up)
         if abs(statusItem.length - room) > 0.5 { statusItem.length = room }
-        button.attributedTitle = out
+        timerTitle = out
+        _ = button
+    }
+
+    /// 0.27: one picture — the rocket on the left, the digits beside it, and the small star above the digits.
+    private func timerPicture(_ rocket: NSImage) -> NSImage {
+        let text = timerTitle, textSize = text.size()
+        let width = (rocket.size.width + textSize.width).rounded(.up), height: CGFloat = 22
+        let glow = aboveGlow, colour = sparkleColour, x0 = rocket.size.width, fx = aboveX
+        let image = NSImage(size: NSSize(width: width, height: height), flipped: false) { rect in
+            rocket.draw(in: NSRect(x: 0, y: (height - rocket.size.height) / 2, width: rocket.size.width, height: rocket.size.height))
+            text.draw(at: NSPoint(x: x0, y: (height - textSize.height) / 2 - 1))
+            if glow > 0.01 {
+                let r = 2.6 * (0.6 + 0.4 * glow), w = r * 0.28
+                let c = NSPoint(x: x0 + 4 + (textSize.width - 6) * fx, y: height - r - 0.5)
+                let star = NSBezierPath()
+                star.move(to: NSPoint(x: c.x, y: c.y + r))
+                star.line(to: NSPoint(x: c.x + w, y: c.y + w)); star.line(to: NSPoint(x: c.x + r, y: c.y))
+                star.line(to: NSPoint(x: c.x + w, y: c.y - w)); star.line(to: NSPoint(x: c.x, y: c.y - r))
+                star.line(to: NSPoint(x: c.x - w, y: c.y - w)); star.line(to: NSPoint(x: c.x - r, y: c.y))
+                star.line(to: NSPoint(x: c.x - w, y: c.y + w)); star.close()
+                colour.withAlphaComponent(glow).setFill(); star.fill()
+            }
+            return true
+        }
+        image.isTemplate = false
+        return image
     }
 
     /// A timer (0.5): the bar says it is set and closes; at the end the Mac plays a sound and a window says so.
