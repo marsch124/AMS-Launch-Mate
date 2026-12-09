@@ -287,6 +287,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.27.1", date: "9 December 2026", sections: [
+            ("Changed", [
+                "The tiny star above the timer numbers sits a little lower. Before: right at the top edge of the menu bar. Now: 1.5 points lower, closer to the numbers; the numbers did not move.",
+            ]),
+        ]),
         Release(version: "0.27", date: "9 December 2026", sections: [
             ("New", [
                 "Stars above the numbers. Before (0.26.1): one star, on the rocket. Now: also a tiny star twinkles just above the timer numbers, at a random place, every 2 to 5 seconds (in the last 10 seconds, almost all the time, in yellow). The timer is no wider: still about 45 points.",

@@ -688,7 +688,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             text.draw(at: NSPoint(x: x0, y: (height - textSize.height) / 2 - 1))
             if glow > 0.01 {
                 let r = 2.6 * (0.6 + 0.4 * glow), w = r * 0.28
-                let c = NSPoint(x: x0 + 4 + (textSize.width - 6) * fx, y: height - r - 0.5)
+                let c = NSPoint(x: x0 + 4 + (textSize.width - 6) * fx, y: height - r - 2)   // 0.27.1: 1.5 pt lower, still clear of the digits
                 let star = NSBezierPath()
                 star.move(to: NSPoint(x: c.x, y: c.y + r))
                 star.line(to: NSPoint(x: c.x + w, y: c.y + w)); star.line(to: NSPoint(x: c.x + r, y: c.y))
