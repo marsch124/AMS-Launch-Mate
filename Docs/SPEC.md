@@ -861,4 +861,5 @@ Environment:
 ## 4.47 Star above the digits (0.27)
 - Status item shows ONE image (imageOnly, title empty): rocket (with its corner star) + digits + a 4-point star r≈2.6 pt at the top edge, x random 10–90 % over the digits, 0.8 s twinkle, next 2–5 s later (0.2 s in the last 10 s). Same colour as the corner star; off with `timerSparkles`. Width unchanged.
 
+- 0.27.2: Hyper own key: HyperTap callback only decides (swallow) and returns; `run(key)` is queued with DispatchQueue.main.async; `saveUses` runs on a utility queue.
 - 0.27.1: star-above centre y = height − r − 2 (was − 0.5).

@@ -225,7 +225,9 @@ final class OwnKeyCenter {
         guard !paused, let key = model.library.activeKeys.first(where: {
             $0.key?.keyCode == keyCode && $0.key?.isHyper == true
         }) else { return false }
-        run(key)
+        // 0.27.2: the key watcher must answer the Mac at once — every key on the Mac waits for it.
+        // The work (opening, speaking, noting the use) runs just after, not inside the watcher.
+        DispatchQueue.main.async { [weak self] in self?.run(key) }
         return true
     }
 

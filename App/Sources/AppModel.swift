@@ -200,9 +200,11 @@ final class AppModel: ObservableObject {
     /// Called now and then while a save problem shows.
     func retrySave() { if saveProblem != nil { save() } }
 
+    nonisolated static let usesQueue = DispatchQueue(label: "uses", qos: .utility)   // one at a time, in order
     func notePick(_ key: String, typed: String = "") {
         uses.note(key, typed: typed)
-        if !AppModel.isDemo { store.saveUses(uses) }
+        // 0.27.2: written in the background, so a key press never waits for the disk.
+        if !AppModel.isDemo { let store = store, uses = uses; AppModel.usesQueue.async { store.saveUses(uses) } }
     }
 
     // MARK: Snippets, links, short names (nothing is deleted: Remove hides, Bring back shows again)

@@ -287,6 +287,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.27.2", date: "10 December 2026", sections: [
+            ("Fixed", [
+                "Hyper keys were very slow. Before: the app first did the key's job and wrote a note to the disk, and the whole keyboard waited for that. Now: the key is let go at once and the job runs a moment later.",
+            ]),
+        ]),
         Release(version: "0.27.1", date: "9 December 2026", sections: [
             ("Changed", [
                 "The tiny star above the timer numbers sits a little lower. Before: right at the top edge of the menu bar. Now: 1.5 points lower, closer to the numbers; the numbers did not move.",
