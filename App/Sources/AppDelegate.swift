@@ -847,6 +847,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if HandOverApp.status == .notInstalled { NSSound.beep(); return }
             bar.close()
             askHandOver(link: nil)
+        case .iPadScreen(let on):
+            bar.state.noteTone = .busy
+            bar.state.note = on ? "Starting the iPad screen…" : "Stopping the iPad screen…"
+            if AppModel.isDemo { bar.flash(on ? "iPad is your second screen" : "iPad is an iPad again"); return }
+            SidecarIO.set(on: on) { [weak self] ok, words in
+                guard let self, self.bar.isOpen else { if !ok { NSSound.beep() }; return }
+                self.bar.flash(words, tone: ok ? .good : .warn)
+            }
         }
     }
 

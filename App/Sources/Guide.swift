@@ -287,6 +287,14 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.28", date: "11 December 2026", sections: [
+            ("New", [
+                "Type ipadext and press Return: the iPad near this Mac becomes an extended screen (Sidecar). Before: System Settings › Displays, or Control Centre › Screen Mirroring. Now: one line in the bar.",
+                "Type ipadoff and press Return: the iPad is an iPad again.",
+                "Typing ipad or sidecar finds both lines.",
+                "The bar says what happened: \"iPad mini is your second screen\", or in amber why not (for example no iPad found — it must be awake, near, with Wi-Fi and Bluetooth on).",
+            ]),
+        ]),
         Release(version: "0.27.2", date: "10 December 2026", sections: [
             ("Fixed", [
                 "Hyper keys were very slow. Before: the app first did the key's job and wrote a note to the disk, and the whole keyboard waited for that. Now: the key is let go at once and the job runs a moment later.",
@@ -796,6 +804,7 @@ enum GuideData {
                 "⌘↩ does the other thing: an app is shown in Finder, a link's address is copied, a snippet's text is copied.",
                 "With nothing typed, the bar shows what you picked most.",
                 "Four Mac commands: Sleep, Lock the Mac, Empty the Bin and Quit all apps. The last two ask first. A fifth line opens Launch Mate's settings. \"Fans full speed for 1 minute\" asks AMS Fan Menu (type fan). Type capture or hand over for six AMS Hand Over Mac lines: capture an area, a window, the full screen or text, repeat the last area, or open the app.",
+                "ipadext makes the iPad near the Mac an extended screen; ipadoff gives it back.",
                 "A sum, a unit, a currency or a time zone gets its answer as you type, in a blue line on top. ↩ copies it.",
                 "Sums: + − × ÷ ^, brackets, and percent (15% of 240, or 240 + 15%). Decimal comma or point, and spaces between thousands, both work.",
                 "Units: length, weight, volume, speed, area, time and temperature (5 km in mi, 70 kg in lb, 20 c in f).",

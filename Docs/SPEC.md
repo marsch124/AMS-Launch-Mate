@@ -190,6 +190,13 @@ Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as
 
 - Bar command "Fans full speed for 1 minute" (id `fanfull`, finds: fan, fans, cool, full, boost, hot). ↩ posts the distributed notification `com.schabbauer.AMSFanMenu.choose` with object `full:60` (AMS Fan Menu's timed-wish contract: full speed 60 s, then Automatic). If AMS Fan Menu (`com.schabbauer.AMSFanMenu`) is not running it is opened and the wish is sent 2.5 s later. The bar closes. Nothing else is shown; AMS Fan Menu's mark turns blue. 0.11.1: a second line, "Fans full speed for 10 minutes" (id `fanfull10`, `full:600`).
 
+### 4.12d2 iPad as extended screen (0.28)
+
+- Two bar commands. "iPad as extended screen" (id `ipadext`, symbol ipad.landscape, finds: ipadext, ipad, sidecar, extended screen, second screen, extend) and "iPad screen off" (id `ipadoff`, ipad.slash, finds: ipadoff, ipad, sidecar, disconnect). `MacAction.Does.iPadScreen(on:)`. Data test `testIPadScreenFoundByIpadext`.
+- `SidecarIO` (App/Sources/Sidecar.swift) loads the Mac's private `SidecarCore.framework`, `SidecarDisplayManager.sharedManager`. On: if `connectedDevices` has one → "<name> is already your second screen"; else `connectToDevice:completion:` with the first of `devices`; none → amber "No iPad found — is it awake, near, with Wi-Fi and Bluetooth on?". Off: `disconnectFromDevice:completion:` with the first connected one; none → "No iPad screen was on". Framework or selector missing (future macOS) → amber "This Mac cannot start Sidecar from here".
+- The bar stays open with the busy note "Starting the iPad screen…" / "Stopping the iPad screen…", then flashes the answer (good: "<name> is your second screen" / "<name> is an iPad again"; error: amber with the system's words). No answer in 20 s → amber "<name> did not answer within 20 seconds". Bar already closed + error → beep. Demo mode answers without touching Sidecar.
+- Extended vs mirrored is what macOS remembers for that iPad (extended by default; checked 11 Dec on his MacBook with the iPad mini: "Sidecar Display", Mirror Off).
+
 ### 4.12e AMS Hand Over Mac lines (0.18)
 
 - Six bar commands, all found by the same words: capture, screenshot, hand over, handover, quick mark (not single words such as mark, area, shot, snip: they would stand above apps starting with them). Order, always: 1 "Capture area" (`handovercapture`, camera.viewfinder, link `amshandover://capture/area`), 2 "Open AMS Hand Over Mac" (`handoveropen`, tray), 3 "Capture window" (`handoverwindow`, macwindow, `…/window`), 4 "Capture full screen" (`handoverfull`, rectangle.dashed, `…/full`), 5 "Text capture" (`handovertext`, text.viewfinder, `…/text`), 6 "Repeat last area" (`handoverrepeat`, arrow.counterclockwise, `…/repeat`).

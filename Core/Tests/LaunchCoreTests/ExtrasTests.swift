@@ -40,6 +40,14 @@ final class ExtrasTests: XCTestCase {
         XCTAssertEqual(MacAction.fanFull10.does, .fanFull(seconds: 600))
     }
 
+    func testIPadScreenFoundByIpadext() {
+        let lines = MacAction.all(cleanShot: false).map(\.candidate)
+        XCTAssertEqual(Ranking.results(typed: "ipadext", candidates: lines, uses: Uses()).first?.title, "iPad as extended screen")
+        XCTAssertEqual(Ranking.results(typed: "ipadoff", candidates: lines, uses: Uses()).first?.title, "iPad screen off")
+        XCTAssertEqual(MacAction.iPadExtend.does, .iPadScreen(on: true))
+        XCTAssertEqual(MacAction.iPadOff.does, .iPadScreen(on: false))
+    }
+
     func testHandOverLinesKeepTheirOrder() {
         let lines = MacAction.all(cleanShot: false).map(\.candidate)
         let order = ["Capture area", "Open AMS Hand Over Mac", "Capture window", "Capture full screen", "Text capture", "Repeat last area"]

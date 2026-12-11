@@ -106,6 +106,8 @@ public struct MacAction: Equatable, Identifiable {
         case handOverCapture(link: String)
         /// AMS Hand Over Mac: open it / bring its window up.
         case handOverOpen
+        /// The iPad as a second screen (Sidecar): on = extended screen, off = back to an iPad (0.28).
+        case iPadScreen(on: Bool)
     }
     /// "cleanshot.capture-area", "settings.bluetooth", "daynight".
     public let id: String
@@ -200,6 +202,14 @@ public struct MacAction: Equatable, Identifiable {
                                             detail: "AMS Fan Menu · then the Mac decides again", symbol: "fan",
                                             also: ["fan", "fans", "cool", "full", "cooling", "boost", "hot", "long"], does: .fanFull(seconds: 600))
 
+    /// 0.28: the iPad as an extended screen without System Settings (his "ipadext").
+    public static let iPadExtend = MacAction(id: "ipadext", title: "iPad as extended screen",
+                                             detail: "Sidecar · the iPad near this Mac becomes a second screen", symbol: "ipad.landscape",
+                                             also: ["ipadext", "ipad", "sidecar", "extended screen", "second screen", "extend"], does: .iPadScreen(on: true))
+    public static let iPadOff = MacAction(id: "ipadoff", title: "iPad screen off",
+                                          detail: "Sidecar · the iPad is an iPad again", symbol: "ipad.slash",
+                                          also: ["ipadoff", "ipad", "sidecar", "disconnect"], does: .iPadScreen(on: false))
+
     /// The words that find all six AMS Hand Over Mac lines (0.18). Their order is the rank (1 to 6).
     static let handOverWords = ["capture", "screenshot", "hand over", "handover", "quick mark"]
 
@@ -228,7 +238,7 @@ public struct MacAction: Equatable, Identifiable {
 
     /// Every action the bar offers; CleanShot's only when it is on the Mac.
     public static func all(cleanShot: Bool) -> [MacAction] {
-        [ownSettings, fanFull, fanFull10, handOverCapture, handOverOpen, handOverWindow, handOverFull, handOverText, handOverRepeat, dayNight, speedTest, newSnippet] + (cleanShot ? Self.cleanShot : []) + settingsPages
+        [ownSettings, iPadExtend, iPadOff, fanFull, fanFull10, handOverCapture, handOverOpen, handOverWindow, handOverFull, handOverText, handOverRepeat, dayNight, speedTest, newSnippet] + (cleanShot ? Self.cleanShot : []) + settingsPages
     }
 }
 
