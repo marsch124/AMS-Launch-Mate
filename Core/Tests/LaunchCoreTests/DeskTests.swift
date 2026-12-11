@@ -42,4 +42,23 @@ final class DeskTests: XCTestCase {
             XCTAssertEqual(Ranking.results(typed: typed, candidates: lines, uses: Uses()).first?.title, title, typed)
         }
     }
+
+    func testPlacesAndRememberedParts() {
+        let area = CGRect(x: 0, y: 80, width: 1500, height: 900)
+        XCTAssertEqual(DeskSetup.Place.leftHalf.rect(in: area, remembered: nil), CGRect(x: 0, y: 80, width: 750, height: 900))
+        XCTAssertEqual(DeskSetup.Place.rightTwoThirds.rect(in: area, remembered: nil), CGRect(x: 500, y: 80, width: 1000, height: 900))
+        XCTAssertNil(DeskSetup.Place.leave.rect(in: area, remembered: nil))
+        let window = CGRect(x: 150, y: 170, width: 750, height: 450)
+        let parts = DeskSetup.Place.parts(of: window, in: area)
+        XCTAssertEqual(parts, [0.1, 0.1, 0.5, 0.5])
+        XCTAssertEqual(DeskSetup.Place.remembered.rect(in: area, remembered: parts), window)
+    }
+
+    func testOldDeskAppStartsWhereItOpens() throws {
+        let json = #"{"id":"d","name":"Work","apps":[{"path":"/Applications/Mail.app","onIPad":true}]}"#
+        let d = try JSONDecoder().decode(DeskSetup.self, from: Data(json.utf8))
+        XCTAssertEqual(d.apps.first?.place, .leave)
+        XCTAssertTrue(d.apps[0].needsWindow(iPadExtended: true))
+        XCTAssertFalse(d.apps[0].needsWindow(iPadExtended: false))
+    }
 }

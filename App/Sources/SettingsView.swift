@@ -1873,6 +1873,7 @@ private struct DeskEditor: View {
     @State private var choice: String?
     @State private var brightnessOn: Bool
     @State private var level: Double
+    @State private var rememberNote: String?
     let isNew: Bool
 
     init(model: AppModel, desk: DeskSetup, isNew: Bool) {
@@ -1930,16 +1931,33 @@ private struct DeskEditor: View {
                     Text(app.name).font(.body).lineLimit(1)
                     Spacer()
                     Picker("", selection: $app.onIPad) {
-                        Text("Mac screen").tag(false)
+                        Text("Mac").tag(false)
                         Text("iPad").tag(true)
                     }
-                    .pickerStyle(.segmented).frame(width: 170)
+                    .pickerStyle(.segmented).frame(width: 110)
                     .disabled(draft.iPad != .extended)
+                    // 0.30: where its window goes on that screen.
+                    Picker("", selection: $app.place) {
+                        ForEach(DeskSetup.Place.allCases.filter { $0 != .remembered || app.frame != nil || app.place == .remembered }, id: \.self) { p in
+                            Label(p.words, systemImage: p.symbol).tag(p)
+                        }
+                    }
+                    .frame(width: 170)
+                    .accessibilityIdentifier("deskPlace-\(app.name)")
                     Button { draft.apps.removeAll { $0.path == app.path } } label: {
                         Label("Take out", systemImage: "minus.circle")
                     }
                     .buttonStyle(.borderless).controlSize(.small)
                 }
+            }
+            if !draft.apps.isEmpty {
+                HStack(spacing: 8) {
+                    Button(action: rememberLayout) { Label("Use how the windows are now", systemImage: "pin") }
+                        .buttonStyle(.bordered).tint(Palette.desks).accessibilityIdentifier("deskRemember")
+                    if let rememberNote { Text(rememberNote).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+                }
+                Text("Arrange the open apps' windows by hand, then press it: each gets \"As you placed it\".")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if draft.iPad != .extended, draft.apps.contains(where: \.onIPad) {
                 Text("Apps go to the iPad only when the iPad is an extended screen.").font(.caption).foregroundStyle(.secondary)
@@ -1949,7 +1967,7 @@ private struct DeskEditor: View {
                         saveID: "saveDesk", onSave: save, onCancel: { dismiss() })
         }
         .padding(14)
-        .frame(width: 520)
+        .frame(width: 640)
         .sheet(isPresented: $choosing) {
             VStack(alignment: .leading, spacing: 8) {
                 Label("Add app", systemImage: "plus").font(.title3.bold()).foregroundStyle(Palette.desks)
@@ -1962,6 +1980,30 @@ private struct DeskEditor: View {
             .padding(14).frame(width: 380)
         }
     }
+
+    /// 0.30: each open app's window place (as parts of its screen) and screen become its place.
+    private func rememberLayout() {
+        guard AXIsProcessTrusted() else { rememberNote = "Needs Accessibility — Settings › Permissions"; return }
+        var notOpen: [String] = [], done = 0
+        let pad = WindowPlacer.screen(iPad: true)
+        for i in draft.apps.indices {
+            let app = draft.apps[i]
+            guard let running = WindowPlacer.running(path: app.path), let frame = WindowPlacer.frame(pid: running.processIdentifier) else {
+                notOpen.append(app.name); continue
+            }
+            let mid = NSPoint(x: frame.midX, y: frame.midY)
+            let onPad = pad.map { $0.frame.contains(mid) } ?? false
+            guard let screen = onPad ? pad : (NSScreen.screens.first { $0.frame.contains(mid) } ?? NSScreen.screens.first) else { continue }
+            if !onPad, screen != NSScreen.screens.first { notOpen.append("\(app.name) (on another screen)"); continue }
+            draft.apps[i].onIPad = onPad
+            draft.apps[i].frame = DeskSetup.Place.parts(of: frame, in: screen.visibleFrame)
+            draft.apps[i].place = .remembered
+            done += 1
+        }
+        if onPadCount > 0, draft.iPad != .extended { draft.iPad = .extended }
+        rememberNote = "\(done) remembered" + (notOpen.isEmpty ? "" : " · not open: " + notOpen.joined(separator: ", "))
+    }
+    private var onPadCount: Int { draft.apps.filter(\.onIPad).count }
 
     private func save() {
         var d = draft

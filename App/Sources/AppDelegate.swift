@@ -1000,43 +1000,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         screens { [weak self] in
             guard let self else { return }
             if let b = desk.brightness, !ScreenBrightness.set(b) { problems.append("brightness") }
-            let padApps = desk.iPad == .extended ? desk.apps.filter(\.onIPad) : []
-            if !padApps.isEmpty, !AXIsProcessTrusted() { problems.append("windows need Accessibility (Settings › Permissions)") }
-            var waiting = padApps.count
+            let extended = desk.iPad == .extended
+            let waitApps = desk.apps.filter { $0.needsWindow(iPadExtended: extended) }
+            if !waitApps.isEmpty, !AXIsProcessTrusted() { problems.append("windows need Accessibility (Settings › Permissions)") }
+            var waiting = AXIsProcessTrusted() ? waitApps.count : 0
+            var finished = false
             let finish = { [weak self] in
-                guard let self else { return }
+                guard let self, !finished else { return }
+                finished = true
                 self.answer(problems.isEmpty, "\(desk.title) is ready",
                             else: "\(desk.title): " + problems.joined(separator: ", "))
             }
+            func oneDone() { waiting -= 1; if waiting <= 0 { finish() } }
             for app in desk.apps {
-                let url = URL(fileURLWithPath: app.path)
+                let waits = waiting > 0 && waitApps.contains(app)
                 guard FileManager.default.fileExists(atPath: app.path) else {
                     problems.append("\(app.name) is not on this Mac")
-                    if padApps.contains(app) { waiting -= 1 }
+                    if waits { oneDone() }
                     continue
                 }
-                let config = NSWorkspace.OpenConfiguration()
-                NSWorkspace.shared.openApplication(at: url, configuration: config) { running, _ in
-                    guard padApps.contains(app), AXIsProcessTrusted() else { return }
+                NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: app.path), configuration: NSWorkspace.OpenConfiguration()) { running, _ in
+                    guard waits else { return }
                     DispatchQueue.main.async {
-                        guard let pid = running?.processIdentifier else {
-                            problems.append("\(app.name) did not open"); waiting -= 1; if waiting == 0 { finish() }; return
-                        }
-                        // Wait up to 10 s for its window.
+                        guard let pid = running?.processIdentifier else { problems.append("\(app.name) did not open"); oneDone(); return }
+                        let toPad = app.onIPad && extended
+                        // Wait up to 10 s for its window, then put it in place.
                         var tries = 0
-                        func move() {
-                            if SidecarIO.moveWindows(pid: pid, onlyFront: false) { waiting -= 1; if waiting == 0 { finish() }; return }
+                        func put() {
+                            if Self.putWindow(app, pid: pid, onIPad: toPad) { oneDone(); return }
                             tries += 1
-                            if tries > 20 { problems.append("\(app.name) had no window"); waiting -= 1; if waiting == 0 { finish() }; return }
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: move)
+                            if tries > 20 { problems.append("\(app.name) had no window"); oneDone(); return }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: put)
                         }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: move)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: put)
                     }
                 }
             }
-            if !AXIsProcessTrusted() { waiting = 0 }
             if waiting <= 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { finish() } }
         }
+    }
+
+    /// 0.30: one app's windows to its screen and place. iPad + "Where it opens" = top left of the iPad, shrunk to fit (as 0.29).
+    nonisolated private static func putWindow(_ app: DeskSetup.App, pid: pid_t, onIPad: Bool) -> Bool {
+        if app.place == .leave { return onIPad ? SidecarIO.moveWindows(pid: pid, onlyFront: false) : true }
+        guard let screen = WindowPlacer.screen(iPad: onIPad),
+              let rect = app.place.rect(in: screen.visibleFrame, remembered: app.frame) else { return false }
+        return WindowPlacer.place(pid: pid, at: rect)
     }
 
     /// AMS Hand Over Mac (0.18). Capture lines: their link amshandover://capture/area, /window, /full, /text or /repeat (from its 0.20); an older

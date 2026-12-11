@@ -110,6 +110,9 @@ enum GuideData {
             GuideLine("Settings › Desk setups: a name, the iPad, its side, the brightness and the apps."),
             GuideLine("Each app opens on the Mac screen or on the iPad; the iPad works only with Extended screen."),
             GuideLine("Type desk and press Return on a setup: everything is done in order, then the bar says it is ready."),
+            GuideLine("Each app has a Place: Where it opens, Full screen, Left half, Right half, Left third, Right two thirds, or As you placed it."),
+            GuideLine("Use how the windows are now: arrange the windows by hand, press it, and Launch Mate remembers them. It needs Accessibility."),
+            GuideLine("Apps that are not open are left as they were, and the page tells you which."),
             GuideLine("A step that fails shows in amber. Setups follow you to your other Mac through iCloud."),
         ]),
         GuidePart(title: "Apple Shortcuts", symbol: "square.2.layers.3d", colour: Palette.colour(for: .command), picture: "guide-shortcuts", lines: [
@@ -301,6 +304,24 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.30", date: "11 December 2026", sections: [
+            ("New", [
+                "Each app in a desk setup has a new menu, Place. Choices: Where it opens, Full screen, Left half, Right half, Left third, Right two thirds, As you placed it. Before: apps opened wherever they wanted. Now: each one lands in its place.",
+                "Place works on the Mac screen. For apps set to the iPad it works on the iPad screen.",
+                "The sizes use the part of the screen you can really use: below the menu bar and beside the Dock.",
+                "New button in the desk setup page: Use how the windows are now. Arrange the windows by hand, then press it.",
+                "For every app of the setup that is open, Launch Mate remembers where its window is and on which screen (Mac or iPad). Its Place becomes As you placed it.",
+                "The place is kept as parts of the screen, so it also fits a different screen size.",
+                "Apps that are not open are left as they were. The page says which ones.",
+                "The button needs the Accessibility permission (Settings › Permissions).",
+                "When the desk runs, each app with a place, or on the iPad, gets up to 10 seconds to show its window. Then all its windows are put in their place.",
+            ]),
+            ("Changed", [
+                "The summary line of a desk setup also says how many apps are placed. Before: \"iPad extended, right · 3 apps (1 on the iPad)\". Now: \"iPad extended, right · 3 apps (1 on the iPad, 2 placed)\".",
+                "Your old desk setups work as before: every app starts on Where it opens.",
+                "The shared iCloud file is still format 4.",
+            ]),
+        ]),
         Release(version: "0.29.1", date: "11 December 2026", sections: [
             ("Fixed", [
                 "A desk setup with \"Extended screen\" left the iPad mirroring. Before: when the iPad was mirroring, Launch Mate could not find its screen, so it never stopped the mirroring. Now: it finds the iPad's screen and makes it a second screen, on the side you chose.",

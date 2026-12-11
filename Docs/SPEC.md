@@ -210,6 +210,16 @@ Matching is on the name, so "blue" finds Bluetooth. An ampersand may be typed as
 - Bar: typing "desk" lists one line per setup "Desk: <name>" (candidate id `desk:<id>`) with a summary such as "iPad extended, right · brightness 60 % · 3 apps (1 on the iPad)", plus "New desk setup" (`desk:new`, opens the page).
 - ↩ runs the setup in order: iPad, side, brightness, open the apps, then move the iPad apps' windows (waits up to 10 s per app for its window). The bar shows "Setting up Desk: <name>…", then "Desk: <name> is ready", or in amber the step that failed.
 
+### 4.12d4 Window places in desk setups (0.30)
+
+- Model (Core/Sources/LaunchCore/Desk.swift): `DeskSetup.Place` enum (`leave`, `full`, `leftHalf`, `rightHalf`, `leftThird`, `rightTwoThirds`, `remembered`), default `leave`. Each desk app gets `App.place` and `App.frame` (`[x, y, width, height]`, 0…1 parts of the screen's `visibleFrame`, bottom-left origin, 3 decimals; only used with `remembered`). File format stays 4. Old setups decode with `place = leave`, so they behave as before.
+- Sizes use the screen's `visibleFrame` (below the menu bar, beside the Dock). `Place.rect(in:remembered:)` turns a place into a rectangle in a given visible frame; `Place.parts(of:in:)` turns a window rectangle into the 0…1 parts.
+- Works on the Mac screen and, for apps with `onIPad`, on the iPad screen.
+- Editor: each app has a "Place" menu: Where it opens (leave) · Full screen · Left half · Right half · Left third · Right two thirds · As you placed it.
+- Button "Use how the windows are now": for every app of the setup that is open, reads its window's frame (Accessibility), finds the screen it is on (Mac or iPad, sets `onIPad`), stores `frame` as parts of that screen's visible frame, and sets `place = remembered`. Apps that are not open keep their place and frame; the editor lists them by name. Needs the Accessibility permission (Settings › Permissions).
+- Running the desk (↩ on "Desk: <name>"): after opening the apps, each app with a place other than `leave`, or with `onIPad`, waits up to 10 s for its window, then all its windows are put in their place on the chosen screen.
+- Bar summary also counts placed apps, e.g. "iPad extended, right · 3 apps (1 on the iPad, 2 placed)".
+
 ### 4.12e AMS Hand Over Mac lines (0.18)
 
 - Six bar commands, all found by the same words: capture, screenshot, hand over, handover, quick mark (not single words such as mark, area, shot, snip: they would stand above apps starting with them). Order, always: 1 "Capture area" (`handovercapture`, camera.viewfinder, link `amshandover://capture/area`), 2 "Open AMS Hand Over Mac" (`handoveropen`, tray), 3 "Capture window" (`handoverwindow`, macwindow, `…/window`), 4 "Capture full screen" (`handoverfull`, rectangle.dashed, `…/full`), 5 "Text capture" (`handovertext`, text.viewfinder, `…/text`), 6 "Repeat last area" (`handoverrepeat`, arrow.counterclockwise, `…/repeat`).

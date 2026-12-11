@@ -167,6 +167,67 @@ extension SidecarIO {
     }
 }
 
+// MARK: 0.30 — windows in their places (desk setups)
+
+enum WindowPlacer {
+    static func number(of screen: NSScreen) -> CGDirectDisplayID? {
+        screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
+    }
+
+    /// The Mac screen (the one with the menu bar) or the iPad (only as an extended screen).
+    static func screen(iPad: Bool) -> NSScreen? {
+        if !iPad { return NSScreen.screens.first }
+        guard let id = SidecarIO.displayID(), CGDisplayMirrorsDisplay(id) == kCGNullDirectDisplay else { return nil }
+        return NSScreen.screens.first { number(of: $0) == id }
+    }
+
+    private static func windows(pid: pid_t) -> [AXUIElement] {
+        let app = AXUIElementCreateApplication(pid)
+        var list: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &list) == .success else { return [] }
+        return (list as? [AXUIElement]) ?? []
+    }
+
+    /// AX counts from the top left of the menu-bar screen; AppKit from its bottom left.
+    private static var top: CGFloat { NSScreen.screens.first?.frame.maxY ?? 0 }
+
+    /// The first window's frame in AppKit numbers.
+    static func frame(pid: pid_t) -> NSRect? {
+        guard AXIsProcessTrusted() else { return nil }
+        // The main window first (not a minimised or small helper window).
+        var main: CFTypeRef?
+        let mainWindow: AXUIElement? = AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXMainWindowAttribute as CFString, &main) == .success
+            ? (main as! AXUIElement) : nil
+        guard let w = mainWindow ?? windows(pid: pid).first else { return nil }
+        var p: CFTypeRef?, s: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(w, kAXPositionAttribute as CFString, &p) == .success,
+              AXUIElementCopyAttributeValue(w, kAXSizeAttribute as CFString, &s) == .success, let p, let s else { return nil }
+        var point = CGPoint.zero, size = CGSize.zero
+        AXValueGetValue(p as! AXValue, .cgPoint, &point)
+        AXValueGetValue(s as! AXValue, .cgSize, &size)
+        return NSRect(x: point.x, y: top - point.y - size.height, width: size.width, height: size.height)
+    }
+
+    /// Puts every window of the app at `rect` (AppKit numbers). False when none moved.
+    static func place(pid: pid_t, at rect: NSRect) -> Bool {
+        guard AXIsProcessTrusted() else { return false }
+        var moved = 0
+        for w in windows(pid: pid) {
+            var point = CGPoint(x: rect.minX, y: top - rect.maxY), size = rect.size
+            // Position, size, then position again: some apps refuse a size that would not fit where the window still is.
+            if let v = AXValueCreate(.cgPoint, &point) { AXUIElementSetAttributeValue(w, kAXPositionAttribute as CFString, v) }
+            if let v = AXValueCreate(.cgSize, &size) { AXUIElementSetAttributeValue(w, kAXSizeAttribute as CFString, v) }
+            if let v = AXValueCreate(.cgPoint, &point), AXUIElementSetAttributeValue(w, kAXPositionAttribute as CFString, v) == .success { moved += 1 }
+        }
+        return moved > 0
+    }
+
+    /// The running copy of an app, by its path.
+    static func running(path: String) -> NSRunningApplication? {
+        NSWorkspace.shared.runningApplications.first { $0.bundleURL?.standardizedFileURL.path == URL(fileURLWithPath: path).standardizedFileURL.path }
+    }
+}
+
 /// The Mac's own screen brightness (0.29, "bright 40"). DisplayServices is the Mac's private part behind the brightness keys.
 enum ScreenBrightness {
     private typealias SetFn = @convention(c) (CGDirectDisplayID, Float) -> Int32
