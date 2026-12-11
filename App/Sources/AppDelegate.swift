@@ -1001,7 +1001,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self else { return }
             if let b = desk.brightness, !ScreenBrightness.set(b) { problems.append("brightness") }
             let extended = desk.iPad == .extended
-            let waitApps = desk.apps.filter { $0.needsWindow(iPadExtended: extended) }
+            let waitApps = desk.apps.filter { $0.needsWindow(iPadExtended: extended) && ($0.path as NSString).lastPathComponent != "AMS Launch Mate.app" }
             if !waitApps.isEmpty, !AXIsProcessTrusted() { problems.append("windows need Accessibility (Settings › Permissions)") }
             var waiting = AXIsProcessTrusted() ? waitApps.count : 0
             var finished = false
@@ -1012,7 +1012,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                             else: "\(desk.title): " + problems.joined(separator: ", "))
             }
             func oneDone() { waiting -= 1; if waiting <= 0 { finish() } }
-            for app in desk.apps {
+            for app in desk.apps where (app.path as NSString).lastPathComponent != "AMS Launch Mate.app" {   // 0.30.1
                 let waits = waiting > 0 && waitApps.contains(app)
                 guard FileManager.default.fileExists(atPath: app.path) else {
                     problems.append("\(app.name) is not on this Mac")

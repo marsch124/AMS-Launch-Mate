@@ -1971,7 +1971,8 @@ private struct DeskEditor: View {
         .sheet(isPresented: $choosing) {
             VStack(alignment: .leading, spacing: 8) {
                 Label("Add app", systemImage: "plus").font(.title3.bold()).foregroundStyle(Palette.desks)
-                AppChooser(apps: model.apps, selection: $choice, tint: Palette.desks)
+                // 0.30.1: Launch Mate itself is never part of a desk.
+                AppChooser(apps: model.apps.filter { !DeskEditor.isLaunchMate($0.path) }, selection: $choice, tint: Palette.desks)
                 SheetFooter(tint: Palette.desks, saveTitle: "Add", saveID: "deskAppAdd", onSave: {
                     if let path = choice, !draft.apps.contains(where: { $0.path == path }) { draft.apps.append(.init(path: path)) }
                     choice = nil; choosing = false
@@ -1988,6 +1989,7 @@ private struct DeskEditor: View {
         let pad = WindowPlacer.screen(iPad: true)
         for i in draft.apps.indices {
             let app = draft.apps[i]
+            if DeskEditor.isLaunchMate(app.path) { continue }   // 0.30.1: its own window never counts
             guard let running = WindowPlacer.running(path: app.path), let frame = WindowPlacer.frame(pid: running.processIdentifier) else {
                 notOpen.append(app.name); continue
             }
@@ -2002,6 +2004,10 @@ private struct DeskEditor: View {
         }
         if onPadCount > 0, draft.iPad != .extended { draft.iPad = .extended }
         rememberNote = "\(done) remembered" + (notOpen.isEmpty ? "" : " · not open: " + notOpen.joined(separator: ", "))
+    }
+    static func isLaunchMate(_ path: String) -> Bool {
+        URL(fileURLWithPath: path).standardizedFileURL.path == Bundle.main.bundleURL.standardizedFileURL.path
+            || (path as NSString).lastPathComponent == "AMS Launch Mate.app"
     }
     private var onPadCount: Int { draft.apps.filter(\.onIPad).count }
 

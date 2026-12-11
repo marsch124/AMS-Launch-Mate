@@ -897,3 +897,4 @@ Environment:
 ### 0.29.1 fix — finding a mirrored iPad
 - A mirrored Sidecar screen is not in `NSScreen.screens`. `SidecarIO.displayID()` now takes: the screen last seen named "Sidecar…", else the only not-built-in mirroring screen, else the one with maker number 1633775724 (Sidecar's on his MacBook; the built-in is 1552). 0.29 required the Mac's own maker number and so never found it: Extended desks stayed mirrored.
 - `SidecarIO.keepExtended(left:)`: 1.5 s after a desk (Extended) or ipadext, if the iPad mirrors again, un-mirror and place it again.
+- 4.12d4 (0.30.1): AMS Launch Mate itself is left out of the Add app list, of "Use how the windows are now" and of a desk run.

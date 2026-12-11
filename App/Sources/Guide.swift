@@ -304,6 +304,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.30.1", date: "11 December 2026", sections: [
+            ("Changed", [
+                "Launch Mate itself is never part of a desk setup. Before: it was in the Add app list like any app. Now: it is not offered, and \"Use how the windows are now\" never takes its window, even when its Settings window is open.",
+            ]),
+        ]),
         Release(version: "0.30", date: "11 December 2026", sections: [
             ("New", [
                 "Each app in a desk setup has a new menu, Place. Choices: Where it opens, Full screen, Left half, Right half, Left third, Right two thirds, As you placed it. Before: apps opened wherever they wanted. Now: each one lands in its place.",
