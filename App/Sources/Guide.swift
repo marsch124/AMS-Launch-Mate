@@ -301,6 +301,12 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.29.1", date: "11 December 2026", sections: [
+            ("Fixed", [
+                "A desk setup with \"Extended screen\" left the iPad mirroring. Before: when the iPad was mirroring, Launch Mate could not find its screen, so it never stopped the mirroring. Now: it finds the iPad's screen and makes it a second screen, on the side you chose.",
+                "If macOS turns mirroring back on by itself just after the iPad connects, Launch Mate looks again 1.5 seconds later and stops it (desk setups and ipadext).",
+            ]),
+        ]),
         Release(version: "0.29", date: "11 December 2026", sections: [
             ("New", [
                 "Type ipadmirror and press Return: the iPad shows the Mac's own screen. It is connected first if needed. Before: only an extra screen was possible. Now: the same picture on both.",

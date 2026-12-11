@@ -67,15 +67,22 @@ extension SidecarIO {
     /// The iPad's screen number, also while it mirrors (then it is not among NSScreen.screens).
     static func displayID() -> CGDirectDisplayID? {
         for s in NSScreen.screens where s.localizedName.localizedCaseInsensitiveContains("Sidecar") {
-            if let n = s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID { return n }
+            if let n = s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID { lastSeen = n; return n }
         }
         guard isOn else { return nil }
+        // Mirrored, the iPad is not in NSScreen.screens. 0.29.1: its maker number is NOT the Mac's (0.29 checked that and
+        // never found a mirrored iPad, so a desk setup could not stop the mirroring). Now: the screen last seen as Sidecar,
+        // else the only not-built-in screen that mirrors, else the one with Sidecar's maker number.
         var ids = [CGDirectDisplayID](repeating: 0, count: 16); var count: UInt32 = 0
         CGGetOnlineDisplayList(16, &ids, &count)
-        // Mirrored, the iPad is not in NSScreen.screens: an Apple-made, not built-in screen that mirrors (Sidecar is Apple's).
-        return ids.prefix(Int(count)).first { CGDisplayIsBuiltin($0) == 0 && CGDisplayMirrorsDisplay($0) != kCGNullDirectDisplay
-            && CGDisplayVendorNumber($0) == CGDisplayVendorNumber(CGMainDisplayID()) }
+        let mirroring = ids.prefix(Int(count)).filter { CGDisplayIsBuiltin($0) == 0 && CGDisplayMirrorsDisplay($0) != kCGNullDirectDisplay }
+        if let last = lastSeen, mirroring.contains(last) { return last }
+        if mirroring.count == 1 { return mirroring[0] }
+        return mirroring.first { CGDisplayVendorNumber($0) == sidecarVendor }
     }
+    private static var lastSeen: CGDirectDisplayID?
+    /// The maker number macOS gives a Sidecar screen (seen 11 Dec 2026 on his MacBook with the iPad mini).
+    private static let sidecarVendor: UInt32 = 1633775724
 
     /// The iPad on as a screen, then `done` once macOS lists its screen (up to 8 s).
     static func ensureOn(done: @escaping (Bool, String) -> Void) {
@@ -98,6 +105,15 @@ extension SidecarIO {
         guard CGBeginDisplayConfiguration(&cfg) == .success else { return false }
         guard edit(cfg) == .success else { CGCancelDisplayConfiguration(cfg); return false }
         return CGCompleteDisplayConfiguration(cfg, .permanently) == .success
+    }
+
+    /// 0.29.1: macOS may bring back a remembered mirroring a moment after the iPad connects: look again after 1.5 s.
+    static func keepExtended(left: Bool?) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            guard let id = displayID(), CGDisplayMirrorsDisplay(id) != kCGNullDirectDisplay else { return }
+            _ = mirror(false)
+            if let left { _ = place(left: left) }
+        }
     }
 
     /// The iPad shows the Mac's main screen (true) or is its own screen again (false).

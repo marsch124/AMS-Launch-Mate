@@ -913,6 +913,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 SidecarIO.ensureOn { [weak self] ok, words in
                     guard ok else { self?.answer(false, words); return }
                     self?.answer(SidecarIO.mirror(false), "The iPad is your second screen", else: "Could not stop the mirroring")
+                    SidecarIO.keepExtended(left: nil)
                 }
             } else {
                 SidecarIO.set(on: false) { [weak self] ok, words in self?.answer(ok, words) }
@@ -990,6 +991,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     } else {
                         if !SidecarIO.mirror(false) { problems.append("could not stop mirroring") }
                         if desk.side != .leave, !SidecarIO.place(left: desk.side == .left) { problems.append("could not place the iPad") }
+                        SidecarIO.keepExtended(left: desk.side == .leave ? nil : desk.side == .left)
                     }
                     next()
                 }
