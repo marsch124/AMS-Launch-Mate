@@ -1,0 +1,45 @@
+import XCTest
+@testable import LaunchCore
+
+final class DeskTests: XCTestCase {
+    func testOldFileHasNoDesksAndNewFormatIs4() throws {
+        let old = #"{"format":3,"groups":[],"snippets":[],"links":[],"shortNames":[],"offApps":[]}"#
+        XCTAssertEqual(try Library.decode(Data(old.utf8)).desks, [])
+        XCTAssertEqual(Library.currentFormat, 4)
+    }
+
+    func testDesksMergeNewerWins() {
+        var a = Library(); var b = Library()
+        let d = DeskSetup(id: "d1", name: "Work")
+        a.desks = [d]; b.desks = [d]
+        a.desks[0].changedAt = Date(timeIntervalSince1970: 10)
+        b.desks[0].name = "Studio"; b.desks[0].changedAt = Date(timeIntervalSince1970: 20)
+        XCTAssertEqual(Library.merged(base: a, with: b).desks.first?.name, "Studio")
+    }
+
+    func testSummaryAndLine() {
+        let d = DeskSetup(name: "Work", iPad: .extended, side: .right, brightness: 60,
+                          apps: [.init(path: "/Applications/Mail.app", onIPad: true), .init(path: "/Applications/Notes.app")])
+        XCTAssertEqual(d.summary, "iPad extended, right · brightness 60 % · 2 apps (1 on the iPad)")
+        XCTAssertEqual(d.candidate.title, "Desk: Work")
+        XCTAssertEqual(Ranking.results(typed: "desk", candidates: [d.candidate, DeskSetup.newLine], uses: Uses()).count, 2)
+    }
+
+    func testBrightnessTyped() {
+        XCTAssertEqual(BrightnessAsk.level(from: "bright 40"), 40)
+        XCTAssertEqual(BrightnessAsk.level(from: "Brightness 75 %"), 75)
+        XCTAssertEqual(BrightnessAsk.level(from: "bri 100"), 100)
+        XCTAssertNil(BrightnessAsk.level(from: "bright 140"))
+        XCTAssertNil(BrightnessAsk.level(from: "br 40"))
+        XCTAssertTrue(BrightnessAsk.asked("bright"))
+        XCTAssertFalse(BrightnessAsk.asked("bring"))
+    }
+
+    func testIPadLinesFoundByTheirWords() {
+        let lines = MacAction.all(cleanShot: false).map(\.candidate)
+        for (typed, title) in [("ipadmirror", "iPad shows the Mac screen"), ("ipadwin", "Move this window to the iPad"),
+                               ("ipadleft", "iPad screen left of the Mac"), ("ipadright", "iPad screen right of the Mac")] {
+            XCTAssertEqual(Ranking.results(typed: typed, candidates: lines, uses: Uses()).first?.title, title, typed)
+        }
+    }
+}

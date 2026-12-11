@@ -683,10 +683,12 @@ struct LineIcon: View {
             case .appPage: return "app.badge"
             default: return "globe"
             }
+        case .command where line.id.hasPrefix("desk:"): return line.id == "desk:new" ? "plus.rectangle.on.rectangle" : "menubar.dock.rectangle"
         case .command:
             if let action = model.action(for: line) { return action.symbol }
             if Shortcuts.name(of: line) != nil { return OwnKey.Kind.shortcut.symbol }
             return Command(rawValue: String(line.id.dropFirst("command:".count)))?.symbol ?? line.kind.symbol
+        case .answer where line.id.hasPrefix("bright:"): return "sun.max"
         case .answer where line.id.hasPrefix("battery:"): return "battery.75percent"
         case .answer where line.id.hasPrefix("speed:"): return "speedometer"
         case .answer where line.id.hasPrefix("net:Wi-Fi"): return "wifi"

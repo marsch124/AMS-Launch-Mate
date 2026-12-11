@@ -104,8 +104,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if UserDefaults.standard.object(forKey: placeKey) == nil { UserDefaults.standard.set(310, forKey: placeKey) }
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.autosaveName = "launchMate"
-        statusItem.button?.image = RocketIcon.image()
+        statusItem.button?.image = withIPad(RocketIcon.image())
         statusItem.button?.setAccessibilityLabel("AMS Launch Mate")
+        watchIPadScreen()
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
@@ -507,6 +508,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             bar.flash("Running…")
             ShortcutRunner.run(name)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.bar.close() }
+        case .command where line.id == "desk:new":
+            bar.close()
+            openSettings(page: "desks")
+        case .command where line.id.hasPrefix("desk:"):
+            guard let desk = model.desk(for: line) else { NSSound.beep(); return }
+            if alt { bar.close(); openSettings(page: "desks"); return }
+            runDesk(desk)
         case .command where line.id.hasPrefix("action:"):
             guard let action = model.action(for: line) else { return }
             perform(action)
@@ -542,6 +550,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard FileManager.default.fileExists(atPath: path) else { return }
             bar.close()
             if alt { NSWorkspace.shared.activateFileViewerSelecting([url]) } else { NSWorkspace.shared.open(url) }
+        case .answer where line.id.hasPrefix("bright:"):
+            if let level = Int(line.id.dropFirst("bright:".count)) { setBrightness(level) }
         case .answer where line.id.hasPrefix("timer:start:"):
             if let secs = Int(line.id.dropFirst("timer:start:".count)) { startTimer(secs) }
         case .answer where line.id.hasPrefix("timer:stop:"):
@@ -576,7 +586,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             statusItem.button?.title = ""; timerText = ""
             statusItem.button?.imagePosition = .imageOnly
             shaker?.invalidate(); shaker = nil
-            statusItem.button?.image = RocketIcon.image()
+            statusItem.button?.image = withIPad(RocketIcon.image())
             return
         }
         // Small digits that are all equally wide, and a fixed width, so the menu bar never shifts (0.5.1).
@@ -591,7 +601,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let wave = sin(Date().timeIntervalSince(begin) / 2.4 * 2 * .pi)
                 guard let self else { return }
                 self.drawTimerText()
-                self.statusItem.button?.image = self.timerPicture(self.rocketWithStar(RocketIcon.image(flame: 0.95 + 0.5 * CGFloat(wave))))
+                self.statusItem.button?.image = self.timerPicture(self.rocketWithStar(self.withIPad(RocketIcon.image(flame: 0.95 + 0.5 * CGFloat(wave)))))
             }
             sparkleAt = Date().addingTimeInterval(Double.random(in: 2...5))
             aboveAt = Date().addingTimeInterval(Double.random(in: 1...3))
@@ -615,6 +625,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             tick()
         }
+    }
+
+    // MARK: 0.29 — the iPad sign on the rocket while the iPad is a screen
+
+    private var iPadOn = false
+
+    /// Looks again whenever the Mac's screens change (iPad on, off, mirrored), and at start.
+    private func watchIPadScreen() {
+        let me = Unmanaged.passUnretained(self).toOpaque()
+        CGDisplayRegisterReconfigurationCallback({ _, flags, info in
+            guard let info, !flags.contains(.beginConfigurationFlag) else { return }
+            let delegate = Unmanaged<AppDelegate>.fromOpaque(info).takeUnretainedValue()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { delegate.updateIPadMark() }
+        }, me)
+        updateIPadMark()
+    }
+
+    func updateIPadMark() {
+        let on = !AppModel.isDemo && SidecarIO.isOn
+        guard on != iPadOn else { return }
+        iPadOn = on
+        statusItem.button?.setAccessibilityLabel(on ? "AMS Launch Mate — iPad is a screen" : "AMS Launch Mate")
+        if model.timers.isEmpty { statusItem.button?.image = withIPad(RocketIcon.image()) }
+    }
+
+    /// A small red iPad at the lower right of the rocket (in place of the small star there); same size, same width.
+    private func withIPad(_ rocket: NSImage) -> NSImage {
+        guard iPadOn else { return rocket }
+        let image = NSImage(size: rocket.size, flipped: false) { rect in
+            rocket.draw(in: rect)
+            let s = rect.width / 18
+            let pad = NSRect(x: 10.2 * s, y: 0.6 * s, width: 7.4 * s, height: 5.4 * s)
+            NSGraphicsContext.current?.compositingOperation = .clear
+            NSBezierPath(roundedRect: pad.insetBy(dx: -0.8 * s, dy: -0.8 * s), xRadius: 1.6 * s, yRadius: 1.6 * s).fill()
+            NSGraphicsContext.current?.compositingOperation = .sourceOver
+            let red = NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                ? NSColor(red: 1, green: 0.48, blue: 0.45, alpha: 1) : NSColor(red: 0.82, green: 0.18, blue: 0.18, alpha: 1) }
+            let body = NSBezierPath(roundedRect: pad, xRadius: 1.3 * s, yRadius: 1.3 * s)
+            red.setFill(); body.fill()
+            NSColor.white.withAlphaComponent(0.9).setFill()
+            NSBezierPath(roundedRect: pad.insetBy(dx: 1.1 * s, dy: 1.0 * s), xRadius: 0.4 * s, yRadius: 0.4 * s).fill()
+            return true
+        }
+        image.isTemplate = false
+        return image
     }
 
     /// 0.26.1: the rocket with a small four-point star in its top-right corner, as bright as sparkleGlow.
@@ -848,13 +903,134 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             bar.close()
             askHandOver(link: nil)
         case .iPadScreen(let on):
-            bar.state.noteTone = .busy
-            bar.state.note = on ? "Starting the iPad screen…" : "Stopping the iPad screen…"
-            if AppModel.isDemo { bar.flash(on ? "iPad is your second screen" : "iPad is an iPad again"); return }
-            SidecarIO.set(on: on) { [weak self] ok, words in
-                guard let self, self.bar.isOpen else { if !ok { NSSound.beep() }; return }
-                self.bar.flash(words, tone: ok ? .good : .warn)
+            busy(on ? "Starting the iPad screen…" : "Stopping the iPad screen…")
+            if AppModel.isDemo { answer(true, on ? "iPad is your second screen" : "iPad is an iPad again"); return }
+            if on {
+                // 0.29: also the way back from mirroring.
+                SidecarIO.ensureOn { [weak self] ok, words in
+                    guard ok else { self?.answer(false, words); return }
+                    self?.answer(SidecarIO.mirror(false), "The iPad is your second screen", else: "Could not stop the mirroring")
+                }
+            } else {
+                SidecarIO.set(on: false) { [weak self] ok, words in self?.answer(ok, words) }
             }
+        case .iPadMirror:
+            busy("The iPad takes the Mac screen…")
+            if AppModel.isDemo { answer(true, "The iPad shows the Mac screen"); return }
+            SidecarIO.ensureOn { [weak self] ok, words in
+                guard ok else { self?.answer(false, words); return }
+                self?.answer(SidecarIO.mirror(true), "The iPad shows the Mac screen", else: "Could not mirror the screen")
+            }
+        case .iPadSide(let left):
+            busy("Placing the iPad screen…")
+            if AppModel.isDemo { answer(true, left ? "iPad screen is left of the Mac" : "iPad screen is right of the Mac"); return }
+            SidecarIO.ensureOn { [weak self] ok, words in
+                guard ok else { self?.answer(false, words); return }
+                self?.answer(SidecarIO.place(left: left), left ? "iPad screen is left of the Mac" : "iPad screen is right of the Mac",
+                             else: "Could not move the iPad screen")
+            }
+        case .iPadWindow:
+            let front = NSWorkspace.shared.frontmostApplication
+            guard let front, front.processIdentifier != ProcessInfo.processInfo.processIdentifier else {
+                bar.flash("No window to move — click a window first", tone: .warn); return
+            }
+            busy("Moving the window to the iPad…")
+            if AppModel.isDemo { answer(true, "Window is on the iPad"); return }
+            SidecarIO.ensureOn { [weak self] ok, words in
+                guard ok else { self?.answer(false, words); return }
+                _ = SidecarIO.mirror(false)
+                // A just-made screen needs a moment before windows can go there.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    self?.answer(SidecarIO.moveWindows(pid: front.processIdentifier, onlyFront: true),
+                                 "\(front.localizedName ?? "The window") is on the iPad",
+                                 else: "Could not move the window — Settings › Permissions: Accessibility")
+                }
+            }
+        }
+    }
+
+    // MARK: 0.29 — iPad, brightness and desk answers in the bar
+
+    private func busy(_ words: String) {
+        bar.state.noteTone = .busy
+        bar.state.note = words
+    }
+
+    /// The bar says how it went; when the bar is gone a failure still beeps (never silent).
+    private func answer(_ ok: Bool, _ words: String, else failed: String? = nil) {
+        let text = ok ? words : (failed ?? words)
+        if bar.isOpen { bar.flash(text, tone: ok ? .good : .warn) } else if !ok { NSSound.beep() }
+        updateIPadMark()
+    }
+
+    func setBrightness(_ percent: Int) {
+        if AppModel.isDemo { bar.flash("Brightness \(percent) %"); return }
+        answer(ScreenBrightness.set(percent), "Brightness \(percent) %", else: "This Mac did not let the brightness change")
+    }
+
+    /// Runs a desk setup in order: iPad, side, brightness, apps, then the iPad apps' windows.
+    func runDesk(_ desk: DeskSetup) {
+        busy("Setting up \(desk.title)…")
+        if AppModel.isDemo { answer(true, "\(desk.title) is ready"); return }
+        var problems: [String] = []
+        func screens(then next: @escaping () -> Void) {
+            switch desk.iPad {
+            case .leave: next()
+            case .off:
+                if !SidecarIO.isOn { next(); return }
+                SidecarIO.set(on: false) { ok, words in if !ok { problems.append(words) }; next() }
+            case .mirrored, .extended:
+                SidecarIO.ensureOn { ok, words in
+                    if !ok { problems.append(words); next(); return }
+                    if desk.iPad == .mirrored {
+                        if !SidecarIO.mirror(true) { problems.append("could not mirror") }
+                    } else {
+                        if !SidecarIO.mirror(false) { problems.append("could not stop mirroring") }
+                        if desk.side != .leave, !SidecarIO.place(left: desk.side == .left) { problems.append("could not place the iPad") }
+                    }
+                    next()
+                }
+            }
+        }
+        screens { [weak self] in
+            guard let self else { return }
+            if let b = desk.brightness, !ScreenBrightness.set(b) { problems.append("brightness") }
+            let padApps = desk.iPad == .extended ? desk.apps.filter(\.onIPad) : []
+            if !padApps.isEmpty, !AXIsProcessTrusted() { problems.append("windows need Accessibility (Settings › Permissions)") }
+            var waiting = padApps.count
+            let finish = { [weak self] in
+                guard let self else { return }
+                self.answer(problems.isEmpty, "\(desk.title) is ready",
+                            else: "\(desk.title): " + problems.joined(separator: ", "))
+            }
+            for app in desk.apps {
+                let url = URL(fileURLWithPath: app.path)
+                guard FileManager.default.fileExists(atPath: app.path) else {
+                    problems.append("\(app.name) is not on this Mac")
+                    if padApps.contains(app) { waiting -= 1 }
+                    continue
+                }
+                let config = NSWorkspace.OpenConfiguration()
+                NSWorkspace.shared.openApplication(at: url, configuration: config) { running, _ in
+                    guard padApps.contains(app), AXIsProcessTrusted() else { return }
+                    DispatchQueue.main.async {
+                        guard let pid = running?.processIdentifier else {
+                            problems.append("\(app.name) did not open"); waiting -= 1; if waiting == 0 { finish() }; return
+                        }
+                        // Wait up to 10 s for its window.
+                        var tries = 0
+                        func move() {
+                            if SidecarIO.moveWindows(pid: pid, onlyFront: false) { waiting -= 1; if waiting == 0 { finish() }; return }
+                            tries += 1
+                            if tries > 20 { problems.append("\(app.name) had no window"); waiting -= 1; if waiting == 0 { finish() }; return }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: move)
+                        }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: move)
+                    }
+                }
+            }
+            if !AXIsProcessTrusted() { waiting = 0 }
+            if waiting <= 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { finish() } }
         }
     }
 

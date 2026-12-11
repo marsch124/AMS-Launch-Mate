@@ -60,6 +60,7 @@ enum Palette {
     static let files = colour(named: "olive")
     static let cloud = colour(named: "steel")
     static let keys = colour(named: "sky")
+    static let desks = colour(named: "red")   // 0.29: desk setups and the iPad
     static let selfCheck = colour(named: "graphite")
 }
 

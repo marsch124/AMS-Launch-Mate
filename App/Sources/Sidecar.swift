@@ -1,10 +1,11 @@
-import Foundation
+import AppKit
+import ApplicationServices
 
 /// The iPad as a second screen (Sidecar), without System Settings (0.28, his "ipadext").
 /// Uses the Mac's own SidecarCore part (the same one Control Centre's Display menu uses).
 /// Every call answers in words, never fails silently.
 enum SidecarIO {
-    private static var manager: NSObject? {
+    fileprivate static var manager: NSObject? {
         guard Bundle(path: "/System/Library/PrivateFrameworks/SidecarCore.framework")?.load() == true,
               let cls = NSClassFromString("SidecarDisplayManager") as? NSObject.Type,
               cls.responds(to: NSSelectorFromString("sharedManager")),
@@ -13,7 +14,7 @@ enum SidecarIO {
         return m
     }
 
-    private static func list(_ m: NSObject, _ key: String) -> [NSObject] {
+    fileprivate static func list(_ m: NSObject, _ key: String) -> [NSObject] {
         guard m.responds(to: NSSelectorFromString(key)) else { return [] }
         return (m.value(forKey: key) as? [NSObject]) ?? []
     }
@@ -51,5 +52,120 @@ enum SidecarIO {
             else { finish(true, on ? "\(who) is your second screen" : "\(who) is an iPad again") }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { finish(false, "\(who) did not answer within 20 seconds") }
+    }
+}
+
+// MARK: 0.29 — mirror, side, window to the iPad, brightness
+
+extension SidecarIO {
+    /// True while an iPad is a Sidecar screen (extended or mirrored).
+    static var isOn: Bool {
+        guard let m = manager else { return false }
+        return !list(m, "connectedDevices").isEmpty
+    }
+
+    /// The iPad's screen number, also while it mirrors (then it is not among NSScreen.screens).
+    static func displayID() -> CGDirectDisplayID? {
+        for s in NSScreen.screens where s.localizedName.localizedCaseInsensitiveContains("Sidecar") {
+            if let n = s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID { return n }
+        }
+        guard isOn else { return nil }
+        var ids = [CGDirectDisplayID](repeating: 0, count: 16); var count: UInt32 = 0
+        CGGetOnlineDisplayList(16, &ids, &count)
+        // Mirrored, the iPad is not in NSScreen.screens: an Apple-made, not built-in screen that mirrors (Sidecar is Apple's).
+        return ids.prefix(Int(count)).first { CGDisplayIsBuiltin($0) == 0 && CGDisplayMirrorsDisplay($0) != kCGNullDirectDisplay
+            && CGDisplayVendorNumber($0) == CGDisplayVendorNumber(CGMainDisplayID()) }
+    }
+
+    /// The iPad on as a screen, then `done` once macOS lists its screen (up to 8 s).
+    static func ensureOn(done: @escaping (Bool, String) -> Void) {
+        if isOn, displayID() != nil { done(true, ""); return }
+        set(on: true) { ok, words in
+            guard ok else { done(false, words); return }
+            var tries = 0
+            func look() {
+                if displayID() != nil { done(true, words); return }
+                tries += 1
+                if tries > 32 { done(false, "The iPad screen did not show up"); return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: look)
+            }
+            look()
+        }
+    }
+
+    private static func configure(_ edit: (CGDisplayConfigRef?) -> CGError) -> Bool {
+        var cfg: CGDisplayConfigRef?
+        guard CGBeginDisplayConfiguration(&cfg) == .success else { return false }
+        guard edit(cfg) == .success else { CGCancelDisplayConfiguration(cfg); return false }
+        return CGCompleteDisplayConfiguration(cfg, .permanently) == .success
+    }
+
+    /// The iPad shows the Mac's main screen (true) or is its own screen again (false).
+    static func mirror(_ on: Bool) -> Bool {
+        guard let id = displayID() else { return false }
+        if (CGDisplayMirrorsDisplay(id) != kCGNullDirectDisplay) == on { return true }
+        return configure { CGConfigureDisplayMirrorOfDisplay($0, id, on ? CGMainDisplayID() : kCGNullDirectDisplay) }
+    }
+
+    /// The iPad sits left or right of the main screen, tops in line.
+    static func place(left: Bool) -> Bool {
+        guard mirror(false), let id = displayID() else { return false }
+        // Read after un-mirroring: the width in points the iPad has as its own screen.
+        let main = CGDisplayBounds(CGMainDisplayID())
+        let padWidth = CGDisplayMirrorsDisplay(id) == kCGNullDirectDisplay ? CGDisplayBounds(id).width : CGFloat(CGDisplayPixelsWide(id))
+        let x = left ? main.minX - padWidth : main.maxX
+        return configure { CGConfigureDisplayOrigin($0, id, Int32(x), Int32(main.minY)) }
+    }
+
+    /// The windows of this app (all, or only the front one) move to the iPad, shrunk to fit. Needs Accessibility.
+    static func moveWindows(pid: pid_t, onlyFront: Bool) -> Bool {
+        guard AXIsProcessTrusted(), let id = displayID(), CGDisplayMirrorsDisplay(id) == kCGNullDirectDisplay,
+              let screen = NSScreen.screens.first(where: { ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID) == id })
+        else { return false }
+        let app = AXUIElementCreateApplication(pid)
+        var windows: [AXUIElement] = []
+        if onlyFront {
+            var w: CFTypeRef?
+            if AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &w) == .success, let w { windows = [w as! AXUIElement] }
+        } else {
+            var list: CFTypeRef?
+            if AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &list) == .success { windows = (list as? [AXUIElement]) ?? [] }
+        }
+        guard !windows.isEmpty else { return false }
+        // AX counts from the top left of the main screen; AppKit from its bottom left.
+        let top = NSScreen.screens.first?.frame.maxY ?? 0
+        let area = screen.visibleFrame
+        var moved = 0
+        for w in windows {
+            var sizeRef: CFTypeRef?
+            var size = CGSize(width: area.width, height: area.height)
+            if AXUIElementCopyAttributeValue(w, kAXSizeAttribute as CFString, &sizeRef) == .success, let sizeRef {
+                AXValueGetValue(sizeRef as! AXValue, .cgSize, &size)
+            }
+            size = CGSize(width: min(size.width, area.width), height: min(size.height, area.height))
+            var point = CGPoint(x: area.minX, y: top - area.maxY)
+            if let p = AXValueCreate(.cgPoint, &point), AXUIElementSetAttributeValue(w, kAXPositionAttribute as CFString, p) == .success { moved += 1 }
+            if let s = AXValueCreate(.cgSize, &size) { AXUIElementSetAttributeValue(w, kAXSizeAttribute as CFString, s) }
+        }
+        return moved > 0
+    }
+}
+
+/// The Mac's own screen brightness (0.29, "bright 40"). DisplayServices is the Mac's private part behind the brightness keys.
+enum ScreenBrightness {
+    private typealias SetFn = @convention(c) (CGDirectDisplayID, Float) -> Int32
+    private static let setter: SetFn? = {
+        guard let h = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY),
+              let f = dlsym(h, "DisplayServicesSetBrightness") else { return nil }
+        return unsafeBitCast(f, to: SetFn.self)
+    }()
+
+    /// The built-in screen (or the main one) to `percent`; false when the Mac refuses.
+    static func set(_ percent: Int) -> Bool {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 16); var count: UInt32 = 0
+        CGGetOnlineDisplayList(16, &ids, &count)
+        let target = ids.prefix(Int(count)).first { CGDisplayIsBuiltin($0) != 0 } ?? CGMainDisplayID()
+        guard let setter else { return false }
+        return setter(target, Float(max(0, min(100, percent))) / 100) == 0
     }
 }

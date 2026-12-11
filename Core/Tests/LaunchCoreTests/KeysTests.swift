@@ -15,7 +15,7 @@ final class KeysTests: XCTestCase {
     func testOldFileHasNoKeys() throws {
         let lib = try Library.decode(Data(#"{"format":2,"groups":[],"snippets":[]}"#.utf8))
         XCTAssertEqual(lib.keys, [])
-        XCTAssertEqual(Library.currentFormat, 3)
+        XCTAssertGreaterThanOrEqual(Library.currentFormat, 3)   // 4 since 0.29 (desks)
     }
 
     func testKeyRoundTrips() throws {

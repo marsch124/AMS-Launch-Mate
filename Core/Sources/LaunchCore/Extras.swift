@@ -108,6 +108,12 @@ public struct MacAction: Equatable, Identifiable {
         case handOverOpen
         /// The iPad as a second screen (Sidecar): on = extended screen, off = back to an iPad (0.28).
         case iPadScreen(on: Bool)
+        /// 0.29: the iPad shows the same as the Mac screen.
+        case iPadMirror
+        /// 0.29: the window in front moves to the iPad (the iPad becomes an extended screen first if needed).
+        case iPadWindow
+        /// 0.29: the iPad sits left (true) or right (false) of the Mac.
+        case iPadSide(left: Bool)
     }
     /// "cleanshot.capture-area", "settings.bluetooth", "daynight".
     public let id: String
@@ -210,6 +216,19 @@ public struct MacAction: Equatable, Identifiable {
                                           detail: "Sidecar · the iPad is an iPad again", symbol: "ipad.slash",
                                           also: ["ipadoff", "ipad", "sidecar", "disconnect"], does: .iPadScreen(on: false))
 
+    public static let iPadMirror = MacAction(id: "ipadmirror", title: "iPad shows the Mac screen",
+                                             detail: "Sidecar · the same picture on both, e.g. to show someone", symbol: "rectangle.on.rectangle",
+                                             also: ["ipadmirror", "ipad", "sidecar", "mirror", "same screen", "show"], does: .iPadMirror)
+    public static let iPadWindow = MacAction(id: "ipadwin", title: "Move this window to the iPad",
+                                             detail: "The window you were in goes to the iPad screen", symbol: "macwindow.and.cursorarrow",
+                                             also: ["ipadwin", "ipadwindow", "ipad", "sidecar", "window to ipad"], does: .iPadWindow)
+    public static let iPadLeft = MacAction(id: "ipadleft", title: "iPad screen left of the Mac",
+                                           detail: "The mouse goes to the iPad over the left edge", symbol: "rectangle.lefthalf.inset.filled",
+                                           also: ["ipadleft", "ipad", "sidecar", "left"], does: .iPadSide(left: true))
+    public static let iPadRight = MacAction(id: "ipadright", title: "iPad screen right of the Mac",
+                                            detail: "The mouse goes to the iPad over the right edge", symbol: "rectangle.righthalf.inset.filled",
+                                            also: ["ipadright", "ipad", "sidecar", "right"], does: .iPadSide(left: false))
+
     /// The words that find all six AMS Hand Over Mac lines (0.18). Their order is the rank (1 to 6).
     static let handOverWords = ["capture", "screenshot", "hand over", "handover", "quick mark"]
 
@@ -238,7 +257,7 @@ public struct MacAction: Equatable, Identifiable {
 
     /// Every action the bar offers; CleanShot's only when it is on the Mac.
     public static func all(cleanShot: Bool) -> [MacAction] {
-        [ownSettings, iPadExtend, iPadOff, fanFull, fanFull10, handOverCapture, handOverOpen, handOverWindow, handOverFull, handOverText, handOverRepeat, dayNight, speedTest, newSnippet] + (cleanShot ? Self.cleanShot : []) + settingsPages
+        [ownSettings, iPadExtend, iPadOff, iPadMirror, iPadWindow, iPadLeft, iPadRight, fanFull, fanFull10, handOverCapture, handOverOpen, handOverWindow, handOverFull, handOverText, handOverRepeat, dayNight, speedTest, newSnippet] + (cleanShot ? Self.cleanShot : []) + settingsPages
     }
 }
 

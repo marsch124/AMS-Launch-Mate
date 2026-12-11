@@ -7,7 +7,7 @@ import LaunchCore
 // SwiftUI has a `Link` too; in this file `Link` means the user's link.
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case snippets, links, searches, shortNames, keys, bar, cloud, alfred, permissions, selfCheck = "selfcheck", removed, guide, news
+    case snippets, links, searches, shortNames, keys, desks, bar, cloud, alfred, permissions, selfCheck = "selfcheck", removed, guide, news
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -16,6 +16,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .searches: return "Web searches"
         case .shortNames: return "Short names"
         case .keys: return "Keys"
+        case .desks: return "Desk setups"
         case .bar: return "The bar"
         case .cloud: return "iCloud"
         case .alfred: return "Bring over from Alfred"
@@ -33,6 +34,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .searches: return "magnifyingglass.circle"
         case .shortNames: return "abc"
         case .keys: return "keyboard"
+        case .desks: return "menubar.dock.rectangle"
         case .bar: return "magnifyingglass"
         case .cloud: return "icloud"
         case .alfred: return "square.and.arrow.down"
@@ -50,6 +52,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .searches: return Palette.searches
         case .shortNames: return Palette.shortNames
         case .keys: return Palette.keys
+        case .desks: return Palette.desks
         case .bar: return Palette.bar
         case .cloud: return Palette.cloud
         case .alfred: return Palette.alfred
@@ -118,6 +121,7 @@ struct SettingsView: View {
         case .searches: SearchesPage(model: model)
         case .shortNames: ShortNamesPage(model: model)
         case .keys: KeysPage(model: model)
+        case .desks: DesksPage(model: model)
         case .bar: BarPage(model: model)
         case .cloud: CloudPage(model: model, cloud: model.cloud)
         case .alfred: AlfredPage(model: model)
@@ -1293,6 +1297,10 @@ private struct RemovedPage: View {
             out.append(RemovedRow(id: "k\(k.id)", kind: "Key", name: "\(k.keyText) — \(OwnKeys.name(of: k, in: lib))", symbol: "keyboard", date: d,
                                   bringBack: { model.setRemoved(false, key: k.id) }))
         } }
+        for k in lib.desks { if let d = k.removedAt {
+            out.append(RemovedRow(id: "d\(k.id)", kind: "Desk setup", name: k.name, symbol: "menubar.dock.rectangle", date: d,
+                                  bringBack: { model.setRemoved(false, desk: k.id) }))
+        } }
         for n in lib.shortNames { if let d = n.removedAt {
             out.append(RemovedRow(id: "n\(n.id)", kind: "Short name", name: n.short, symbol: "abc", date: d,
                                   bringBack: { model.setRemoved(false, shortName: n.id) }))
@@ -1803,6 +1811,165 @@ private struct KeyEditor: View {
         guard canSave else { NSSound.beep(); return }
         stopListening()
         model.save(key: current())
+        dismiss()
+    }
+}
+
+// MARK: - Desk setups (0.29)
+
+private struct DeskSheet: Identifiable {
+    let desk: DeskSetup
+    let isNew: Bool
+    var id: String { desk.id }
+}
+
+private struct DesksPage: View {
+    @ObservedObject var model: AppModel
+    @State private var sheet: DeskSheet?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(page: .desks) {
+                Button { sheet = DeskSheet(desk: DeskSetup(name: ""), isNew: true) } label: {
+                    Label("New desk setup", systemImage: "plus")
+                }
+                .buttonStyle(.borderedProminent).tint(Palette.desks).accessibilityIdentifier("newDesk")
+            }
+            Text("Type desk in the bar: each setup is a line. Return puts the iPad, brightness and apps in place.")
+                .font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 4)
+            if model.library.activeDesks.isEmpty {
+                Text("No desk setups yet.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
+                Spacer()
+            } else {
+                List {
+                    ForEach(model.library.activeDesks) { d in
+                        Button { sheet = DeskSheet(desk: d, isNew: false) } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "menubar.dock.rectangle").font(.title3).foregroundStyle(Palette.desks).frame(width: 24)
+                                Text(d.name).font(.body).lineLimit(1)
+                                Text(d.summary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Spacer(minLength: 0)
+                                Text("Edit").font(.caption).foregroundStyle(Palette.desks)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("desk-\(d.name)")
+                    }
+                }
+                .listStyle(.plain)
+                .padding(.horizontal, 4)
+            }
+        }
+        .sheet(item: $sheet) { DeskEditor(model: model, desk: $0.desk, isNew: $0.isNew) }
+    }
+}
+
+private struct DeskEditor: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: DeskSetup
+    @State private var choosing = false
+    @State private var choice: String?
+    @State private var brightnessOn: Bool
+    @State private var level: Double
+    let isNew: Bool
+
+    init(model: AppModel, desk: DeskSetup, isNew: Bool) {
+        self.model = model
+        self.isNew = isNew
+        _draft = State(initialValue: desk)
+        _brightnessOn = State(initialValue: desk.brightness != nil)
+        _level = State(initialValue: Double(desk.brightness ?? 60))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(isNew ? "New desk setup" : "Desk setup", systemImage: "menubar.dock.rectangle")
+                .font(.title3.bold()).foregroundStyle(Palette.desks)
+            VStack(alignment: .leading, spacing: 2) {
+                FieldLabel("Name (the bar line is Desk: name)")
+                TextField("e.g. Work", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("deskName")
+            }
+            HStack(spacing: 12) {
+                Image(systemName: "ipad.landscape").font(.title2).foregroundStyle(Palette.desks).frame(width: 28)
+                Picker("iPad", selection: $draft.iPad) {
+                    ForEach(DeskSetup.IPad.allCases, id: \.self) { Text($0.words).tag($0) }
+                }
+                .accessibilityIdentifier("deskIPad")
+            }
+            if draft.iPad == .extended {
+                HStack(spacing: 12) {
+                    Image(systemName: "rectangle.righthalf.inset.filled").font(.title2).foregroundStyle(Palette.desks).frame(width: 28)
+                    Picker("Side", selection: $draft.side) {
+                        ForEach(DeskSetup.Side.allCases, id: \.self) { Text($0.words).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("deskSide")
+                }
+            }
+            HStack(spacing: 12) {
+                Image(systemName: "sun.max").font(.title2).foregroundStyle(Palette.desks).frame(width: 28)
+                Toggle("Brightness", isOn: $brightnessOn).accessibilityIdentifier("deskBrightOn")
+                Slider(value: $level, in: 0...100, step: 5).disabled(!brightnessOn).accessibilityIdentifier("deskBright")
+                Text(brightnessOn ? "\(Int(level)) %" : "leave").font(.callout.monospacedDigit()).frame(width: 44, alignment: .trailing)
+            }
+            HStack {
+                FieldLabel("Apps to open")
+                Spacer()
+                Button { choosing = true } label: { Label("Add app", systemImage: "plus") }
+                    .buttonStyle(.bordered).controlSize(.small).accessibilityIdentifier("deskAddApp")
+            }
+            if draft.apps.isEmpty {
+                Text("No apps — the setup only places the screens.").font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach($draft.apps) { $app in
+                HStack(spacing: 8) {
+                    Image(nsImage: appIcon(path: app.path))
+                    Text(app.name).font(.body).lineLimit(1)
+                    Spacer()
+                    Picker("", selection: $app.onIPad) {
+                        Text("Mac screen").tag(false)
+                        Text("iPad").tag(true)
+                    }
+                    .pickerStyle(.segmented).frame(width: 170)
+                    .disabled(draft.iPad != .extended)
+                    Button { draft.apps.removeAll { $0.path == app.path } } label: {
+                        Label("Take out", systemImage: "minus.circle")
+                    }
+                    .buttonStyle(.borderless).controlSize(.small)
+                }
+            }
+            if draft.iPad != .extended, draft.apps.contains(where: \.onIPad) {
+                Text("Apps go to the iPad only when the iPad is an extended screen.").font(.caption).foregroundStyle(.secondary)
+            }
+            SheetFooter(tint: Palette.desks, removeTitle: isNew ? nil : "Remove",
+                        onRemove: { model.setRemoved(true, desk: draft.id); dismiss() },
+                        saveID: "saveDesk", onSave: save, onCancel: { dismiss() })
+        }
+        .padding(14)
+        .frame(width: 520)
+        .sheet(isPresented: $choosing) {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Add app", systemImage: "plus").font(.title3.bold()).foregroundStyle(Palette.desks)
+                AppChooser(apps: model.apps, selection: $choice, tint: Palette.desks)
+                SheetFooter(tint: Palette.desks, saveTitle: "Add", saveID: "deskAppAdd", onSave: {
+                    if let path = choice, !draft.apps.contains(where: { $0.path == path }) { draft.apps.append(.init(path: path)) }
+                    choice = nil; choosing = false
+                }, onCancel: { choice = nil; choosing = false })
+            }
+            .padding(14).frame(width: 380)
+        }
+    }
+
+    private func save() {
+        var d = draft
+        d.name = d.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if d.name.isEmpty { d.name = "Desk" }
+        d.brightness = brightnessOn ? Int(level) : nil
+        if d.iPad != .extended { d.side = .leave }
+        model.save(desk: d)
         dismiss()
     }
 }

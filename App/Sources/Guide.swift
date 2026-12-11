@@ -99,6 +99,19 @@ enum GuideData {
             GuideLine("While a timer runs, the time left shows in small dark orange numbers beside the rocket; a little star twinkles on the rocket about every 5 seconds and a tiny one above the numbers every 2 to 5 seconds, and every second in the last 10 seconds (switch: Settings › The bar › Sparkles)."),
             GuideLine("A timer that ended while the app was closed still tells you when you open it again."),
         ]),
+        GuidePart(title: "iPad and desk setups", symbol: "ipad.landscape", colour: Palette.colour(named: "red"), picture: nil, lines: [
+            GuideLine("ipadext: the iPad near the Mac becomes an extended screen; it also ends mirroring."),
+            GuideLine("ipadoff: the iPad is an iPad again."),
+            GuideLine("ipadmirror: the iPad shows the Mac's own screen."),
+            GuideLine("ipadwin: the window of the app you were in moves to the iPad, shrunk to fit if it is bigger."),
+            GuideLine("ipadleft or ipadright: the iPad screen sits left or right of the Mac; the mouse crosses over that edge."),
+            GuideLine("If the iPad is off, these lines switch it on first."),
+            GuideLine("bright 40: sets the Mac's own screen to 40 %; bright alone offers 25, 50, 75 and 100 %."),
+            GuideLine("Settings › Desk setups: a name, the iPad, its side, the brightness and the apps."),
+            GuideLine("Each app opens on the Mac screen or on the iPad; the iPad works only with Extended screen."),
+            GuideLine("Type desk and press Return on a setup: everything is done in order, then the bar says it is ready."),
+            GuideLine("A step that fails shows in amber. Setups follow you to your other Mac through iCloud."),
+        ]),
         GuidePart(title: "Apple Shortcuts", symbol: "square.2.layers.3d", colour: Palette.colour(for: .command), picture: "guide-shortcuts", lines: [
             GuideLine("Every Shortcut of the Mac is a line in the bar."),
             GuideLine("Type its name, or the word shortcut, to find it."),
@@ -283,10 +296,31 @@ enum GuideData {
         GuideSign(sample: .words("⌘↩ Force quit", .secondary), meaning: "Key strip on a Quit line: ⌘↩ force quits the app after asking."),
         GuideSign(sample: .symbol("eye.slash", Palette.removed), meaning: "Settings › Removed › Hidden from the bar: lines you hid; Bring back shows one again."),
         GuideSign(sample: .rocket, meaning: "The rocket in the menu bar (yellow stars, blue window, orange flame): click it for the menu."),
+        GuideSign(sample: .symbol("ipad", Palette.colour(named: "red")), meaning: "A small iPad at the lower right of the rocket in the menu bar: the iPad is a screen of this Mac now, extended or mirrored."),
     ]
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.29", date: "11 December 2026", sections: [
+            ("New", [
+                "Type ipadmirror and press Return: the iPad shows the Mac's own screen. It is connected first if needed. Before: only an extra screen was possible. Now: the same picture on both.",
+                "Type ipadwin and press Return: the window of the app you were in moves to the iPad. If it is bigger than the iPad it is made smaller to fit. If the iPad is off or only mirroring, it becomes an extended screen first. Before: you dragged the window over by hand.",
+                "Type ipadleft or ipadright: the iPad screen sits left or right of the Mac, and the mouse crosses over that edge. If the iPad is off, it is switched on first as an extended screen.",
+                "A small iPad sign at the lower right of the rocket in the menu bar shows that the iPad is a screen of this Mac now, extended or mirrored. The menu bar does not get wider.",
+                "Type bright 40 (also bri 40 or brightness 40 %): the line says \"Mac screen brightness 40 %\" and Return sets it. Typing bright alone shows 25, 50, 75 and 100 %. Only the Mac's own screen changes, never the iPad or other screens.",
+                "New Settings page Desk setups. Each setup has a name, the iPad (Leave as it is, Extended screen, Shows the Mac screen, Off), the side (Leave as it is, Left of the Mac, Right of the Mac; only for Extended screen), the brightness (a switch and a slider; off leaves it alone) and apps (+ Add app).",
+                "Each app in a setup opens on the Mac screen or on the iPad. The iPad choice works only with Extended screen.",
+                "Type desk: one line per setup, \"Desk: <name>\", with a summary such as \"iPad extended, right · brightness 60 % · 3 apps (1 on the iPad)\". The line \"New desk setup\" opens the page.",
+                "Return runs a setup in order: the iPad, the side, the brightness, the apps, then the windows of the iPad apps move over. Each app gets up to 10 seconds to show its window.",
+                "The bar says \"Setting up Desk: Work…\", then \"Desk: Work is ready\", or in amber the step that did not work.",
+                "Update Launch Mate on your other Mac too: an older one stops syncing with this file until it is 0.29.",
+                "Desk setups follow you to your other Mac through iCloud, like snippets. Remove puts one on the Removed page, and Bring back returns it.",
+            ]),
+            ("Changed", [
+                "ipadext also ends mirroring. Before: it did nothing if the iPad was already connected. Now: a mirrored iPad goes back to being an extended screen.",
+                "The shared iCloud file is now format 4. Before: format 3. Now: an older Launch Mate leaves a format 4 file alone instead of changing it.",
+            ]),
+        ]),
         Release(version: "0.28", date: "11 December 2026", sections: [
             ("New", [
                 "Type ipadext and press Return: the iPad near this Mac becomes an extended screen (Sidecar). Before: System Settings › Displays, or Control Centre › Screen Mirroring. Now: one line in the bar.",

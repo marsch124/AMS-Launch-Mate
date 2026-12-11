@@ -255,6 +255,20 @@ final class AppModel: ObservableObject {
     func setRemoved(_ removed: Bool, search id: String) {
         change { lib in if let i = lib.searches.firstIndex(where: { $0.id == id }) { lib.searches[i].removedAt = removed ? Date() : nil } }
     }
+    func save(desk: DeskSetup) {
+        change { lib in
+            if let i = lib.desks.firstIndex(where: { $0.id == desk.id }) { lib.desks[i] = desk }
+            else { lib.desks.append(desk) }
+        }
+    }
+    func setRemoved(_ removed: Bool, desk id: String) {
+        change { lib in if let i = lib.desks.firstIndex(where: { $0.id == id }) { lib.desks[i].removedAt = removed ? Date() : nil } }
+    }
+    func desk(for line: Candidate) -> DeskSetup? {
+        guard line.id.hasPrefix("desk:") else { return nil }
+        let id = String(line.id.dropFirst(5))
+        return library.activeDesks.first { $0.id == id }
+    }
     func save(key: OwnKey) {
         change { lib in
             if let i = lib.keys.firstIndex(where: { $0.id == key.id }) { lib.keys[i] = key }
@@ -396,6 +410,7 @@ final class AppModel: ObservableObject {
             return c
         }
         all += Commands2.candidates()
+        all += library.activeDesks.map(\.candidate) + [DeskSetup.newLine]   // 0.29
         all += shortcuts.map(Shortcuts.candidate)
         return HiddenState.shared.filtered(all)
     }
@@ -489,6 +504,14 @@ final class AppModel: ObservableObject {
                 }
             } else {
                 lines.append(Candidate(id: "battery:reading", kind: .answer, title: "Reading battery levels…"))
+            }
+        }
+        if let level = BrightnessAsk.level(from: typed) {   // 0.29: "bright 40"
+            lines.append(Candidate(id: "bright:\(level)", kind: .answer, title: "Mac screen brightness \(level) %", detail: "↩ sets it"))
+        } else if BrightnessAsk.asked(typed) {
+            for level in [25, 50, 75, 100] {
+                lines.append(Candidate(id: "bright:\(level)", kind: .answer, title: "Mac screen brightness \(level) %",
+                                       detail: "Or type a number: bright 40"))
             }
         }
         if let secs = TimerAsk.seconds(from: typed) {

@@ -71,6 +71,8 @@ enum Commands2 {
         if id.hasPrefix("bt:connect:") { return "Connect" }
         if id.hasPrefix("bt:disconnect:") { return "Disconnect" }
         if id == "cmd2:eject" { return "Eject" }
+        if id.hasPrefix("bright:") { return "Set" }   // 0.29
+        if id == "desk:new" { return "Open" }
         if id == "cmd2:mute" { return line.title }
         return nil
     }
