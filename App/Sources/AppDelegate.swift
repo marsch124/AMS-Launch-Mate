@@ -650,22 +650,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if model.timers.isEmpty { statusItem.button?.image = withIPad(RocketIcon.image()) }
     }
 
-    /// A small red iPad at the lower right of the rocket (in place of the small star there); same size, same width.
+    /// A small orange iPad at the lower right of the rocket (in place of the small star there); same size, same width.
     private func withIPad(_ rocket: NSImage) -> NSImage {
         guard iPadOn else { return rocket }
         let image = NSImage(size: rocket.size, flipped: false) { rect in
             rocket.draw(in: rect)
             let s = rect.width / 18
-            let pad = NSRect(x: 10.2 * s, y: 0.6 * s, width: 7.4 * s, height: 5.4 * s)
+            let pad = NSRect(x: 9.6 * s, y: 0.4 * s, width: 8.2 * s, height: 5.8 * s)
             NSGraphicsContext.current?.compositingOperation = .clear
             NSBezierPath(roundedRect: pad.insetBy(dx: -0.8 * s, dy: -0.8 * s), xRadius: 1.6 * s, yRadius: 1.6 * s).fill()
             NSGraphicsContext.current?.compositingOperation = .sourceOver
-            let red = NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-                ? NSColor(red: 1, green: 0.48, blue: 0.45, alpha: 1) : NSColor(red: 0.82, green: 0.18, blue: 0.18, alpha: 1) }
-            let body = NSBezierPath(roundedRect: pad, xRadius: 1.3 * s, yRadius: 1.3 * s)
-            red.setFill(); body.fill()
-            NSColor.white.withAlphaComponent(0.9).setFill()
-            NSBezierPath(roundedRect: pad.insetBy(dx: 1.1 * s, dy: 1.0 * s), xRadius: 0.4 * s, yRadius: 0.4 * s).fill()
+            // 0.29: orange, shaped like an iPad lying sideways: rounded body, white screen, camera dot on the left edge.
+            let orange = NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                ? NSColor(red: 1, green: 0.62, blue: 0.27, alpha: 1) : NSColor(red: 0.85, green: 0.40, blue: 0.04, alpha: 1) }
+            orange.setFill()
+            NSBezierPath(roundedRect: pad, xRadius: 1.6 * s, yRadius: 1.6 * s).fill()
+            NSColor.white.setFill()
+            let screen = NSRect(x: pad.minX + 1.5 * s, y: pad.minY + 0.8 * s, width: pad.width - 2.3 * s, height: pad.height - 1.6 * s)
+            NSBezierPath(roundedRect: screen, xRadius: 0.5 * s, yRadius: 0.5 * s).fill()
+            NSBezierPath(ovalIn: NSRect(x: pad.minX + 0.45 * s, y: pad.midY - 0.3 * s, width: 0.6 * s, height: 0.6 * s)).fill()
             return true
         }
         image.isTemplate = false

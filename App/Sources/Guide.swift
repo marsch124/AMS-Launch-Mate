@@ -296,7 +296,7 @@ enum GuideData {
         GuideSign(sample: .words("⌘↩ Force quit", .secondary), meaning: "Key strip on a Quit line: ⌘↩ force quits the app after asking."),
         GuideSign(sample: .symbol("eye.slash", Palette.removed), meaning: "Settings › Removed › Hidden from the bar: lines you hid; Bring back shows one again."),
         GuideSign(sample: .rocket, meaning: "The rocket in the menu bar (yellow stars, blue window, orange flame): click it for the menu."),
-        GuideSign(sample: .symbol("ipad", Palette.colour(named: "red")), meaning: "A small iPad at the lower right of the rocket in the menu bar: the iPad is a screen of this Mac now, extended or mirrored."),
+        GuideSign(sample: .symbol("ipad.landscape", Palette.colour(named: "orange")), meaning: "A small iPad at the lower right of the rocket in the menu bar: the iPad is a screen of this Mac now, extended or mirrored."),
     ]
 
     /// Newest first. A new version goes at the top.
