@@ -1950,13 +1950,13 @@ private struct DeskEditor: View {
                     .buttonStyle(.borderless).controlSize(.small)
                 }
             }
-            if !draft.apps.isEmpty {
+            do {
                 HStack(spacing: 8) {
                     Button(action: rememberLayout) { Label("Use how the windows are now", systemImage: "pin") }
                         .buttonStyle(.bordered).tint(Palette.desks).accessibilityIdentifier("deskRemember")
                     if let rememberNote { Text(rememberNote).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
                 }
-                Text("Arrange the open apps' windows by hand, then press it: each gets \"As you placed it\".")
+                Text("Arrange your windows by hand, then press it: every open app joins with \"As you placed it\" (never Launch Mate). Take out what you don't want.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if draft.iPad != .extended, draft.apps.contains(where: \.onIPad) {
@@ -1985,8 +1985,16 @@ private struct DeskEditor: View {
     /// 0.30: each open app's window place (as parts of its screen) and screen become its place.
     private func rememberLayout() {
         guard AXIsProcessTrusted() else { rememberNote = "Needs Accessibility — Settings › Permissions"; return }
-        var notOpen: [String] = [], done = 0
+        var notOpen: [String] = [], done = 0, added = 0
         let pad = WindowPlacer.screen(iPad: true)
+        // 0.30.2: every open app with a window joins the setup too (never Launch Mate itself; not hidden apps).
+        for running in NSWorkspace.shared.runningApplications where running.activationPolicy == .regular && !running.isHidden {
+            guard let path = running.bundleURL?.path, !DeskEditor.isLaunchMate(path),
+                  !draft.apps.contains(where: { URL(fileURLWithPath: $0.path).standardizedFileURL.path == URL(fileURLWithPath: path).standardizedFileURL.path }),
+                  WindowPlacer.frame(pid: running.processIdentifier) != nil else { continue }
+            draft.apps.append(.init(path: path))
+            added += 1
+        }
         for i in draft.apps.indices {
             let app = draft.apps[i]
             if DeskEditor.isLaunchMate(app.path) { continue }   // 0.30.1: its own window never counts
@@ -2003,7 +2011,7 @@ private struct DeskEditor: View {
             done += 1
         }
         if onPadCount > 0, draft.iPad != .extended { draft.iPad = .extended }
-        rememberNote = "\(done) remembered" + (notOpen.isEmpty ? "" : " · not open: " + notOpen.joined(separator: ", "))
+        rememberNote = "\(done) remembered" + (added > 0 ? " · \(added) added" : "") + (notOpen.isEmpty ? "" : " · not open: " + notOpen.joined(separator: ", "))
     }
     static func isLaunchMate(_ path: String) -> Bool {
         URL(fileURLWithPath: path).standardizedFileURL.path == Bundle.main.bundleURL.standardizedFileURL.path

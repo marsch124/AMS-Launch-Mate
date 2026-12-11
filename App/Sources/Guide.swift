@@ -304,6 +304,13 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.30.2", date: "11 December 2026", sections: [
+            ("Changed", [
+                "\"Use how the windows are now\" also adds every open app that has a window. Before: it only remembered the apps you had added first. Now: arrange your windows, press it once, and all open apps join the setup in their places; Take out the ones you don't want.",
+                "Launch Mate itself and hidden apps are never added.",
+                "The button now also shows in a new, empty setup; the note under it says how many were remembered and added.",
+            ]),
+        ]),
         Release(version: "0.30.1", date: "11 December 2026", sections: [
             ("Changed", [
                 "Launch Mate itself is never part of a desk setup. Before: it was in the Add app list like any app. Now: it is not offered, and \"Use how the windows are now\" never takes its window, even when its Settings window is open.",
