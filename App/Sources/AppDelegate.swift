@@ -65,6 +65,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if event.keyCode == UInt16(kVK_Escape), mods.isEmpty, !AppDelegate.recordingKey {
                     w.performClose(nil); return nil
                 }
+                // 0.32: N (when no text box is being typed in) or ⌘N = the page's own New button.
+                if event.keyCode == UInt16(kVK_ANSI_N), !AppDelegate.recordingKey,
+                   mods == .command || (mods.isEmpty && !(w.firstResponder is NSText)) {
+                    NotificationCenter.default.post(name: Notification.Name("newItem"), object: nil)
+                    return nil
+                }
                 if event.keyCode == UInt16(kVK_ANSI_F), mods == .command, !AppDelegate.recordingKey {
                     self.openSettings(page: "snippets")
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {

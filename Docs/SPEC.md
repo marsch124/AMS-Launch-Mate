@@ -900,6 +900,11 @@ Environment:
 - 4.12d4 (0.30.1): AMS Launch Mate itself is left out of the Add app list, of "Use how the windows are now" and of a desk run.
 - 4.12d4 (0.30.2): "Use how the windows are now" first adds every running app with activationPolicy .regular, not hidden, not already listed, not Launch Mate, that has a window (AX), then remembers all. Shown also when the setup has no apps. Note: "N remembered · M added · not open: …".
 
+### New key in Settings (0.32)
+- In the Settings window (no sheet attached, no key being recorded) the AppDelegate local key monitor turns ⌘N, or N with no modifier while the first responder is not an `NSText` (no text box being typed in), into the notice `newItem`.
+- Each page's New button (`newSnippet`, `newLink`, `newShortName`, `newSearch`, `newKey`, `newDesk`) listens with `.onReceive` and runs its own action; only the page on screen exists, so only it reacts. Pages without a New button ignore it. New group stays a click.
+- Each of these buttons has the hover help "New — key N or ⌘N". Keys line: "Esc close · ⌘F search" / "⌘1–9 pages · N new" (two lines). Sign "N".
+
 ### Settings page keys (0.31)
 - ⌘1…⌘9 select `SettingsPage.allCases[0…8]` (snippets, links, searches, shortNames, keys, desks, bar, cloud, alfred): hidden zero-size Buttons with `.keyboardShortcut("<n>", modifiers: .command)` in the SettingsView background.
 - While ⌘ alone is held (local `.flagsChanged` monitor, added onAppear, removed onDisappear) the first nine sidebar rows show "⌘<n>" in caption grey at the right (id `pageKey-<n>`).

@@ -97,7 +97,7 @@ struct SettingsView: View {
                     Text("Version \(Guide.version) (\(Guide.build))")
                         .accessibilityIdentifier("versionLine")
                     // 0.23: the keys of this window stand here, short (they were a line above every page).
-                    Text("Esc close  ·  ⌘F search  ·  ⌘1–9 pages")
+                    Text("Esc close  ·  ⌘F search\n⌘1–9 pages  ·  N new")
                         .accessibilityIdentifier("keysLine")
                 }
                 .font(.caption).foregroundStyle(.secondary)
@@ -320,6 +320,8 @@ private struct SnippetsPage: View {
                     Button { newSnippet() } label: { Label("New snippet", systemImage: "plus") }
                         .buttonStyle(.borderedProminent).tint(Palette.snippets)
                         .accessibilityIdentifier("newSnippet")
+                    .help("New — key N or ⌘N")
+                    .onReceive(NotificationCenter.default.publisher(for: Notification.Name("newItem"))) { _ in newSnippet() }  // 0.32: N / ⌘N
                 }
                 if model.alfredDoubles {
                     HStack(spacing: 8) {
@@ -755,6 +757,8 @@ private struct LinksPage: View {
                     Label("New link", systemImage: "plus")
                 }
                 .buttonStyle(.borderedProminent).tint(Palette.links).accessibilityIdentifier("newLink")
+                    .help("New — key N or ⌘N")
+                    .onReceive(NotificationCenter.default.publisher(for: Notification.Name("newItem"))) { _ in sheet = LinkSheet(link: Link(name: "", target: ""), isNew: true) }  // 0.32: N / ⌘N
             }
             TextField("Search links", text: $find).textFieldStyle(.roundedBorder)
                 .padding(.horizontal, 12).padding(.bottom, 4).accessibilityIdentifier("findLinks")
@@ -891,6 +895,8 @@ private struct ShortNamesPage: View {
                     Label("New short name", systemImage: "plus")
                 }
                 .buttonStyle(.borderedProminent).tint(Palette.shortNames).accessibilityIdentifier("newShortName")
+                    .help("New — key N or ⌘N")
+                    .onReceive(NotificationCenter.default.publisher(for: Notification.Name("newItem"))) { _ in sheet = ShortNameSheet(item: ShortName(short: "", appPath: ""), isNew: true) }  // 0.32: N / ⌘N
             }
             if model.library.activeShortNames.isEmpty {
                 Text("No short names yet.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
@@ -1466,6 +1472,8 @@ private struct SearchesPage: View {
                     sheet = SearchSheet(search: WebSearch(name: "", keyword: "", address: "https://"), isNew: true)
                 } label: { Label("New web search", systemImage: "plus") }
                     .buttonStyle(.borderedProminent).tint(Palette.searches).accessibilityIdentifier("newSearch")
+                    .help("New — key N or ⌘N")
+                    .onReceive(NotificationCenter.default.publisher(for: Notification.Name("newItem"))) { _ in sheet = SearchSheet(search: WebSearch(name: "", keyword: "", address: "https://"), isNew: true) }  // 0.32: N / ⌘N
             }
             Text("In the bar: the short word, a space, then the words — “g red cats”.")
                 .font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 4)
@@ -1596,6 +1604,8 @@ private struct KeysPage: View {
                     Label("New key", systemImage: "plus").frame(minWidth: 120)
                 }
                 .buttonStyle(.borderedProminent).tint(Palette.keys).accessibilityIdentifier("newKey")
+                    .help("New — key N or ⌘N")
+                    .onReceive(NotificationCenter.default.publisher(for: Notification.Name("newItem"))) { _ in sheet = KeySheet(key: OwnKey(kind: .app, target: "", name: ""), isNew: true) }  // 0.32: N / ⌘N
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text("Hyper key").font(.headline)
@@ -1864,6 +1874,8 @@ private struct DesksPage: View {
                     Label("New desk setup", systemImage: "plus")
                 }
                 .buttonStyle(.borderedProminent).tint(Palette.desks).accessibilityIdentifier("newDesk")
+                    .help("New — key N or ⌘N")
+                    .onReceive(NotificationCenter.default.publisher(for: Notification.Name("newItem"))) { _ in sheet = DeskSheet(desk: DeskSetup(name: ""), isNew: true) }  // 0.32: N / ⌘N
             }
             Text("Type desk in the bar: each setup is a line. Return puts the iPad, brightness and apps in place.")
                 .font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 4)
