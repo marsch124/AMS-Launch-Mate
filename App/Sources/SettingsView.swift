@@ -69,12 +69,24 @@ struct SettingsView: View {
     @ObservedObject var model: AppModel
     @State private var page: SettingsPage = .snippets
     @Environment(\.colorScheme) private var scheme
+    /// 0.31: true while ⌘ is held — the first nine pages show their ⌘1…⌘9.
+    @State private var commandHeld = false
+    @State private var flagsMonitor: Any?
 
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
                 List(SettingsPage.allCases, selection: Binding<SettingsPage?>(get: { page }, set: { if let p = $0 { page = p } })) { p in
-                    Label { Text(p.title) } icon: { Image(systemName: p.symbol).foregroundStyle(p.colour) }
+                    Label {
+                        HStack(spacing: 4) {
+                            Text(p.title)
+                            Spacer(minLength: 0)
+                            if commandHeld, let n = SettingsPage.allCases.firstIndex(of: p), n < 9 {
+                                Text("⌘\(n + 1)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                    .accessibilityIdentifier("pageKey-\(n + 1)")
+                            }
+                        }
+                    } icon: { Image(systemName: p.symbol).foregroundStyle(p.colour) }
                         .tag(p)
                         .accessibilityIdentifier("page-\(p.rawValue)")
                 }
@@ -85,7 +97,7 @@ struct SettingsView: View {
                     Text("Version \(Guide.version) (\(Guide.build))")
                         .accessibilityIdentifier("versionLine")
                     // 0.23: the keys of this window stand here, short (they were a line above every page).
-                    Text("Esc close  ·  ⌘F search")
+                    Text("Esc close  ·  ⌘F search  ·  ⌘1–9 pages")
                         .accessibilityIdentifier("keysLine")
                 }
                 .font(.caption).foregroundStyle(.secondary)
@@ -109,6 +121,24 @@ struct SettingsView: View {
             .accessibilityIdentifier("settingsPanel")
         }
         .frame(minWidth: 820, idealWidth: 860, minHeight: 540, idealHeight: 580)
+        // 0.31: ⌘1…⌘9 open the first nine pages (hidden buttons carry the keys).
+        .background {
+            ForEach(Array(SettingsPage.allCases.prefix(9).enumerated()), id: \.offset) { i, p in
+                Button("") { page = p }
+                    .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
+                    .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
+            }
+        }
+        .onAppear {
+            flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
+                commandHeld = event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command
+                return event
+            }
+        }
+        .onDisappear {
+            if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
+            flagsMonitor = nil; commandHeld = false
+        }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("showPage"))) { note in
             if let raw = note.object as? String, let p = SettingsPage(rawValue: raw) { page = p }
         }

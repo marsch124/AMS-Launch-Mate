@@ -71,6 +71,7 @@ enum GuideData {
             GuideLine("Type a space first to find files and folders on the Mac."),
             GuideLine("⌘, opens Settings on the page that fits the chosen line (snippet, link or web search); so does the small gear at the right of the key strip."),
             GuideLine("In Settings, Esc or ⌘W closes the window and ⌘F jumps to the snippet search; the small line under the version says so."),
+            GuideLine("In Settings, ⌘1 to ⌘9 open the first nine pages; hold ⌘ to see each page's number."),
             GuideLine("With the field empty, ↑ brings back the last words you typed; a grey hint at the right shows them."),
             GuideLine("⌃⌫ hides the chosen app, command or Shortcut line; Settings › Removed brings it back."),
         ]),
@@ -268,9 +269,10 @@ enum GuideData {
         GuideSign(sample: .words("⌘ ⌘", .secondary), meaning: "Two taps on ⌘ open and close the bar."),
         GuideSign(sample: .words("⌘1 … ⌘9", .secondary), meaning: "Hold ⌘ and press the number to take that line at once."),
         GuideSign(sample: .words("⌘,", .secondary), meaning: "Opens Settings from the open bar, on the page that fits the chosen line (the small gear at the right of the key strip does the same)."),
-        GuideSign(sample: .words("⌘W", .secondary), meaning: "Closes the Settings window, like Esc; the small grey line \"Esc close · ⌘F search\" under the version number reminds you."),
+        GuideSign(sample: .words("⌘W", .secondary), meaning: "Closes the Settings window, like Esc; the small grey line \"Esc close · ⌘F search · ⌘1–9 pages\" under the version number reminds you."),
         GuideSign(sample: .words("Esc", .secondary), meaning: "Closes the Settings window, like ⌘W. While you record a key or an edit page is open, Esc only cancels that."),
         GuideSign(sample: .words("⌘F", .secondary), meaning: "In Settings: jumps to Search all snippets."),
+        GuideSign(sample: .words("⌘1", .secondary), meaning: "Beside a page name in Settings while ⌘ is held: that key opens the page (⌘1 to ⌘9)."),
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("off", .secondary), meaning: "Grey on a group in Settings › Snippets: the group is switched off and types nothing; Edit group switches it on."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
@@ -304,6 +306,13 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.31", date: "11 December 2026", sections: [
+            ("New", [
+                "In Settings, ⌘1 to ⌘9 jump to the first nine pages: ⌘1 Snippets, ⌘2 Links, ⌘3 Web searches, ⌘4 Short names, ⌘5 Keys, ⌘6 Desk setups, ⌘7 The bar, ⌘8 iCloud, ⌘9 Bring over from Alfred.",
+                "Hold ⌘ and each of those pages shows its number beside its name.",
+                "The line under the version now reads \"Esc close · ⌘F search · ⌘1–9 pages\".",
+            ]),
+        ]),
         Release(version: "0.30.2", date: "11 December 2026", sections: [
             ("Changed", [
                 "\"Use how the windows are now\" also adds every open app that has a window. Before: it only remembered the apps you had added first. Now: arrange your windows, press it once, and all open apps join the setup in their places; Take out the ones you don't want.",

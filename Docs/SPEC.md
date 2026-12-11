@@ -899,3 +899,8 @@ Environment:
 - `SidecarIO.keepExtended(left:)`: 1.5 s after a desk (Extended) or ipadext, if the iPad mirrors again, un-mirror and place it again.
 - 4.12d4 (0.30.1): AMS Launch Mate itself is left out of the Add app list, of "Use how the windows are now" and of a desk run.
 - 4.12d4 (0.30.2): "Use how the windows are now" first adds every running app with activationPolicy .regular, not hidden, not already listed, not Launch Mate, that has a window (AX), then remembers all. Shown also when the setup has no apps. Note: "N remembered · M added · not open: …".
+
+### Settings page keys (0.31)
+- ⌘1…⌘9 select `SettingsPage.allCases[0…8]` (snippets, links, searches, shortNames, keys, desks, bar, cloud, alfred): hidden zero-size Buttons with `.keyboardShortcut("<n>", modifiers: .command)` in the SettingsView background.
+- While ⌘ alone is held (local `.flagsChanged` monitor, added onAppear, removed onDisappear) the first nine sidebar rows show "⌘<n>" in caption grey at the right (id `pageKey-<n>`).
+- Keys line under the version: "Esc close · ⌘F search · ⌘1–9 pages" (id `keysLine`). Sign "⌘1" in Signs in this app.
