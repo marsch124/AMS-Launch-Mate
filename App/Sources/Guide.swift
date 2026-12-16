@@ -150,6 +150,11 @@ enum GuideData {
             GuideLine("Backspace right after a keyword turned into text brings the keyword back; the switch is under Options on the Snippets page."),
             GuideLine("On the Snippets page, Options holds Off in apps, the Backspace switch and the Alfred note."),
         ]),
+        GuidePart(title: "The snippet window", symbol: "square.and.pencil", colour: Palette.snippets, picture: "guide-snippet-editor", lines: [
+            GuideLine("Each field has its own colour and icon: name, keyword, group, spoken words, text."),
+            GuideLine("The coloured buttons under the text put in today's date, the time, the clipboard, the cursor place or a question."),
+            GuideLine("⌘↩ saves, also while typing in the text; esc cancels. The keys sit in grey inside the buttons."),
+        ]),
         GuidePart(title: "Snippet picker and new snippets", symbol: "text.badge.plus", colour: Palette.snippets, picture: "guide-picker", lines: [
             GuideLine("⌥⌘P opens the bar with snippets only; ↩ types the one you pick."),
             GuideLine("Change or switch off that key in Settings › The bar."),
@@ -300,6 +305,7 @@ enum GuideData {
         GuideSign(sample: .words("⌃⌫ Hide", .secondary), meaning: "Key strip: ⌃⌫ hides the chosen line from the bar; it waits in Settings › Removed › Hidden from the bar."),
         GuideSign(sample: .words("⌃↩ To iPhone", .secondary), meaning: "Key strip: ⌃↩ sends the chosen file to the iPhone; it shows only when AMS Hand Over Mac is installed."),
         GuideSign(sample: .symbol("photo", Palette.colour(for: .command)), meaning: "A small picture of a screenshot at the left of a line: a capture from AMS Hand Over Mac's history (type history)."),
+        GuideSign(sample: .words("Save ⌘↩", .secondary), meaning: "A grey key inside a button is that button's key: ⌘↩ inside Save saves, esc inside Cancel closes without saving."),
         GuideSign(sample: .words("⌘↩ Force quit", .secondary), meaning: "Key strip on a Quit line: ⌘↩ force quits the app after asking."),
         GuideSign(sample: .symbol("eye.slash", Palette.removed), meaning: "Settings › Removed › Hidden from the bar: lines you hid; Bring back shows one again."),
         GuideSign(sample: .rocket, meaning: "The rocket in the menu bar (yellow stars, blue window, orange flame): click it for the menu."),
@@ -308,6 +314,20 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.33", date: "16 December 2026", sections: [
+            ("New", [
+                "Save has its own key: ⌘↩. It shows in grey inside the Save button of every sheet in Settings (snippet, link, web search, short name, key, desk setup, group). It works anywhere on the sheet, also while you type in the text box, where ↩ alone makes a new line.",
+                "Cancel shows its key too: esc, in grey inside the button.",
+                "Plain ↩ in a one-line box still saves, as before.",
+            ]),
+            ("Changed", [
+                "The snippet window has colour. Before: grey labels and no icons. Now: every field has its own coloured square icon and a label in the same colour — Name violet, Keyword orange, Group in the group's own colour, Say when done green, Text magenta.",
+                "The text box has a magenta frame (was grey), the Expands while typing switch is green.",
+                "The five insert buttons each have their own colour: Date blue, Time orange, Clipboard olive, Cursor violet, Ask for… coral.",
+                "\"Cursor here\" is now called \"Cursor\", so the word fits in its button (it was cut to \"Cursor h…\").",
+                "The grey line \"⌘↩ Save · Esc Cancel\" under the text box is gone (1 line fewer): the keys are inside their buttons now.",
+            ]),
+        ]),
         Release(version: "0.32", date: "11 December 2026", sections: [
             ("New", [
                 "In Settings, press N to make something new on the page you are on. Before: you clicked the coloured New button. Now: N opens the same sheet — New snippet on Snippets, New link on Links, New web search, New short name, New key, New desk setup.",

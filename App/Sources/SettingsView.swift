@@ -208,13 +208,59 @@ private struct SheetFooter: View {
                     .accessibilityIdentifier("\(saveID)-remove")
             }
             Spacer()
-            Button(action: onCancel) { Label("Cancel", systemImage: "xmark").frame(minWidth: 84) }
+            Button(action: onCancel) {
+                HStack(spacing: 6) {
+                    Label("Cancel", systemImage: "xmark")
+                    Text("esc").font(.caption).foregroundStyle(.secondary)
+                }
+                .frame(minWidth: 84)
+            }
                 .buttonStyle(.bordered)
                 .keyboardShortcut(.cancelAction)
-            Button(action: onSave) { Label(saveTitle, systemImage: "checkmark").frame(minWidth: 84) }
+                .accessibilityIdentifier("\(saveID)-cancel")
+            // ⌘↩ saves from anywhere on the sheet, also inside a text box where ↩ is a new line.
+            Button(action: onSave) {
+                HStack(spacing: 6) {
+                    Label(saveTitle, systemImage: "checkmark")
+                    Text("⌘↩").font(.caption).foregroundStyle(.white.opacity(0.7))
+                        .accessibilityIdentifier("\(saveID)-key")
+                }
+                .frame(minWidth: 84)
+            }
                 .buttonStyle(.borderedProminent).tint(tint)
-                .keyboardShortcut(.defaultAction)
+                .keyboardShortcut(.return, modifiers: .command)
                 .accessibilityIdentifier(saveID)
+                .background {
+                    // Plain ↩ in a one-line field still saves, as before.
+                    Button("", action: onSave).keyboardShortcut(.defaultAction)
+                        .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
+                }
+        }
+    }
+}
+
+/// A field with its own coloured icon square and coloured label, so every part of a sheet has a colour.
+private struct ColourField<Content: View>: View {
+    let title: String
+    let symbol: String
+    let colour: Color
+    @ViewBuilder let content: Content
+    init(_ title: String, _ symbol: String, _ colour: Color, @ViewBuilder content: () -> Content) {
+        self.title = title; self.symbol = symbol; self.colour = colour; self.content = content()
+    }
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(RoundedRectangle(cornerRadius: 7).fill(colour))
+                .padding(.top, 2)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.caption.weight(.semibold)).foregroundStyle(colour)
+                content
+            }
         }
     }
 }
@@ -512,54 +558,49 @@ private struct SnippetEditor: View {
         VStack(alignment: .leading, spacing: 8) {
             Label(isNew ? "New snippet" : "Snippet", systemImage: "text.cursor")
                 .font(.title3.bold()).foregroundStyle(Palette.snippets)
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Name")
+            ColourField("Name", "textformat", Palette.colour(named: "violet")) {
                 TextField("Name", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("snippetName")
             }
             HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    FieldLabel("Keyword")
+                ColourField("Keyword", "key.fill", Palette.colour(named: "orange")) {
                     TextField("Keyword", text: $draft.keyword).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                         .accessibilityIdentifier("snippetKeyword")
                     Text(typedLine).font(.caption).foregroundStyle(.secondary)
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    FieldLabel("Group")
+                ColourField("Group", "folder.fill", groupColour) {
                     Picker("Group", selection: $draft.groupID) {
                         ForEach(model.library.activeGroups) { Text($0.name).tag($0.id) }
                     }
                     .labelsHidden().accessibilityIdentifier("snippetGroup")
                     Toggle("Expands while typing", isOn: $draft.auto)
-                        .toggleStyle(.switch).controlSize(.small)
+                        .toggleStyle(.switch).controlSize(.small).tint(Palette.colour(named: "green"))
                         .accessibilityIdentifier("snippetAuto")
                 }
             }
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Say when done (empty = silent)")
+            ColourField("Say when done (empty = silent)", "speaker.wave.2.fill", Palette.colour(named: "green")) {
                 TextField("e.g. Bank — words of your own", text: $draft.say).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("snippetSay")
                 Text("Spoken aloud so you hear it worked. Pick words that are fine in public.").font(.caption).foregroundStyle(.secondary)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Text")
+            ColourField("Text", "doc.text.fill", Palette.snippets) {
                 TextEditor(text: $draft.text)
                     .font(.body)
                     .frame(minHeight: 130)
-                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.secondary.opacity(0.4)))
+                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(Palette.snippets.opacity(0.6)))
                     .onKeyPress(.return, phases: .down) { press in
                         if press.modifiers.contains(.command) { save(); return .handled }
                         return .ignored
                     }
                     .accessibilityIdentifier("snippetText")
-                Text("⌘↩ Save · Esc Cancel").font(.caption).foregroundStyle(.secondary)
-            }
-            HStack(spacing: 6) {
-                insert("Date", "{date}", "calendar")
-                insert("Time", "{time}", "clock")
-                insert("Clipboard", "{clipboard}", "doc.on.clipboard")
-                insert("Cursor here", "{cursor}", "text.cursor")
-                insert("Ask for…", "{ask:Name}", "questionmark.bubble")
+                HStack(spacing: 6) {
+                    insert("Date", "{date}", "calendar", "blue")
+                    insert("Time", "{time}", "clock", "orange")
+                    insert("Clipboard", "{clipboard}", "doc.on.clipboard", "olive")
+                    insert("Cursor", "{cursor}", "text.cursor", "violet")
+                    insert("Ask for…", "{ask:Name}", "questionmark.bubble", "coral")
+                }
+                .padding(.top, 2)
             }
             if !fields.isEmpty {
                 Text("Asks for: " + fields.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
@@ -575,9 +616,13 @@ private struct SnippetEditor: View {
         .frame(width: 520)
     }
 
-    private func insert(_ title: String, _ token: String, _ symbol: String) -> some View {
+    private var groupColour: Color {
+        Palette.colour(named: model.library.activeGroups.first { $0.id == draft.groupID }?.colour ?? "blue")
+    }
+
+    private func insert(_ title: String, _ token: String, _ symbol: String, _ colour: String) -> some View {
         Button { draft.text += token } label: { Label(title, systemImage: symbol).frame(maxWidth: .infinity) }
-            .buttonStyle(.bordered).controlSize(.small)
+            .buttonStyle(.bordered).controlSize(.small).tint(Palette.colour(named: colour))
             .accessibilityIdentifier("insert-\(title)")
     }
 

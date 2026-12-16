@@ -1,6 +1,6 @@
 # AMS Launch Mate — specification
 
-Version 0.23 (build 42), 9 December 2026. Section 4.46 is new in 0.23. (Earlier: version 0.22 (build 41), 9 December 2026, section 4.45; version 0.21 (build 40), 9 December 2026, sections 4.43 and 4.44; version 0.19 (build 36), 8 December 2026 (0.18.1 was build 35; 0.18 build 34; 0.5 was build 9). Sections 4.27 to 4.40 are new in 0.19, and the lines marked (0.19) elsewhere.) Native Mac app, macOS 15 or newer. Written from the code and from the three lane reports of 0.19; every number below is the number in the code. Nothing new in 0.19 was tried by hand yet: the data tests ran and the app built, nothing more.
+Version 0.33 (build 58), 16 December 2026 — see "Snippet window colour and Save key (0.33)" at the end. Before: version 0.23 (build 42), 9 December 2026. Section 4.46 is new in 0.23. (Earlier: version 0.22 (build 41), 9 December 2026, section 4.45; version 0.21 (build 40), 9 December 2026, sections 4.43 and 4.44; version 0.19 (build 36), 8 December 2026 (0.18.1 was build 35; 0.18 build 34; 0.5 was build 9). Sections 4.27 to 4.40 are new in 0.19, and the lines marked (0.19) elsewhere.) Native Mac app, macOS 15 or newer. Written from the code and from the three lane reports of 0.19; every number below is the number in the code. Nothing new in 0.19 was tried by hand yet: the data tests ran and the app built, nothing more.
 
 ## 1. Purpose
 
@@ -539,7 +539,7 @@ The keyword is erased with as many Delete presses as it has characters, then the
 
 Anything not understood (for example `{date +1x}`) is left as written. The same question asked twice is asked once. With `{ask:…}`: the keyword is erased first, a small window ("fill-in") shows the snippet's name and a box per question, then "Cancel" (Esc) or "Type it" (↩). Cancel, or clicking away, types nothing. Typed answers are then put in.
 
-The snippet editor has five buttons that add a placeholder: Date, Time, Clipboard, Cursor here, Ask for…; and says "Asks for: …" under the text. ⌘↩ saves; Esc cancels.
+The snippet editor has five buttons that add a placeholder: Date, Time, Clipboard, Cursor, Ask for…; and says "Asks for: …" under the text. ⌘↩ saves; Esc cancels.
 
 ### 6.5 Off in apps
 
@@ -909,3 +909,11 @@ Environment:
 - ⌘1…⌘9 select `SettingsPage.allCases[0…8]` (snippets, links, searches, shortNames, keys, desks, bar, cloud, alfred): hidden zero-size Buttons with `.keyboardShortcut("<n>", modifiers: .command)` in the SettingsView background.
 - While ⌘ alone is held (local `.flagsChanged` monitor, added onAppear, removed onDisappear) the first nine sidebar rows show "⌘<n>" in caption grey at the right (id `pageKey-<n>`).
 - Keys line under the version: "Esc close · ⌘F search · ⌘1–9 pages" (id `keysLine`). Sign "⌘1" in Signs in this app.
+
+### Snippet window colour and Save key (0.33, build 58, 16 December 2026)
+- `SheetFooter` (all nine Settings sheets): Save shows "⌘↩" in caption, white 70 % (grey on the coloured fill), id `<saveID>-key`; its shortcut is ⌘↩ (`.keyboardShortcut(.return, modifiers: .command)`), so it saves anywhere on the sheet, also inside a TextEditor. A zero-size, invisible second button in Save's background keeps `.defaultAction` (plain ↩ in a one-line field saves, as before 0.33). Cancel shows "esc" in caption secondary, id `<saveID>-cancel`, shortcut `.cancelAction`.
+- `ColourField(title, symbol, colour)`: a 30 × 30 pt rounded square (radius 7) in the colour with a white SF Symbol (15 pt semibold), then the label in caption semibold in the same colour, then the field.
+- SnippetEditor fields: Name `textformat` violet; Keyword `key.fill` orange; Group `folder.fill` in the chosen group's own colour (blue if none); Say when done `speaker.wave.2.fill` green; Text `doc.text.fill` magenta (Palette.snippets). Text box frame magenta 60 % (was secondary 40 %). Expands while typing switch tinted green.
+- Insert buttons, bordered small, tinted: Date blue, Time orange, Clipboard olive, Cursor violet (was titled "Cursor here"; id now `insert-Cursor`), Ask for… coral.
+- The caption line "⌘↩ Save · Esc Cancel" under the text box is removed (keys inside their buttons). The TextEditor's own ⌘↩ handler stays.
+- Guide: new part "The snippet window" (picture `guide-snippet-editor`, day + night); sign "Save ⌘↩".
