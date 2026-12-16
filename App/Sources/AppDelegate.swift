@@ -1210,6 +1210,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
                 key(kVK_F18, false)
             }
+        case "newitem":   // for pictures: the New button of the Settings page on screen (as N)
+            NotificationCenter.default.post(name: Notification.Name("newItem"), object: nil)
         case "newkey":   // for pictures: the editor for a new key
             openSettings(page: "keys")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("newKey"), object: nil) }

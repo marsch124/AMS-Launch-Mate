@@ -151,7 +151,7 @@ enum GuideData {
             GuideLine("On the Snippets page, Options holds Off in apps, the Backspace switch and the Alfred note."),
         ]),
         GuidePart(title: "The snippet window", symbol: "square.and.pencil", colour: Palette.snippets, picture: "guide-snippet-editor", lines: [
-            GuideLine("Each field has its own colour and icon: name, keyword, group, spoken words, text."),
+            GuideLine("Each field has its own colour and icon: name, keyword, group, spoken words, text. The other edit windows use the same colours."),
             GuideLine("The coloured buttons under the text put in today's date, the time, the clipboard, the cursor place or a question."),
             GuideLine("⌘↩ saves, also while typing in the text; esc cancels. The keys sit in grey inside the buttons."),
         ]),
@@ -314,6 +314,19 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.34", date: "16 December 2026", sections: [
+            ("Changed", [
+                "Every edit window in Settings now has colour, like the snippet window in 0.33. Before: grey labels. Now: each field has its own coloured square icon and a label in the same colour.",
+                "Group: Name violet, Colour pink, Typed before blue, Typed after indigo.",
+                "Link: Name violet, Short name orange, Web address blue, Say when done green.",
+                "Web search: Name violet, Short word orange, Address blue, Say when done green.",
+                "Short name: App indigo, Short name orange.",
+                "Key: What it opens blue (the app, link or folder list now sits under it), Say when done green, Its key sky.",
+                "Desk setup: Name violet, iPad sky, Side indigo, Brightness amber, Apps to open indigo. Before: these four icons were all the same desk colour and had no square.",
+                "The coloured squares are larger: 38 points (were 30 in 0.33), so each one reaches from the top of its label to the bottom of its box and lines up with it.",
+                "One icon and colour means one kind of field in every window: violet Aa = a name, orange key = a word you type, green speaker = spoken words.",
+            ]),
+        ]),
         Release(version: "0.33", date: "16 December 2026", sections: [
             ("New", [
                 "Save has its own key: ⌘↩. It shows in grey inside the Save button of every sheet in Settings (snippet, link, web search, short name, key, desk setup, group). It works anywhere on the sheet, also while you type in the text box, where ↩ alone makes a new line.",

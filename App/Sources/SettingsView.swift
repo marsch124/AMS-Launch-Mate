@@ -239,6 +239,21 @@ private struct SheetFooter: View {
     }
 }
 
+/// A white symbol on a 38 pt square in a colour: the mark of one field.
+private struct ColourSquare: View {
+    let symbol: String
+    let colour: Color
+    init(_ symbol: String, _ colour: Color) { self.symbol = symbol; self.colour = colour }
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 19, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 38, height: 38)
+            .background(RoundedRectangle(cornerRadius: 9).fill(colour))
+            .accessibilityHidden(true)
+    }
+}
+
 /// A field with its own coloured icon square and coloured label, so every part of a sheet has a colour.
 private struct ColourField<Content: View>: View {
     let title: String
@@ -250,25 +265,13 @@ private struct ColourField<Content: View>: View {
     }
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(RoundedRectangle(cornerRadius: 7).fill(colour))
-                .padding(.top, 2)
-                .accessibilityHidden(true)
+            ColourSquare(symbol, colour)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.caption.weight(.semibold)).foregroundStyle(colour)
                 content
             }
         }
     }
-}
-
-private struct FieldLabel: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(.caption).foregroundStyle(.secondary) }
 }
 
 private func firstLine(_ text: String) -> String {
@@ -651,13 +654,11 @@ private struct GroupEditor: View {
         VStack(alignment: .leading, spacing: 8) {
             Label(isNew ? "New group" : "Group", systemImage: "circle.fill")
                 .font(.title3.bold()).foregroundStyle(Palette.snippets)
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Name")
+            ColourField("Name", "textformat", Palette.colour(named: "violet")) {
                 TextField("Name", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("groupName")
             }
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Colour")
+            ColourField("Colour", "paintpalette.fill", Palette.colour(named: "pink")) {
                 HStack(spacing: 8) {
                     ForEach(GroupColour.names, id: \.self) { name in
                         Button { draft.colour = name } label: {
@@ -675,13 +676,11 @@ private struct GroupEditor: View {
                 .toggleStyle(.switch).font(.callout)
                 .accessibilityIdentifier("groupOn")
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    FieldLabel("Typed before every keyword")
+                ColourField("Typed before every keyword", "arrow.right.to.line", Palette.colour(named: "blue")) {
                     TextField("For example ;", text: $draft.prefix).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                         .accessibilityIdentifier("groupPrefix")
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    FieldLabel("Typed after")
+                ColourField("Typed after", "arrow.left.to.line", Palette.colour(named: "indigo")) {
                     TextField("Nothing", text: $draft.suffix).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                         .accessibilityIdentifier("groupSuffix")
                 }
@@ -857,23 +856,19 @@ private struct LinkEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(isNew ? "New link" : "Link", systemImage: "link").font(.title3.bold()).foregroundStyle(Palette.links)
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Name")
+            ColourField("Name", "textformat", Palette.colour(named: "violet")) {
                 TextField("Name", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("linkName")
             }
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Short name")
+            ColourField("Short name", "key.fill", Palette.colour(named: "orange")) {
                 TextField("Short name", text: $draft.keyword).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("linkShort")
             }
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Web address, app link or folder")
+            ColourField("Web address, app link or folder", "link", Palette.colour(named: "blue")) {
                 TextField("https://…", text: $draft.target).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("linkTarget")
             }
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Say when done (empty = silent)")
+            ColourField("Say when done (empty = silent)", "speaker.wave.2.fill", Palette.colour(named: "green")) {
                 TextField("e.g. Bank — words of your own", text: $draft.say).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("linkSay")
                 Text("Spoken aloud so you hear it worked. Pick words that are fine in public.").font(.caption).foregroundStyle(.secondary)
@@ -993,10 +988,10 @@ private struct ShortNameEditor: View {
         VStack(alignment: .leading, spacing: 8) {
             Label(isNew ? "New short name" : "Short name", systemImage: "abc")
                 .font(.title3.bold()).foregroundStyle(Palette.shortNames)
-            FieldLabel("App")
-            AppChooser(apps: model.apps, selection: $choice, tint: Palette.shortNames)
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Short name")
+            ColourField("App", "square.grid.2x2.fill", Palette.colour(named: "indigo")) {
+                AppChooser(apps: model.apps, selection: $choice, tint: Palette.shortNames)
+            }
+            ColourField("Short name", "key.fill", Palette.colour(named: "orange")) {
                 TextField("For example st", text: $draft.short).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("shortName")
             }
@@ -1574,27 +1569,23 @@ private struct SearchEditor: View {
         VStack(alignment: .leading, spacing: 8) {
             Label(isNew ? "New web search" : "Web search", systemImage: "magnifyingglass")
                 .font(.title3.bold()).foregroundStyle(Palette.searches)
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Name")
+            ColourField("Name", "textformat", Palette.colour(named: "violet")) {
                 TextField("Google", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("searchName")
             }
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Short word (typed first, then a space)")
+            ColourField("Short word (typed first, then a space)", "key.fill", Palette.colour(named: "orange")) {
                 TextField("g", text: $draft.keyword).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("searchKeyword")
                 if let taken {
                     Text("“\(taken)” uses this short word already.").font(.caption).foregroundStyle(Palette.colour(named: "amber"))
                 }
             }
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Address — {query} is where your words go")
+            ColourField("Address — {query} is where your words go", "magnifyingglass", Palette.colour(named: "blue")) {
                 TextField("https://www.google.com/search?q={query}", text: $draft.address)
                     .textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("searchAddress")
             }
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Say when done (empty = silent)")
+            ColourField("Say when done (empty = silent)", "speaker.wave.2.fill", Palette.colour(named: "green")) {
                 TextField("e.g. Bank — words of your own", text: $draft.say).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("searchSay")
                 Text("Spoken aloud so you hear it worked. Pick words that are fine in public.").font(.caption).foregroundStyle(.secondary)
@@ -1771,15 +1762,13 @@ private struct KeyEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(isNew ? "New key" : "Key", systemImage: "keyboard").font(.title3.bold()).foregroundStyle(Palette.keys)
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("What it opens")
+            ColourField("What it opens", "arrow.up.right.square.fill", Palette.colour(named: "blue")) {
                 Picker("What it opens", selection: Binding(get: { draft.kind }, set: { kind in
                     draft.kind = kind; choice = nil; typed = ""
                 })) {
                     ForEach(OwnKey.Kind.allCases, id: \.self) { Label($0.word, systemImage: $0.symbol).tag($0) }
                 }
                 .labelsHidden().pickerStyle(.segmented).accessibilityIdentifier("keyKind")
-            }
             switch draft.kind {
             case .app:
                 AppChooser(apps: model.apps, selection: $choice, tint: Palette.keys)
@@ -1798,14 +1787,13 @@ private struct KeyEditor: View {
                 TextField("https://… or a page inside an app", text: $typed)
                     .textFieldStyle(.roundedBorder).multilineTextAlignment(.leading).accessibilityIdentifier("keyWeb")
             }
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Say when done (empty = silent)")
+            }
+            ColourField("Say when done (empty = silent)", "speaker.wave.2.fill", Palette.colour(named: "green")) {
                 TextField("e.g. Bank — words of your own", text: $draft.say).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("keySay")
                 Text("Spoken aloud so you hear it worked. Pick words that are fine in public.").font(.caption).foregroundStyle(.secondary)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Its key")
+            ColourField("Its key", "keyboard.fill", Palette.colour(named: "sky")) {
                 HStack(spacing: 8) {
                     KeyCap(text: listening ? "Press the key…" : draft.keyText)
                     Button { listening ? stopListening() : listen() } label: {
@@ -1975,13 +1963,12 @@ private struct DeskEditor: View {
         VStack(alignment: .leading, spacing: 8) {
             Label(isNew ? "New desk setup" : "Desk setup", systemImage: "menubar.dock.rectangle")
                 .font(.title3.bold()).foregroundStyle(Palette.desks)
-            VStack(alignment: .leading, spacing: 2) {
-                FieldLabel("Name (the bar line is Desk: name)")
+            ColourField("Name (the bar line is Desk: name)", "textformat", Palette.colour(named: "violet")) {
                 TextField("e.g. Work", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("deskName")
             }
             HStack(spacing: 12) {
-                Image(systemName: "ipad.landscape").font(.title2).foregroundStyle(Palette.desks).frame(width: 28)
+                ColourSquare("ipad.landscape", Palette.colour(named: "sky"))
                 Picker("iPad", selection: $draft.iPad) {
                     ForEach(DeskSetup.IPad.allCases, id: \.self) { Text($0.words).tag($0) }
                 }
@@ -1989,7 +1976,7 @@ private struct DeskEditor: View {
             }
             if draft.iPad == .extended {
                 HStack(spacing: 12) {
-                    Image(systemName: "rectangle.righthalf.inset.filled").font(.title2).foregroundStyle(Palette.desks).frame(width: 28)
+                    ColourSquare("rectangle.righthalf.inset.filled", Palette.colour(named: "indigo"))
                     Picker("Side", selection: $draft.side) {
                         ForEach(DeskSetup.Side.allCases, id: \.self) { Text($0.words).tag($0) }
                     }
@@ -1998,13 +1985,14 @@ private struct DeskEditor: View {
                 }
             }
             HStack(spacing: 12) {
-                Image(systemName: "sun.max").font(.title2).foregroundStyle(Palette.desks).frame(width: 28)
+                ColourSquare("sun.max.fill", Palette.colour(named: "amber"))
                 Toggle("Brightness", isOn: $brightnessOn).accessibilityIdentifier("deskBrightOn")
                 Slider(value: $level, in: 0...100, step: 5).disabled(!brightnessOn).accessibilityIdentifier("deskBright")
                 Text(brightnessOn ? "\(Int(level)) %" : "leave").font(.callout.monospacedDigit()).frame(width: 44, alignment: .trailing)
             }
-            HStack {
-                FieldLabel("Apps to open")
+            HStack(spacing: 8) {
+                ColourSquare("square.grid.2x2.fill", Palette.colour(named: "indigo"))
+                Text("Apps to open").font(.caption.weight(.semibold)).foregroundStyle(Palette.colour(named: "indigo"))
                 Spacer()
                 Button { choosing = true } label: { Label("Add app", systemImage: "plus") }
                     .buttonStyle(.bordered).controlSize(.small).accessibilityIdentifier("deskAddApp")

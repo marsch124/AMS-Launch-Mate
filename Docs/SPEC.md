@@ -1,6 +1,6 @@
 # AMS Launch Mate — specification
 
-Version 0.33 (build 58), 16 December 2026 — see "Snippet window colour and Save key (0.33)" at the end. Before: version 0.23 (build 42), 9 December 2026. Section 4.46 is new in 0.23. (Earlier: version 0.22 (build 41), 9 December 2026, section 4.45; version 0.21 (build 40), 9 December 2026, sections 4.43 and 4.44; version 0.19 (build 36), 8 December 2026 (0.18.1 was build 35; 0.18 build 34; 0.5 was build 9). Sections 4.27 to 4.40 are new in 0.19, and the lines marked (0.19) elsewhere.) Native Mac app, macOS 15 or newer. Written from the code and from the three lane reports of 0.19; every number below is the number in the code. Nothing new in 0.19 was tried by hand yet: the data tests ran and the app built, nothing more.
+Version 0.34 (build 59), 16 December 2026 — see "Colour in every edit window (0.34)" and "Snippet window colour and Save key (0.33)" at the end. Before: version 0.23 (build 42), 9 December 2026. Section 4.46 is new in 0.23. (Earlier: version 0.22 (build 41), 9 December 2026, section 4.45; version 0.21 (build 40), 9 December 2026, sections 4.43 and 4.44; version 0.19 (build 36), 8 December 2026 (0.18.1 was build 35; 0.18 build 34; 0.5 was build 9). Sections 4.27 to 4.40 are new in 0.19, and the lines marked (0.19) elsewhere.) Native Mac app, macOS 15 or newer. Written from the code and from the three lane reports of 0.19; every number below is the number in the code. Nothing new in 0.19 was tried by hand yet: the data tests ran and the app built, nothing more.
 
 ## 1. Purpose
 
@@ -917,3 +917,13 @@ Environment:
 - Insert buttons, bordered small, tinted: Date blue, Time orange, Clipboard olive, Cursor violet (was titled "Cursor here"; id now `insert-Cursor`), Ask for… coral.
 - The caption line "⌘↩ Save · Esc Cancel" under the text box is removed (keys inside their buttons). The TextEditor's own ⌘↩ handler stays.
 - Guide: new part "The snippet window" (picture `guide-snippet-editor`, day + night); sign "Save ⌘↩".
+
+### Colour in every edit window (0.34, build 59, 16 December 2026)
+- `FieldLabel` is gone; every field in a Settings sheet is a `ColourField` (see 0.33). `ColourSquare(symbol, colour)` = the square alone: 38 × 38 pt (radius 9, symbol 19 pt semibold, no top padding), so it spans the label and its box (0.33 had 30 pt with 2 pt top padding).
+- One icon + colour per kind of field everywhere: name `textformat` violet; typed word (keyword, short name, short word) `key.fill` orange; address `link` / `magnifyingglass` blue; Say when done `speaker.wave.2.fill` green; app `square.grid.2x2.fill` indigo.
+- GroupEditor: Name; Colour `paintpalette.fill` pink; Typed before every keyword `arrow.right.to.line` blue; Typed after `arrow.left.to.line` indigo.
+- LinkEditor: Name; Short name; Web address, app link or folder `link` blue; Say when done.
+- SearchEditor: Name; Short word; Address `magnifyingglass` blue; Say when done.
+- ShortNameEditor: App (AppChooser inside); Short name.
+- KeyEditor: What it opens `arrow.up.right.square.fill` blue — the kind picker AND the chooser (app list, link list, Shortcuts list, Choose…, web field) sit inside it; Say when done; Its key `keyboard.fill` sky.
+- DeskEditor: Name; iPad `ipad.landscape` sky; Side `rectangle.righthalf.inset.filled` indigo; Brightness `sun.max.fill` amber (were plain title2 icons in the desk colour); "Apps to open" row = square `square.grid.2x2.fill` indigo + label caption semibold indigo + Add app.
