@@ -1,6 +1,6 @@
 # AMS Launch Mate — specification
 
-Version 0.34 (build 59), 16 December 2026 — see "Colour in every edit window (0.34)" and "Snippet window colour and Save key (0.33)" at the end. Before: version 0.23 (build 42), 9 December 2026. Section 4.46 is new in 0.23. (Earlier: version 0.22 (build 41), 9 December 2026, section 4.45; version 0.21 (build 40), 9 December 2026, sections 4.43 and 4.44; version 0.19 (build 36), 8 December 2026 (0.18.1 was build 35; 0.18 build 34; 0.5 was build 9). Sections 4.27 to 4.40 are new in 0.19, and the lines marked (0.19) elsewhere.) Native Mac app, macOS 15 or newer. Written from the code and from the three lane reports of 0.19; every number below is the number in the code. Nothing new in 0.19 was tried by hand yet: the data tests ran and the app built, nothing more.
+Version 0.35 (build 60), 16 December 2026 — see "Free keywords when one is taken (0.35)", "Colour in every edit window (0.34)" and "Snippet window colour and Save key (0.33)" at the end. Before: version 0.23 (build 42), 9 December 2026. Section 4.46 is new in 0.23. (Earlier: version 0.22 (build 41), 9 December 2026, section 4.45; version 0.21 (build 40), 9 December 2026, sections 4.43 and 4.44; version 0.19 (build 36), 8 December 2026 (0.18.1 was build 35; 0.18 build 34; 0.5 was build 9). Sections 4.27 to 4.40 are new in 0.19, and the lines marked (0.19) elsewhere.) Native Mac app, macOS 15 or newer. Written from the code and from the three lane reports of 0.19; every number below is the number in the code. Nothing new in 0.19 was tried by hand yet: the data tests ran and the app built, nothing more.
 
 ## 1. Purpose
 
@@ -927,3 +927,11 @@ Environment:
 - ShortNameEditor: App (AppChooser inside); Short name.
 - KeyEditor: What it opens `arrow.up.right.square.fill` blue — the kind picker AND the chooser (app list, link list, Shortcuts list, Choose…, web field) sit inside it; Say when done; Its key `keyboard.fill` sky.
 - DeskEditor: Name; iPad `ipad.landscape` sky; Side `rectangle.righthalf.inset.filled` indigo; Brightness `sun.max.fill` amber (were plain title2 icons in the desk colour); "Apps to open" row = square `square.grid.2x2.fill` indigo + label caption semibold indigo + Add app.
+
+### Free keywords when one is taken (0.35, build 60, 16 December 2026)
+- Rule `KeywordIdeas.free(for:in:count:)` (Core/KeywordIdeas.swift), default count 3. Candidates in this order, from the snippet's keyword k: the first character doubled (xat → xxat); k without its last character + the first letter of each word of the snippet's name (xac, xaw, …); the first letter of each name word + k (cxat); k without its last character + a…z. Shorter than 2 characters, k itself and repeats are dropped.
+- A candidate is free when what would be typed (group prefix + keyword + suffix) is not the typed keyword of another active snippet, does not start with one (that snippet would fire first) and is not the start of one. Removed snippets do not count.
+- SnippetEditor: under the red line "… is already used by “…”." a row (id `keywordIdeas`): grey text "Free instead, click one:" and one small bordered orange button per idea (id `keywordIdea-<keyword>`, monospaced, shows the typed form with the group's signs, hover help "Use … as the keyword"). A click sets the Keyword box to the idea. No row when the rule finds none.
+- The other snippet is never changed.
+- Check link: `amslaunch://new-snippet?text=…&keyword=…` opens the New snippet sheet with the keyword filled in.
+- Test: `KeywordIdeasTests.testFreeKeywordsNearATakenOne`.

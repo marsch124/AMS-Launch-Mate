@@ -445,7 +445,7 @@ private struct SnippetsPage: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("newSnippetText"))) { note in
-            newSnippet(text: note.object as? String ?? "")
+            newSnippet(text: note.object as? String ?? "", keyword: note.userInfo?["keyword"] as? String ?? "")
         }
     }
 
@@ -469,11 +469,11 @@ private struct SnippetsPage: View {
         NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier?.hasPrefix("com.runningwithcrayons.Alfred") == true }
     }
 
-    private func newSnippet(text: String = "") {
+    private func newSnippet(text: String = "", keyword: String = "") {
         guard let g = current ?? groups.first else { return }
         // A name from the first words of the marked text; the user changes it if they like.
         let name = String(firstLine(text).trimmingCharacters(in: .whitespaces).prefix(40))
-        sheet = .snippet(Snippet(groupID: g.id, name: name, keyword: "", text: text), isNew: true)
+        sheet = .snippet(Snippet(groupID: g.id, name: name, keyword: keyword, text: text), isNew: true)
     }
 
     private var groupColumn: some View {
@@ -610,6 +610,20 @@ private struct SnippetEditor: View {
             }
             if let name = taken, let typed = model.library.typedKeyword(of: cleaned) {
                 Text("\(typed) is already used by “\(name)”.").font(.callout).foregroundStyle(.red)
+                // 0.35: free keywords close to the taken one; a click puts one in the Keyword box.
+                let ideas = KeywordIdeas.free(for: cleaned, in: model.library)
+                if !ideas.isEmpty {
+                    HStack(spacing: 6) {
+                        Text("Free instead, click one:").font(.callout).foregroundStyle(.secondary)
+                        ForEach(ideas, id: \.self) { idea in
+                            Button { draft.keyword = idea } label: { Text(typedForm(idea)).font(.callout.monospaced()) }
+                                .buttonStyle(.bordered).controlSize(.small).tint(Palette.colour(named: "orange"))
+                                .help("Use \(typedForm(idea)) as the keyword")
+                                .accessibilityIdentifier("keywordIdea-\(idea)")
+                        }
+                    }
+                    .accessibilityIdentifier("keywordIdeas")
+                }
             }
             SheetFooter(tint: Palette.snippets, removeTitle: isNew ? nil : "Remove",
                         onRemove: { model.setRemoved(true, snippet: draft.id); dismiss() },
@@ -621,6 +635,13 @@ private struct SnippetEditor: View {
 
     private var groupColour: Color {
         Palette.colour(named: model.library.activeGroups.first { $0.id == draft.groupID }?.colour ?? "blue")
+    }
+
+    /// What is really typed for a suggested keyword (the group's signs around it).
+    private func typedForm(_ keyword: String) -> String {
+        var s = cleaned
+        s.keyword = keyword
+        return model.library.typedKeyword(of: s) ?? keyword
     }
 
     private func insert(_ title: String, _ token: String, _ symbol: String, _ colour: String) -> some View {

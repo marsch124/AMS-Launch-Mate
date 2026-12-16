@@ -295,10 +295,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         MarkedText.read { [weak self] text in self?.openNewSnippet(text: text) }
     }
 
-    func openNewSnippet(text: String) {
+    func openNewSnippet(text: String, keyword: String = "") {
         openSettings(page: "snippets")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-            NotificationCenter.default.post(name: Notification.Name("newSnippetText"), object: text)
+            NotificationCenter.default.post(name: Notification.Name("newSnippetText"), object: text, userInfo: ["keyword": keyword])
         }
     }
 
@@ -1189,7 +1189,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "day", "night", "system":
             NSApp.appearance = host == "day" ? NSAppearance(named: .aqua) : host == "night" ? NSAppearance(named: .darkAqua) : nil
         case "new-snippet":   // from PopClip or AMS Text Mate: amslaunch://new-snippet?text=…
-            openNewSnippet(text: url.queryItems?.first { $0.name == "text" }?.value ?? "")
+            openNewSnippet(text: url.queryItems?.first { $0.name == "text" }?.value ?? "",
+                           keyword: url.queryItems?.first { $0.name == "keyword" }?.value ?? "")
         case "hyperkey" where AppModel.testFolder != nil:
             // For checks, in a test copy only: presses Caps Lock as it arrives (F18) —
             // hyperkey/hold?code=8 (with a key) | hyperkey/tap | hyperkey/alone (held 2.5 s).

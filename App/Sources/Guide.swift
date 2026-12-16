@@ -154,6 +154,7 @@ enum GuideData {
             GuideLine("Each field has its own colour and icon: name, keyword, group, spoken words, text. The other edit windows use the same colours."),
             GuideLine("The coloured buttons under the text put in today's date, the time, the clipboard, the cursor place or a question."),
             GuideLine("⌘↩ saves, also while typing in the text; esc cancels. The keys sit in grey inside the buttons."),
+            GuideLine("A keyword that is taken gets a red line and up to three free ones as orange buttons; click one to use it."),
         ]),
         GuidePart(title: "Snippet picker and new snippets", symbol: "text.badge.plus", colour: Palette.snippets, picture: "guide-picker", lines: [
             GuideLine("⌥⌘P opens the bar with snippets only; ↩ types the one you pick."),
@@ -314,6 +315,15 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.35", date: "16 December 2026", sections: [
+            ("New", [
+                "When the keyword you type for a snippet is already used, the snippet window now offers up to three free keywords close to yours. Before: only the red line \"… is already used by …\", and you had to think of another word yourself.",
+                "They stand under the red line as orange buttons, after the words \"Free instead, click one:\". A click puts that keyword in the Keyword box; the red line goes and Save works.",
+                "Example: xat is taken, your snippet is named \"Can we archive this?\" — the app offers xxat, xac and xaw (letters from the snippet's name).",
+                "A suggestion never starts with a keyword another snippet has, because that other snippet would fire first while you type.",
+                "The older snippet is not touched: it keeps its keyword.",
+            ]),
+        ]),
         Release(version: "0.34", date: "16 December 2026", sections: [
             ("Changed", [
                 "Every edit window in Settings now has colour, like the snippet window in 0.33. Before: grey labels. Now: each field has its own coloured square icon and a label in the same colour.",
@@ -945,7 +955,7 @@ enum GuideData {
                 "Fill-in snippets: {ask:Name} opens a small window that asks for each word, then types the text with your answers. Cancel or Esc types nothing.",
                 "Five buttons in the editor put a placeholder in for you: Date, Time, Clipboard, Cursor here and Ask for.",
                 "Snippets stay off in the apps you choose (Snippets › Off in apps), while the bar is open and in Launch Mate's own windows. They rest in password fields, where the Mac lets no app read keys.",
-                "A keyword already used by another snippet is refused, with the name of that snippet.",
+                "A keyword already used by another snippet is refused, with the name of that snippet, and up to three free keywords to click instead.",
                 "Search all snippets by name, keyword or text. Remove hides a snippet or a group; Removed brings it back.",
             ]),
             ("Links and short names", [
