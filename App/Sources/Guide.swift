@@ -155,6 +155,7 @@ enum GuideData {
             GuideLine("The coloured buttons under the text put in today's date, the time, the clipboard, the cursor place or a question."),
             GuideLine("⌘↩ saves, also while typing in the text; esc cancels. The keys sit in grey inside the buttons."),
             GuideLine("A keyword that is taken gets a red line and up to three free ones as orange buttons; click one to use it."),
+            GuideLine("A keyword that starts with another snippet's keyword gets a red line too: the shorter one would always fire first."),
         ]),
         GuidePart(title: "Snippet picker and new snippets", symbol: "text.badge.plus", colour: Palette.snippets, picture: "guide-picker", lines: [
             GuideLine("⌥⌘P opens the bar with snippets only; ↩ types the one you pick."),
@@ -315,6 +316,17 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.36", date: "16 December 2026", sections: [
+            ("New", [
+                "A red line in the snippet window when your keyword starts with the keyword of another snippet. Example: xat exists and you type xat2 — the line says \"xat2 can never fire: “Archive this” (xat) fires first while you type.\" Before: no warning; the snippet was saved and then never worked.",
+                "The other way round is caught too: xat exists and you type xa — \"xa would fire first, so “Archive this” (xat) could never fire.\"",
+                "Under the red line stand the same orange buttons as in 0.35: up to three free keywords, click one to use it.",
+                "Save does nothing while the red line shows, like with a keyword that is already used.",
+                "Only snippets that expand while typing count. A snippet that is only for the bar never fires by itself, so it gets no red line.",
+                "A group that is switched off still counts, so nothing breaks on the day you switch it on.",
+                "Snippets you already have are left alone: an older snippet with such a keyword still opens and saves as long as you do not change its keyword, its group or its switch. The red line shows there too, so you see why it never fired.",
+            ]),
+        ]),
         Release(version: "0.35", date: "16 December 2026", sections: [
             ("New", [
                 "When the keyword you type for a snippet is already used, the snippet window now offers up to three free keywords close to yours. Before: only the red line \"… is already used by …\", and you had to think of another word yourself.",
@@ -956,6 +968,7 @@ enum GuideData {
                 "Five buttons in the editor put a placeholder in for you: Date, Time, Clipboard, Cursor here and Ask for.",
                 "Snippets stay off in the apps you choose (Snippets › Off in apps), while the bar is open and in Launch Mate's own windows. They rest in password fields, where the Mac lets no app read keys.",
                 "A keyword already used by another snippet is refused, with the name of that snippet, and up to three free keywords to click instead.",
+                "A keyword that starts with another snippet's keyword, or is the start of one, is refused too: the shorter one always fires first, so the longer one could never fire.",
                 "Search all snippets by name, keyword or text. Remove hides a snippet or a group; Removed brings it back.",
             ]),
             ("Links and short names", [

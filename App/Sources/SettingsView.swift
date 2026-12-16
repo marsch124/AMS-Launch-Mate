@@ -532,10 +532,13 @@ private struct SnippetEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: Snippet
     let isNew: Bool
+    /// As it was when the window opened: an old clash that was not touched may still be saved.
+    private let original: Snippet
 
     init(model: AppModel, snippet: Snippet, isNew: Bool) {
         self.model = model
         self.isNew = isNew
+        self.original = snippet
         _draft = State(initialValue: snippet)
     }
 
@@ -555,6 +558,14 @@ private struct SnippetEditor: View {
         return s.auto ? "You type: \(typed)" : "You type: \(typed) (only in the bar, not while typing)"
     }
     private var taken: String? { model.keywordTaken(by: cleaned) }
+    /// 0.36: the keyword starts with another snippet's keyword, or is the start of one.
+    private var shadow: KeywordIdeas.Shadow? { taken == nil ? KeywordIdeas.shadow(of: cleaned, in: model.library) : nil }
+    /// Refused only when this window made the clash: a new snippet, or keyword, group or switch changed.
+    private var shadowRefused: Bool {
+        guard shadow != nil else { return false }
+        if isNew { return true }
+        return model.library.typedKeyword(of: cleaned) != model.library.typedKeyword(of: original) || cleaned.auto != original.auto
+    }
     private var fields: [String] { Placeholders.fields(in: draft.text) }
 
     var body: some View {
@@ -610,20 +621,15 @@ private struct SnippetEditor: View {
             }
             if let name = taken, let typed = model.library.typedKeyword(of: cleaned) {
                 Text("\(typed) is already used by “\(name)”.").font(.callout).foregroundStyle(.red)
-                // 0.35: free keywords close to the taken one; a click puts one in the Keyword box.
-                let ideas = KeywordIdeas.free(for: cleaned, in: model.library)
-                if !ideas.isEmpty {
-                    HStack(spacing: 6) {
-                        Text("Free instead, click one:").font(.callout).foregroundStyle(.secondary)
-                        ForEach(ideas, id: \.self) { idea in
-                            Button { draft.keyword = idea } label: { Text(typedForm(idea)).font(.callout.monospaced()) }
-                                .buttonStyle(.bordered).controlSize(.small).tint(Palette.colour(named: "orange"))
-                                .help("Use \(typedForm(idea)) as the keyword")
-                                .accessibilityIdentifier("keywordIdea-\(idea)")
-                        }
-                    }
-                    .accessibilityIdentifier("keywordIdeas")
-                }
+                ideasRow
+            } else if let shadow, let typed = model.library.typedKeyword(of: cleaned) {
+                Text(shadow.mineIsLonger
+                     ? "\(typed) can never fire: “\(shadow.name)” (\(shadow.typed)) fires first while you type."
+                     : "\(typed) would fire first, so “\(shadow.name)” (\(shadow.typed)) could never fire.")
+                    .font(.callout).foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("keywordShadow")
+                ideasRow
             }
             SheetFooter(tint: Palette.snippets, removeTitle: isNew ? nil : "Remove",
                         onRemove: { model.setRemoved(true, snippet: draft.id); dismiss() },
@@ -635,6 +641,23 @@ private struct SnippetEditor: View {
 
     private var groupColour: Color {
         Palette.colour(named: model.library.activeGroups.first { $0.id == draft.groupID }?.colour ?? "blue")
+    }
+
+    /// 0.35: free keywords close to the refused one; a click puts one in the Keyword box.
+    @ViewBuilder private var ideasRow: some View {
+        let ideas = KeywordIdeas.free(for: cleaned, in: model.library)
+        if !ideas.isEmpty {
+            HStack(spacing: 6) {
+                Text("Free instead, click one:").font(.callout).foregroundStyle(.secondary)
+                ForEach(ideas, id: \.self) { idea in
+                    Button { draft.keyword = idea } label: { Text(typedForm(idea)).font(.callout.monospaced()) }
+                        .buttonStyle(.bordered).controlSize(.small).tint(Palette.colour(named: "orange"))
+                        .help("Use \(typedForm(idea)) as the keyword")
+                        .accessibilityIdentifier("keywordIdea-\(idea)")
+                }
+            }
+            .accessibilityIdentifier("keywordIdeas")
+        }
     }
 
     /// What is really typed for a suggested keyword (the group's signs around it).
@@ -651,7 +674,7 @@ private struct SnippetEditor: View {
     }
 
     private func save() {
-        guard taken == nil else { return }
+        guard taken == nil, !shadowRefused else { return }
         model.save(snippet: cleaned)
         dismiss()
     }

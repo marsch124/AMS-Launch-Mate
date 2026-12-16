@@ -30,4 +30,27 @@ public enum KeywordIdeas {
         }
         return result
     }
+
+    /// 0.36: two keywords where one is the start of the other. The shorter fires first while typing,
+    /// so the longer can never fire.
+    public struct Shadow: Equatable {
+        /// The other snippet's name and what is typed for it.
+        public let name: String
+        public let typed: String
+        /// true = this snippet's keyword is the longer one (it can never fire);
+        /// false = it is the shorter one (the other could never fire).
+        public let mineIsLonger: Bool
+    }
+
+    /// Only snippets that expand while typing count on both sides. Equal keywords are not this rule's business.
+    public static func shadow(of snippet: Snippet, in library: Library) -> Shadow? {
+        guard snippet.auto, let typed = library.typedKeyword(of: snippet) else { return nil }
+        var blocksOther: Shadow?
+        for other in library.activeSnippets where other.id != snippet.id && other.auto {
+            guard let o = library.typedKeyword(of: other), o != typed else { continue }
+            if typed.hasPrefix(o) { return Shadow(name: other.name, typed: o, mineIsLonger: true) }
+            if blocksOther == nil, o.hasPrefix(typed) { blocksOther = Shadow(name: other.name, typed: o, mineIsLonger: false) }
+        }
+        return blocksOther
+    }
 }
