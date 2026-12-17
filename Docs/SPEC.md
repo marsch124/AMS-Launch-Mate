@@ -1022,3 +1022,26 @@ Environment:
 - Guide: two lines in Focus timer, sign "♪ Spotify", What's new 0.42. Test `PlanTests.testMusicAndIcon`.
 - Review fixes (0.42): `Spotify.wanted` (main thread) = the music the running plan wants; `planMusicOn` is set when play is asked, so Stop during Spotify's start pauses; a queued play checks `wanted` before each try and a play that finishes after Stop is paused at once. A failed play pauses any earlier plan's music and clears the flag. Up to 3 tries 3 s apart; osascript gives up after 60 s. Each problem is told once per run of the app (`told`). `restorePlan`: no saved plan → `forget()`; plan ended while closed within 12 h → pause, older → `forget()` (never pauses music that may be his own). Save / Save as new grey (`SheetFooter.saveDisabled`) while the link is wrong. Host must be spotify.com or *.spotify.com. Known: spotify.link short links not taken; playing a plan replaces what Spotify was playing.
 - Step icons (his ask during 0.42, "icons for each step within a list"): `Step.symbol` ("" = by name) and `Step.icon` (own symbol if in `TimerPlan.symbols`, else `TimerPlan.stepSymbol(forName:)`: work/focus laptopcomputer, pause/break/rest cup.and.saucer, prep checklist, clean/tidy archivebox, else timer). `TimerPlan.symbols` now 30 (added checklist, archivebox, timer, figure.walk, bed.double, bubble.left). Editor: 26 × 24 pt icon button left of the step name in the step's colour (`planStepIcon-<n>`), popover "By its name" (`planStepIconByName`) + 6-column grid. Rocket menu: each step item has its icon (the step now keeps ▶). Menu bar: while a plan runs, the step's icon (10 pt semibold, max 12 pt, step colour) between rocket and digits; status item 13 pt wider (also in drawTimerText room).
+
+### Keys on every list (0.42)
+- Asked by Martin (17 Dec): "add cmd+1-9 + A-Z everywhere in the app". His pick: every list shows ⌘1–⌘9 on its first 9 lines, then ⌥A–⌥Z on lines 10–35. ⌘ letters stay with the Mac (copy, paste, undo, select all …). Lines from the 36th have no key.
+- Rule `ListKey` (Core/Sources/LaunchCore/ListKeys.swift): `label(forIndex:)` 0–8 → "⌘1"…"⌘9", 9–34 → "⌥A"…"⌥Z", else nil; `index(forLabel:)` back. `press(keyCode:command:option:control:shift:)` → `.command(1…9)`, `.option(0…25)`, `.control(1…9)` or nil; exactly one of ⌘ ⌥ ⌃, never with ⇧. Digits and letters are read by key code (place on the keyboard, US/Swedish layout), not by the typed character: ⌥A types "å". `index(of:)` → the 0-based line (nil for ⌃).
+- **The bar**: rows 10–35 show "⌥A"…"⌥Z" where rows 1–9 show "⌘1"…"⌘9" (right side, grey; the chosen row still shows "↩ verb"; Slim list "kind · ⌥A"). ⌥ + letter runs that line exactly as ⌘n does (as ↩). A letter past the last line is not taken: it types as before (e.g. ⌥E for an accent). ⌥↩ (copy path), ⌥↑ (collect), arrows, Return and Backspace keep their meaning.
+- **Settings — the rule** `ListKey.settingsAction(press, textFocused:, pageHasList:)`:
+  - ⌃1…⌃9 always open pages 1–9 (Snippets, Links, Web searches, Short names, Keys, Desk setups, Focus timer, The bar, iCloud), also while typing.
+  - No text box in focus, page with a list: ⌘1…⌘9 and ⌥A…⌥Z do what a click on row n does.
+  - No text box in focus, page without a list (The bar, iCloud, Alfred, Self-check, How it works, What's new): ⌘1…⌘9 still open pages 1–9 (as since 0.31), ⌥ letters do nothing.
+  - A text box in focus: nothing changes — ⌘1…⌘9 as before (page, or a snippet result while the snippet search has words, 0.37 `NumberKey`), ⌥ letters type.
+- Pages with a list (`SettingsPage.hasList`) and what row n does:
+  - Snippets: while searching, result n opens its editor (as 0.37); else group n is chosen (the group column shows the keys; while searching it shows none).
+  - Links, Web searches: row n of the list as shown (after the page's own search) opens its editor.
+  - Short names, Keys, Desk setups: row n opens its editor.
+  - Focus timer: row n STARTS plan n, like its Start button (posts `startPlan` with the plan id); the editor stays a click.
+  - Permissions: row n = its "Allow…" button.
+  - Removed: row n = its "Bring back" button (the list of removed things; the "Hidden from the bar" part above has no keys).
+- Each such row shows its key in small grey text at its left, 22 pt wide (`RowKey`, identifier `rowKey-<n>`, n from 1). Snippet result rows keep the identifier `resultKey-<n>`, now up to 35.
+- How: AppDelegate's key watcher (same one as Esc, N, ⌘F) sees the key in the Settings window (no sheet open, no key being recorded): `NSText` first responder = text box in focus. It posts `listKey` (the press) and swallows the key; SettingsView applies the rule and, for a row, posts `rowKey` (0-based) that the shown page acts on (not while its sheet or popover is open). In a text box ⌘1…⌘9 go on to the hidden buttons (0.31/0.37 path), unchanged.
+- Sidebar: holding ⌃ shows "⌃1"…"⌃9" beside the first nine pages; holding ⌘ shows "⌘1"…"⌘9" only on a page without a list (identifiers `pageKey-<n>` as before).
+- Keys line under the version (`keysLine`): "Esc close · ⌘F search · N new" / "⌘1–9 ⌥A–Z line · ⌃1–9 page" (was "Esc close · ⌘F search" / "⌘1–9 page or result · N new").
+- Test `ListKeysTests.testLabelsAndPressesOfEveryLine`.
+- Known: letters follow the US/Swedish key places (on a German keyboard ⌥Y/⌥Z swap). Sheets and editors inside Settings have no row keys.

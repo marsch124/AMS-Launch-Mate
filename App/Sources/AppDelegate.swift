@@ -78,6 +78,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     }
                     return nil
                 }
+                // 0.42: keys on every list. ⌃1…⌃9 open pages; with no text box in focus ⌘1…⌘9 and ⌥A…⌥Z
+                // go to the page (its rows, or pages where there is no list). In a text box ⌘1…⌘9 keep
+                // their old meaning (the hidden buttons in SettingsView) and ⌥ letters type.
+                if !AppDelegate.recordingKey,
+                   let press = ListKey.press(keyCode: event.keyCode, command: mods.contains(.command), option: mods.contains(.option),
+                                             control: mods.contains(.control), shift: mods.contains(.shift)) {
+                    let textFocused = w.firstResponder is NSText
+                    if case .control = press {} else if textFocused { return event }
+                    NotificationCenter.default.post(name: Notification.Name("listKey"), object: press)
+                    return nil
+                }
             }
             guard event.keyCode == UInt16(kVK_ANSI_W),
                   event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
