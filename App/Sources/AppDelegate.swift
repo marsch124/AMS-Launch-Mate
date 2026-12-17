@@ -1029,12 +1029,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// At start: a plan that was running comes back where the clock says it is now (silently);
     /// one that ended while the app was closed (less than 12 hours ago) shows the finished window.
     private func restorePlan() {
-        guard let run = PlanKeeper.load() else { Spotify.forget(); BackgroundSound.playForPlan(nil, volume: 0); return }   // 0.42: no plan, no plan music or sound
+        guard let run = PlanKeeper.load() else { Spotify.forget(); BackgroundSound.playForPlan(nil, volume: 0); pendingSpotify = nil; return }   // 0.42: no plan, no plan music or sound
         let a = run.advanced(to: Date())
         if a.finished {
             // 0.42: its music may still play — pause it if the plan ended lately, else it may be his own by now.
             if Date().timeIntervalSince(a.run.stepEnd) < TimerKeeping.tellWithin { Spotify.pauseIfStartedByPlan() } else { Spotify.forget() }
             BackgroundSound.playForPlan(nil, volume: 0)   // its sound ended with the app; forget it
+            pendingSpotify = nil
             model.noteFinished(a.run, at: a.run.stepEnd)
             PlanKeeper.save(nil)
             if Date().timeIntervalSince(a.run.stepEnd) < TimerKeeping.tellWithin {
