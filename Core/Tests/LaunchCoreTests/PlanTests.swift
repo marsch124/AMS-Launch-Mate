@@ -136,6 +136,16 @@ final class PlanTests: XCTestCase {
         var w = TimerPlan(name: "Calm", steps: [.init(name: "Work", minutes: 25, colour: "green")], music: "sound:rain", volume: 500).cleaned()
         XCTAssertEqual(w.soundID, "rain"); XCTAssertEqual(w.musicWord, "Rain"); XCTAssertEqual(w.volume, 100)
         w.music = "sound:thunder"; XCTAssertNil(w.soundID)
+        // 0.43: quiet in breaks — on by default, only on Pause/Break/Rest steps.
+        XCTAssertTrue(TimerPlan.isBreak("Pause")); XCTAssertTrue(TimerPlan.isBreak("short break")); XCTAssertFalse(TimerPlan.isBreak("Work")); XCTAssertFalse(TimerPlan.isBreak("Restart"))
+        let starter = TimerPlan.starter()
+        XCTAssertTrue(starter.quietInBreaks)
+        var run = PlanRun(plan: starter, now: Date())
+        XCTAssertFalse(run.quietNow)   // Prepare
+        run.index = 2; XCTAssertTrue(run.quietNow)   // Pause
+        run.quietInBreaks = nil; XCTAssertFalse(run.quietNow)   // a run saved by 0.42
+        let old = try! JSONDecoder().decode(TimerPlan.self, from: Data(#"{"id":"x","name":"Old","steps":[]}"#.utf8))
+        XCTAssertTrue(old.quietInBreaks)
         p.symbol = "brain.head.profile"
         XCTAssertEqual(p.duplicate(among: []).icon, "brain.head.profile")
         let back = try! JSONDecoder().decode(TimerPlan.self, from: JSONEncoder().encode(p))

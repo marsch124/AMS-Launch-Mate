@@ -44,16 +44,18 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
     public var music: String
     /// 0.42: loudness of a background sound, 5…100 (Spotify keeps its own volume).
     public var volume: Int
+    /// 0.43: the sound (or Spotify) is quiet during break steps (Pause, Break, Rest) and comes back after. On by default.
+    public var quietInBreaks: Bool
     public var removedAt: Date?
     public var changedAt: Date?
 
     public init(id: String = UUID().uuidString, name: String, steps: [Step] = [], speak: Bool = true,
-                symbol: String = "", music: String = "", volume: Int = 40) {
+                symbol: String = "", music: String = "", volume: Int = 40, quietInBreaks: Bool = true) {
         self.id = id; self.name = name; self.steps = steps; self.speak = speak; self.symbol = symbol; self.music = music
-        self.volume = volume
+        self.volume = volume; self.quietInBreaks = quietInBreaks
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, steps, speak, symbol, music, volume, removedAt, changedAt }
+    enum CodingKeys: String, CodingKey { case id, name, steps, speak, symbol, music, volume, quietInBreaks = "quiet", removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.get(.id, UUID().uuidString)
@@ -63,6 +65,7 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         symbol = try c.get(.symbol, "")
         music = try c.get(.music, "")
         volume = try c.get(.volume, 40)
+        quietInBreaks = try c.get(.quietInBreaks, true)
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
         changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
     }
@@ -78,6 +81,14 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         "leaf", "cup.and.saucer", "fork.knife", "house", "cart", "moon.zzz",
         "checklist", "archivebox", "timer", "figure.walk", "bed.double", "bubble.left",
     ]
+
+    /// 0.43: a break step by its name: a word Pause…, Break… or Rest.
+    /// Any word counts: "Short break", "Long pause".
+    public static func isBreak(_ name: String) -> Bool {
+        Match.plain(name).split(whereSeparator: { !$0.isLetter }).contains { w in
+            w.hasPrefix("pause") || w.hasPrefix("break") || w == "rest" || w.hasPrefix("rest ")
+        }
+    }
 
     /// 0.42: a step's icon from its name (as its colour): Work laptop, Pause cup, Prepare checklist, Clean up box; else a timer.
     public static func stepSymbol(forName name: String) -> String {
@@ -199,7 +210,7 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         let taken = Set(names.map { Match.plain($0) })
         while taken.contains(Match.plain(name)) { name = "\(base) copy \(n)"; n += 1 }
         var p = TimerPlan(name: name, steps: steps.map { var s = $0; s.id = UUID().uuidString; return s }, speak: speak,
-                          symbol: symbol, music: music, volume: volume)
+                          symbol: symbol, music: music, volume: volume, quietInBreaks: quietInBreaks)
         p.removedAt = nil; p.changedAt = nil
         return p
     }
@@ -253,9 +264,15 @@ public struct PlanRun: Codable, Equatable {
     public var stepEnd: Date
     /// 0.39: the step whose one-minute warning was given (so it comes once).
     public var warnedIndex: Int?
+    /// 0.43: the plan's "quiet in breaks" when it started (nil in a run saved by 0.42 = off).
+    public var quietInBreaks: Bool?
+
+    /// 0.43: the sound should be quiet now (a break step of a plan that wants it).
+    public var quietNow: Bool { (quietInBreaks ?? false) && TimerPlan.isBreak(step.name) }
 
     public init(plan: TimerPlan, now: Date) {
         planID = plan.id; name = plan.name; steps = plan.steps; speak = plan.speak
+        quietInBreaks = plan.quietInBreaks
         index = 0
         stepEnd = now.addingTimeInterval(TimeInterval(plan.steps.first?.seconds ?? 60))
     }

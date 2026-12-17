@@ -18,10 +18,33 @@ enum BackgroundSound {
         set { UserDefaults.standard.set(newValue.map { "\($0.id)|\($0.volume)" }, forKey: "planSound") }
     }
 
+    /// 0.43: the plan's sound as kept on this Mac (id, volume), nil = none.
+    static var keptSound: (id: String, volume: Int)? { planSound }
+    /// 0.43: quiet during a break step — the plan keeps its sound and gets it back with `unhush`.
+    private(set) static var hushed = false
+
     /// The running plan's sound (nil = the plan has none: silence). False = it could not start (no sound output).
-    @discardableResult static func playForPlan(_ id: String?, volume: Int) -> Bool {
-        if let id { planSound = (id, volume); return play(id, volume: volume) }
+    /// `quiet`: the plan starts in a break — remember the sound but stay silent.
+    @discardableResult static func playForPlan(_ id: String?, volume: Int, quiet: Bool = false) -> Bool {
+        hushed = false
+        if let id {
+            planSound = (id, volume)
+            if quiet { hushed = true; stop(); return true }
+            return play(id, volume: volume)
+        }
         planSound = nil; stop(); return true
+    }
+    /// 0.43: a break step begins: silence, but the plan keeps its sound.
+    static func hush() {
+        guard planSound != nil, !hushed else { return }
+        hushed = true
+        stop()
+    }
+    /// 0.43: the break is over: the plan's sound comes back. False = it could not start.
+    @discardableResult static func unhush() -> Bool {
+        guard hushed else { return true }
+        hushed = false
+        return resumeForPlan()
     }
     /// After a quit: the plan still runs, so its sound comes back as it was.
     @discardableResult static func resumeForPlan() -> Bool {
@@ -36,7 +59,7 @@ enum BackgroundSound {
     }
     /// Told when a sound stopped and could not start again (after a wake or another output).
     static var onLost: (() -> Void)?
-    static func endTry() { if let p = planSound { play(p.id, volume: p.volume) } else { stop() } }
+    static func endTry() { if let p = planSound, !hushed { play(p.id, volume: p.volume) } else { stop() } }
 
     /// AirPods on or off, another output, or the Mac waking up stops the engine: start the same sound again.
     private static var watching = false

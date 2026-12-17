@@ -112,6 +112,7 @@ enum GuideData {
             GuideLine("While a step runs, its icon sits between the rocket and the time in the menu bar, in the step's colour."),
             GuideLine("Sound while it runs: Nothing, a Spotify playlist (paste its link), or Waves, Rain, White, Pink or Brown noise with a volume slider and Listen."),
             GuideLine("The sound starts with the plan and stops when it ends or you stop it."),
+            GuideLine("Quiet during breaks (on by itself): the sound or Spotify stops in Pause, Break or Rest steps and comes back with the next step."),
             GuideLine("The colour follows the name: Work green, Pause blue, Prepare pink, Clean up gold; pick another if you like."),
             GuideLine("Typing focus or plan, or the plan's name, in the bar shows a line \"Focus: name\"; Return starts it."),
             GuideLine("The rocket counts down the step that runs, in that step's colour, then the next step starts by itself."),
@@ -351,6 +352,17 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.43", date: "17 December 2026", sections: [
+            ("New", [
+                "Quiet during breaks: while a step named Pause, Break or Rest runs (also \"Short break\" or \"Long pause\"), the plan's sound goes quiet — a background sound stops, Spotify pauses. When the next step begins, the sound comes back (Spotify plays on where it stopped). Before: the sound played through the breaks.",
+                "It is on for every plan, also your own. To keep the sound during breaks, open the plan and switch off \"Quiet during breaks\" under Sound while it runs (the switch shows only when the plan has a sound).",
+                "A plan that starts with a break starts silent; the sound (or the Spotify playlist) begins with the first step that is not a break.",
+                "If Launch Mate is quit during a break, it stays quiet when it starts again and the sound comes back with the next step.",
+            ]),
+            ("Not changed", [
+                "Skip and Stop work as before: Skip into a break goes quiet, Skip out of one brings the sound back; Stop ends the sound.",
+            ]),
+        ]),
         Release(version: "0.42", date: "17 December 2026", sections: [
             ("New", [
                 "Background sounds for each focus plan: open a plan and pick under \"Sound while it runs\": Waves, Rain, White noise, Pink noise or Brown noise. Launch Mate makes them itself — no internet, no Spotify. A slider sets how loud (5 to 100, starts at 40); Listen plays it right there, Stop ends it. The sound starts with the plan and stops when it ends or you stop it. If Launch Mate is quit while a plan runs, the sound comes back when it starts again.",

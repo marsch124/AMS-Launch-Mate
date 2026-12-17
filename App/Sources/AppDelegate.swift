@@ -877,11 +877,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 0.42: the plan's music. A replaced plan's music stops first, unless the new plan has music of its own.
         // A background sound (made by the app) or nothing ends any earlier plan's Spotify music.
         BackgroundSound.onLost = { [weak self] in self?.musicProblem("Sound: the sound stopped and could not start again") }
-        if !BackgroundSound.playForPlan(AppModel.isDemo ? nil : plan.soundID, volume: plan.volume) {
+        let quiet = model.planRun?.quietNow ?? false   // 0.43: a plan that starts with a break starts silent
+        if !BackgroundSound.playForPlan(AppModel.isDemo ? nil : plan.soundID, volume: plan.volume, quiet: quiet) {
             musicProblem("Sound: the Mac has no sound output right now")
         }
-        if plan.isSpotify { Spotify.play(plan.music) { [weak self] why in self?.musicProblem(why) } }
-        else { Spotify.pauseIfStartedByPlan() }
+        pendingSpotify = nil
+        if plan.isSpotify, !quiet { Spotify.play(plan.music) { [weak self] why in self?.musicProblem(why) } }
+        else {
+            Spotify.pauseIfStartedByPlan()
+            if plan.isSpotify, !AppModel.isDemo { pendingSpotify = plan.music }   // starts with the first step that is not a break
+        }
+    }
+
+    /// 0.43: Spotify music waiting for the first step that is not a break (the plan began with one).
+    private var pendingSpotify: String?
+
+    /// 0.43: quiet during a break step, sound back after it — for the made sounds and for Spotify.
+    private func applyQuiet(_ run: PlanRun?) {
+        guard let run, !AppModel.isDemo else { return }
+        if run.quietNow {
+            BackgroundSound.hush()
+            Spotify.hush()
+        } else {
+            if !BackgroundSound.unhush() { musicProblem("Sound: the Mac has no sound output right now") }
+            if let uri = pendingSpotify {
+                pendingSpotify = nil
+                Spotify.play(uri) { [weak self] why in self?.musicProblem(why) }
+            } else {
+                Spotify.unhush()
+            }
+        }
     }
 
     /// 0.42: music did not start — said in the bar when it is open, else in a small window (never silent).
@@ -905,6 +930,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let next = run.skipped(now: Date()) {
             model.planRun = next
             PlanKeeper.save(next)
+            applyQuiet(next)   // 0.43
             announce(next)
             updateCountdown()
             if bar.isOpen { bar.flash("Now: \(next.step.name)") }
@@ -933,6 +959,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func stopPlan() {
         Spotify.pauseIfStartedByPlan()   // 0.42
+        pendingSpotify = nil   // 0.43
         BackgroundSound.playForPlan(nil, volume: 0)
         model.planRun = nil
         PlanKeeper.save(nil)
@@ -955,6 +982,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard !a.began.isEmpty else { return false }
         model.planRun = a.run
         PlanKeeper.save(a.run)
+        applyQuiet(a.run)   // 0.43
         announce(a.run)
         updateCountdown()
         return true
@@ -963,6 +991,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func finishPlan(_ run: PlanRun, note: String? = nil) {
         model.noteFinished(run)   // 0.39: counted, also when the last step was skipped
         Spotify.pauseIfStartedByPlan()   // 0.42
+        pendingSpotify = nil   // 0.43
         BackgroundSound.playForPlan(nil, volume: 0)
         model.planRun = nil
         PlanKeeper.save(nil)
@@ -1003,7 +1032,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 0.42: its background sound stopped with the app — it comes back (Spotify kept playing by itself).
         // Taken from this Mac's settings, so it does not wait for iCloud to read the plans.
         BackgroundSound.onLost = { [weak self] in self?.musicProblem("Sound: the sound stopped and could not start again") }
-        if !AppModel.isDemo, !BackgroundSound.resumeForPlan() { musicProblem("Sound: the Mac has no sound output right now") }
+        // 0.43: in a break it stays quiet (and Spotify paused) until the next step.
+        if AppModel.isDemo {}
+        else if a.run.quietNow { BackgroundSound.playForPlan(BackgroundSound.keptSound?.id, volume: BackgroundSound.keptSound?.volume ?? 40, quiet: true); Spotify.hush() }
+        else if !AppModel.isDemo, !BackgroundSound.resumeForPlan() { musicProblem("Sound: the Mac has no sound output right now") }
     }
 
     /// 0.19: timers kept in timers.json come back at start; one that ended while the app was closed (less than

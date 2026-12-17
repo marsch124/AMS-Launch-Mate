@@ -2506,6 +2506,10 @@ private struct PlanEditor: View {
                 }
             }
             .onDisappear { if trying { BackgroundSound.endTry(); trying = false } }
+            if soundChoice != "none" {   // 0.43
+                Toggle("Quiet during breaks — steps named Pause, Break or Rest; the sound comes back after", isOn: $draft.quietInBreaks)
+                    .padding(.leading, 50).accessibilityIdentifier("planQuietInBreaks")
+            }
             if TimerPlan.musicValue(draft.music) == nil {
                 Text("This is not a Spotify link. Copy it in Spotify: ⋯ beside the playlist › Share › Copy link to playlist.")
                     .font(.caption).foregroundStyle(.red).accessibilityIdentifier("planMusicWrong")
