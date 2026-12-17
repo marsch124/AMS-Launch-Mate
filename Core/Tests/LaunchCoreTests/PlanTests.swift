@@ -123,7 +123,7 @@ final class PlanTests: XCTestCase {
         XCTAssertNil(TimerPlan.spotifyURI("https://example.com/playlist/abc"))
         XCTAssertNil(TimerPlan.spotifyURI("my focus music"))
         XCTAssertNil(TimerPlan.spotifyURI("spotify:playlist:a\"b"))
-        var p = TimerPlan(name: "Deep work", steps: [.init(name: "Work", minutes: 25, colour: "green")], symbol: "rocket.fill",
+        var p = TimerPlan(name: "Deep work", steps: [.init(name: "Work", minutes: 25, colour: "green")], symbol: "Not a symbol!",
                           music: "https://open.spotify.com/playlist/37i9dQZF1DWT5lkChsPmpy?si=x")
         p = p.cleaned()
         XCTAssertEqual(p.symbol, "")
@@ -171,5 +171,14 @@ final class PlanTests: XCTestCase {
         let old = try JSONDecoder().decode(Library.self, from: Data(#"{"format":7}"#.utf8))
         XCTAssertEqual(old.activeStepChoices.count, 5)
         XCTAssertEqual(StepChoice(name: "  ", minutes: 0, colour: "teal").cleaned().name, "Step")
+    }
+
+    /// 0.45: any SF Symbol name is kept, junk is not.
+    func testAnySymbolName() {
+        XCTAssertTrue(TimerPlan.isSymbolName("figure.strengthtraining.traditional"))
+        XCTAssertFalse(TimerPlan.isSymbolName("Bad Name")); XCTAssertFalse(TimerPlan.isSymbolName(""))
+        var p = TimerPlan(name: "X", steps: [.init(name: "Work", minutes: 5, colour: "green", symbol: "heart.fill")], symbol: "book.closed")
+        p = p.cleaned()
+        XCTAssertEqual(p.icon, "book.closed"); XCTAssertEqual(p.steps[0].icon, "heart.fill")
     }
 }

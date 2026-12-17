@@ -2457,17 +2457,8 @@ private struct PlanEditor: View {
                 }
                 .buttonStyle(.bordered).tint(Self.iconTint).accessibilityIdentifier("planIconButton")
                 .popover(isPresented: $pickingIcon, arrowEdge: .bottom) {
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(34), spacing: 4), count: 6), spacing: 4) {
-                        ForEach(TimerPlan.symbols, id: \.self) { s in
-                            let on = draft.icon == s
-                            Button { draft.symbol = s == TimerPlan.plainSymbol ? "" : s; pickingIcon = false } label: {
-                                Image(systemName: s).font(.system(size: 16)).frame(width: 34, height: 30)
-                                    .foregroundStyle(on ? Color.white : Self.iconTint)
-                                    .background(RoundedRectangle(cornerRadius: 6).fill(on ? Self.iconTint : Self.iconTint.opacity(0.12)))
-                            }
-                            .buttonStyle(.plain).help(s == TimerPlan.plainSymbol ? "No icon of its own" : s)
-                            .accessibilityIdentifier("planIcon-\(s)")
-                        }
+                    SymbolPicker(chosen: draft.icon, tint: Self.iconTint) { s in
+                        draft.symbol = s == TimerPlan.plainSymbol ? "" : s; pickingIcon = false
                     }
                     .padding(10)
                 }
@@ -2636,17 +2627,8 @@ private struct PlanEditor: View {
                         Label("By its name", systemImage: TimerPlan.stepSymbol(forName: step.wrappedValue.name))
                     }
                     .buttonStyle(.bordered).controlSize(.small).accessibilityIdentifier("planStepIconByName")
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(34), spacing: 4), count: 6), spacing: 4) {
-                        ForEach(TimerPlan.symbols, id: \.self) { s in
-                            let on = step.wrappedValue.symbol == s
-                            let c = Palette.colour(named: step.wrappedValue.colour)
-                            Button { step.wrappedValue.symbol = s; stepIconFor = nil } label: {
-                                Image(systemName: s).font(.system(size: 16)).frame(width: 34, height: 30)
-                                    .foregroundStyle(on ? Color.white : c)
-                                    .background(RoundedRectangle(cornerRadius: 6).fill(on ? c : c.opacity(0.12)))
-                            }
-                            .buttonStyle(.plain).help(s)
-                        }
+                    SymbolPicker(chosen: step.wrappedValue.symbol, tint: Palette.colour(named: step.wrappedValue.colour)) { s in
+                        step.wrappedValue.symbol = s; stepIconFor = nil
                     }
                 }
                 .padding(10)

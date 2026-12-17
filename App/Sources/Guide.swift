@@ -108,6 +108,7 @@ enum GuideData {
             GuideLine(1, "Settings › Focus timer lists your plans; Hyper B opens it. The round ▶ starts a plan, a click on it opens it to change."),
             GuideLine(2, "Each step has a name, minutes and a colour (click a dot); drag ≡ to change the order."),
             GuideLine("Add step offers your ready-made steps (Prepare 5, Work 25, Pause 3, Movement 2, Clean up 5) and an own step; \"Change these steps…\" changes the list."),
+            GuideLine("The icon pop-up has a search box over all of Apple's icons (about 7,000): type cup, run or book."),
             GuideLine("Each plan can have its own icon (shown here, in the bar and in the rocket's menu) and Spotify music."),
             GuideLine("Each step has an icon too, picked by its name (Work laptop, Pause cup, Movement walker, Prepare list, Clean up box); click it to choose another."),
             GuideLine("While a step runs, its icon sits between the rocket and the time in the menu bar, in the step's colour."),
@@ -353,6 +354,16 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.45", date: "17 December 2026", sections: [
+            ("New", [
+                "Many more icons: the icon pop-up of a focus plan and of each step now has a search box over all of Apple's SF Symbols on this Mac (about 7,000). Type a word such as cup, run, book or heart; Apple's own search words count too (\"coffee\" finds the cup). Before: 30 icons to choose from.",
+                "With an empty search box the pop-up shows the 30 usual icons, as before.",
+                "The pop-up shows how many icons were found (at most 600 at a time — type more to narrow it).",
+            ]),
+            ("Not changed", [
+                "\"By its name\" still gives a step back the icon from its name. Icons Apple keeps for its own products (iPhone, iCloud) are not offered.",
+            ]),
+        ]),
         Release(version: "0.44", date: "17 December 2026", sections: [
             ("New", [
                 "Ready-made steps: Add step in a focus plan now opens a list — Prepare 5 min orange, Work 25 green, Pause 3 blue, Movement 2 pink, Clean up 5 orange. One click adds that step; the list stays open so you can add several. Before: Add step always added an empty violet step.",

@@ -1071,3 +1071,8 @@ Environment:
 - Step row: the minutes stepper is gone (box only). Colour = `StepColourDots`: six 13 pt circles (green, blue, magenta, amber, orange, violet), the chosen one with a 1.5 pt primary ring, hover word Green/Blue/Pink/Gold/Orange/Violet (id planStepColour-n). The pop-up colour menu and `PlanEditor.dot` are gone.
 - Icon field ColourField and its button and popover tiles use amber (`PlanEditor.iconTint`), not the page's plum.
 - His Deep work plan is not recoloured.
+
+### Search all SF Symbols (0.45, build 73, 17 December 2026)
+- `SymbolPicker` (App/Sources/SymbolPicker.swift) in both icon pop-ups (plan: amber tint; step: step colour). Search box (id symbolSearch), count line, 8-column grid 300×230 pt scrolling (ids symbol-<name>). Empty box = `TimerPlan.symbols` (the 30 from 0.42).
+- `SymbolCatalog`: names from /System/Library/CoreServices/CoreGlyphs.bundle/Contents/Resources/symbol_order.plist minus symbol_restrictions.strings and .rtl names; Apple's search words from symbol_search.plist. Every typed word must start a name part or a search word; at most 600 results. If the system list cannot be read, only the 30 are offered.
+- `TimerPlan.isSymbolName` (Core): any lower-case/digit/dot name up to 160 characters is kept (was: only the 30). A name this Mac does not know draws no icon in the menu bar (the time still shows).

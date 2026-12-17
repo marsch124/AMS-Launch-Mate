@@ -29,7 +29,7 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
             symbol = try c.get(.symbol, "")
         }
         /// 0.42: the icon shown for this step — its own, else one from its name.
-        public var icon: String { TimerPlan.symbols.contains(symbol) ? symbol : TimerPlan.stepSymbol(forName: name) }
+        public var icon: String { TimerPlan.isSymbolName(symbol) ? symbol : TimerPlan.stepSymbol(forName: name) }
         public var seconds: Int { max(1, minutes) * 60 }
     }
 
@@ -71,7 +71,13 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
     }
 
     /// 0.42: the icon shown for this plan (page, editor, bar line).
-    public var icon: String { TimerPlan.symbols.contains(symbol) ? symbol : TimerPlan.plainSymbol }
+    public var icon: String { TimerPlan.isSymbolName(symbol) ? symbol : TimerPlan.plainSymbol }
+    /// 0.45: any of Apple's SF Symbols may be picked (search in the editor); this only checks it looks like a symbol name
+    /// ("figure.walk"). The app draws nothing for a name this Mac does not know.
+    public static func isSymbolName(_ s: String) -> Bool {
+        !s.isEmpty && s.count <= 160 && s.allSatisfy { ($0.isASCII && ($0.isLowercase || $0.isNumber)) || $0 == "." }
+            && !s.hasPrefix(".") && !s.hasSuffix(".")
+    }
     public static let plainSymbol = "list.number"
     /// 0.42: the icons a plan can have, in the order the editor shows them (the first = no icon of its own).
     public static let symbols = [
@@ -243,7 +249,7 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         var p = self
         p.name = p.name.trimmingCharacters(in: .whitespacesAndNewlines)
         if p.name.isEmpty { p.name = "Plan" }
-        if !TimerPlan.symbols.contains(p.symbol) || p.symbol == TimerPlan.plainSymbol { p.symbol = "" }
+        if !TimerPlan.isSymbolName(p.symbol) || p.symbol == TimerPlan.plainSymbol { p.symbol = "" }
         p.music = TimerPlan.musicValue(p.music) ?? ""
         p.volume = min(100, max(5, p.volume))
         p.steps = p.steps.map { s in
@@ -252,7 +258,7 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
             if s.name.isEmpty { s.name = "Step" }
             s.minutes = min(600, max(1, s.minutes))
             if !TimerPlan.colours.contains(s.colour) { s.colour = "orange" }
-            if !TimerPlan.symbols.contains(s.symbol) { s.symbol = "" }
+            if !TimerPlan.isSymbolName(s.symbol) { s.symbol = "" }
             return s
         }
         return p
