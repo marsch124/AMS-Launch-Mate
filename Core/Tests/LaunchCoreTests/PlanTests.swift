@@ -128,7 +128,14 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(p.symbol, "")
         XCTAssertEqual(p.icon, "list.number")
         XCTAssertEqual(p.music, "spotify:playlist:37i9dQZF1DWT5lkChsPmpy")
-        XCTAssertEqual(p.musicWord, "Playlist")
+        XCTAssertEqual(p.musicWord, "Spotify")
+        XCTAssertTrue(p.isSpotify)
+        // Background sounds: known ones kept, unknown refused.
+        XCTAssertEqual(TimerPlan.musicValue("sound:waves"), "sound:waves")
+        XCTAssertNil(TimerPlan.musicValue("sound:thunder"))
+        var w = TimerPlan(name: "Calm", steps: [.init(name: "Work", minutes: 25, colour: "green")], music: "sound:rain", volume: 500).cleaned()
+        XCTAssertEqual(w.soundID, "rain"); XCTAssertEqual(w.musicWord, "Rain"); XCTAssertEqual(w.volume, 100)
+        w.music = "sound:thunder"; XCTAssertNil(w.soundID)
         p.symbol = "brain.head.profile"
         XCTAssertEqual(p.duplicate(among: []).icon, "brain.head.profile")
         let back = try! JSONDecoder().decode(TimerPlan.self, from: JSONEncoder().encode(p))

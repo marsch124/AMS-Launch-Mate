@@ -2210,6 +2210,30 @@ private struct DeskEditor: View {
 
 // MARK: - Timer plans (0.38)
 
+/// 0.42: the round Start button — like an engine start button: a full plum disc with a light top, a thin ring around it
+/// and a white ▶ (nudged right so it looks centred). Sinks a little while pressed; brighter under the pointer.
+private struct StartButtonStyle: ButtonStyle {
+    @State private var hover = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+            .offset(x: 1.5)
+            .frame(width: 30, height: 30)
+            .background(
+                Circle().fill(LinearGradient(colors: [Palette.plans.opacity(hover ? 0.85 : 0.75), Palette.plans],
+                                             startPoint: .top, endPoint: .bottom))
+                    .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1).padding(1.5))
+            )
+            .padding(3)
+            .overlay(Circle().strokeBorder(Palette.plans.opacity(0.45), lineWidth: 1.5))
+            .shadow(color: .black.opacity(configuration.isPressed ? 0 : 0.18), radius: 1.5, y: 1)
+            .scaleEffect(configuration.isPressed ? 0.92 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .onHover { hover = $0 }
+            .contentShape(Circle())
+    }
+}
+
 private struct PlanSheet: Identifiable {
     let plan: TimerPlan
     let isNew: Bool
@@ -2248,18 +2272,18 @@ private struct PlansPage: View {
                       HStack(spacing: 8) {
                         // 0.40: choose a plan here and start it (Hyper B opens this page).
                         Button { NotificationCenter.default.post(name: Notification.Name("startPlan"), object: p.id) } label: {
-                            Label("Start", systemImage: "play.fill").frame(minWidth: 58)
+                            Image(systemName: "play.fill")
                         }
-                        .buttonStyle(.borderedProminent).tint(Palette.plans).controlSize(.small)
+                        .buttonStyle(StartButtonStyle())
                         .help("Starts this plan in the rocket timer and closes Settings")
                         .accessibilityIdentifier("planStart-\(p.name)")
                         Button { sheet = PlanSheet(plan: p, isNew: false) } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: p.icon).font(.title3).foregroundStyle(Palette.plans).frame(width: 24)   // 0.42: its own icon
                                 Text(p.name).font(.body).lineLimit(1)
-                                if !p.music.isEmpty {   // 0.42: plays Spotify while it runs
-                                    Label("Spotify", systemImage: "music.note").font(.caption)
-                                        .foregroundStyle(.secondary).help("Plays its Spotify \(p.musicWord.lowercased()) while it runs")
+                                if !p.musicWord.isEmpty {   // 0.42: plays Spotify or a background sound while it runs
+                                    Label(p.musicWord, systemImage: "music.note").font(.caption)
+                                        .foregroundStyle(.secondary).help("Plays \(p.musicWord) while it runs")
                                         .accessibilityIdentifier("planMusic-\(p.name)")
                                 }
                                 // The steps as coloured blocks, at most 160 pt wide in all, each at least 3 pt.
@@ -2309,12 +2333,15 @@ private struct PlanEditor: View {
     @State private var savedAsNew = false
     @State private var pickingIcon = false   // 0.42
     @State private var stepIconFor: String?   // 0.42: the step whose icon pop-up is open
+    @State private var soundChoice: String   // 0.42: "none", "spotify" or a sound id
+    @State private var trying = false   // 0.42: Listen is playing the sound
     let isNew: Bool
 
     init(model: AppModel, plan: TimerPlan, isNew: Bool) {
         self.model = model
         self.isNew = isNew
         _draft = State(initialValue: plan)
+        _soundChoice = State(initialValue: plan.soundID ?? (plan.music.isEmpty ? "none" : "spotify"))
     }
 
     private var target: String? {
@@ -2356,18 +2383,43 @@ private struct PlanEditor: View {
                     .padding(10)
                 }
             }
-            // 0.42: Spotify music while the plan runs; it pauses when the plan ends or is stopped.
-            ColourField("Music while it runs (Spotify link — empty = none)", "music.note", Palette.colour(named: "green")) {
-                HStack(spacing: 6) {
-                    TextField("Paste a playlist link: Spotify › ⋯ › Share › Copy link to playlist", text: $draft.music)
-                        .textFieldStyle(.roundedBorder).accessibilityIdentifier("planMusicLink")
-                    if !draft.music.isEmpty {
-                        Button { draft.music = "" } label: { Label("No music", systemImage: "xmark.circle") }
-                            .buttonStyle(.borderless).controlSize(.small).accessibilityIdentifier("planMusicClear")
+            // 0.42: sound while the plan runs — nothing, a Spotify playlist, or a background sound the app makes itself.
+            ColourField("Sound while it runs", "music.note", Palette.colour(named: "green")) {
+                HStack(spacing: 8) {
+                    Picker("", selection: Binding(get: { soundChoice }, set: { new in
+                        if trying { BackgroundSound.endTry(); trying = false }
+                        soundChoice = new
+                        draft.music = new == "none" || new == "spotify" ? "" : "sound:\(new)"
+                    })) {
+                        Label("Nothing", systemImage: "speaker.slash").tag("none")
+                        Label("Spotify playlist", systemImage: "music.note").tag("spotify")
+                        Divider()
+                        ForEach(TimerPlan.sounds, id: \.id) { s in Label(s.word, systemImage: s.symbol).tag(s.id) }
+                    }
+                    .labelsHidden().frame(width: 170).accessibilityIdentifier("planSound")
+                    if soundChoice == "spotify" {
+                        TextField("Paste the link: Spotify › ⋯ › Share › Copy link to playlist", text: $draft.music)
+                            .textFieldStyle(.roundedBorder).accessibilityIdentifier("planMusicLink")
+                    } else if soundChoice != "none" {
+                        Image(systemName: "speaker.wave.1").foregroundStyle(.secondary)
+                        Slider(value: Binding(get: { Double(draft.volume) }, set: { v in
+                            draft.volume = Int(v)
+                            if trying { BackgroundSound.tryOut(soundChoice, volume: draft.volume) }
+                        }), in: 5...100).frame(maxWidth: 200).accessibilityIdentifier("planVolume")
+                        Image(systemName: "speaker.wave.3").foregroundStyle(.secondary)
+                        Button {
+                            if trying { BackgroundSound.endTry() } else { BackgroundSound.tryOut(soundChoice, volume: draft.volume) }
+                            trying.toggle()
+                        } label: { Label(trying ? "Stop" : "Listen", systemImage: trying ? "stop.fill" : "play.fill") }
+                            .buttonStyle(.bordered).tint(Palette.colour(named: "green")).accessibilityIdentifier("planListen")
+                        Spacer(minLength: 0)
+                    } else {
+                        Spacer(minLength: 0)
                     }
                 }
             }
-            if TimerPlan.spotifyURI(draft.music) == nil {
+            .onDisappear { if trying { BackgroundSound.endTry(); trying = false } }
+            if TimerPlan.musicValue(draft.music) == nil {
                 Text("This is not a Spotify link. Copy it in Spotify: ⋯ beside the playlist › Share › Copy link to playlist.")
                     .font(.caption).foregroundStyle(.red).accessibilityIdentifier("planMusicWrong")
             }
@@ -2404,7 +2456,7 @@ private struct PlanEditor: View {
             SheetFooter(tint: Palette.plans, removeTitle: isNew ? nil : "Remove",
                         onRemove: { model.setRemoved(true, plan: draft.id); dismiss() },
                         secondTitle: isNew ? nil : "Save as new", secondSymbol: "plus.square.on.square", onSecond: saveAsNew,
-                        saveID: "savePlan", saveDisabled: TimerPlan.spotifyURI(draft.music) == nil, onSave: save, onCancel: { dismiss() })
+                        saveID: "savePlan", saveDisabled: TimerPlan.musicValue(draft.music) == nil, onSave: save, onCancel: { dismiss() })
         }
         .padding(14)
         .frame(width: 640)
@@ -2510,7 +2562,7 @@ private struct PlanEditor: View {
 
     /// 0.40: the window's plan stays as it was saved; what you see becomes a new plan (same name → "… copy").
     private func saveAsNew() {
-        guard !savedAsNew, TimerPlan.spotifyURI(draft.music) != nil else { return }   // one new plan per click; 0.42 no wrong link
+        guard !savedAsNew, TimerPlan.musicValue(draft.music) != nil else { return }   // one new plan per click; 0.42 no wrong link
         let p = draft.cleaned()
         guard !p.steps.isEmpty else { return }
         savedAsNew = true
@@ -2519,7 +2571,7 @@ private struct PlanEditor: View {
     }
 
     private func save() {
-        guard TimerPlan.spotifyURI(draft.music) != nil else { return }   // 0.42: the red line says why
+        guard TimerPlan.musicValue(draft.music) != nil else { return }   // 0.42: the red line says why
         let p = draft.cleaned()
         guard !p.steps.isEmpty else { return }
         model.save(plan: p)

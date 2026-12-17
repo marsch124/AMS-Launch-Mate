@@ -40,17 +40,20 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
     public var speak: Bool
     /// 0.42: the plan's own icon (an SF Symbol from `TimerPlan.symbols`); "" = the plain list sign.
     public var symbol: String
-    /// 0.42: a Spotify playlist (or album, track …) as spotify:playlist:<id>; "" = no music.
+    /// 0.42: what plays while it runs: a Spotify address (spotify:playlist:<id>), a background sound ("sound:waves"), or "" = nothing.
     public var music: String
+    /// 0.42: loudness of a background sound, 5…100 (Spotify keeps its own volume).
+    public var volume: Int
     public var removedAt: Date?
     public var changedAt: Date?
 
     public init(id: String = UUID().uuidString, name: String, steps: [Step] = [], speak: Bool = true,
-                symbol: String = "", music: String = "") {
+                symbol: String = "", music: String = "", volume: Int = 40) {
         self.id = id; self.name = name; self.steps = steps; self.speak = speak; self.symbol = symbol; self.music = music
+        self.volume = volume
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, steps, speak, symbol, music, removedAt, changedAt }
+    enum CodingKeys: String, CodingKey { case id, name, steps, speak, symbol, music, volume, removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.get(.id, UUID().uuidString)
@@ -59,6 +62,7 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         speak = try c.get(.speak, true)
         symbol = try c.get(.symbol, "")
         music = try c.get(.music, "")
+        volume = try c.get(.volume, 40)
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
         changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
     }
@@ -104,10 +108,29 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         return "spotify:\(parts[0].lowercased()):\(id)"
     }
 
-    /// 0.42: "Playlist" / "Album" … for the page and the bar ("" when no music).
+    /// 0.42: the background sounds the app makes itself, in the order the editor shows them.
+    public static let sounds: [(id: String, word: String, symbol: String)] = [
+        ("waves", "Waves", "water.waves"), ("rain", "Rain", "cloud.rain"),
+        ("white", "White noise", "waveform"), ("pink", "Pink noise", "waveform.path"), ("brown", "Brown noise", "waveform.low"),
+    ]
+    /// 0.42: what a plan may keep in `music`: "" , a known "sound:<id>", or a Spotify link made into Spotify's address; nil = not valid.
+    public static func musicValue(_ text: String) -> String? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.hasPrefix("sound:") { return sounds.contains { "sound:\($0.id)" == t } ? t : nil }
+        return spotifyURI(t)
+    }
+    /// 0.42: the background sound's id ("waves"), or nil when the plan plays Spotify or nothing.
+    public var soundID: String? {
+        guard music.hasPrefix("sound:") else { return nil }
+        let id = String(music.dropFirst(6))
+        return TimerPlan.sounds.contains { $0.id == id } ? id : nil
+    }
+    public var isSpotify: Bool { music.hasPrefix("spotify:") }
+
+    /// 0.42: "Spotify" / "Waves" … for the page ("" when nothing plays).
     public var musicWord: String {
-        let p = music.split(separator: ":")
-        return p.count == 3 ? String(p[1]).capitalized : ""
+        if let s = soundID { return TimerPlan.sounds.first { $0.id == s }?.word ?? "" }
+        return isSpotify ? "Spotify" : ""
     }
 
     /// The colours a step can have, in the order the picker shows them.
@@ -176,7 +199,7 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         let taken = Set(names.map { Match.plain($0) })
         while taken.contains(Match.plain(name)) { name = "\(base) copy \(n)"; n += 1 }
         var p = TimerPlan(name: name, steps: steps.map { var s = $0; s.id = UUID().uuidString; return s }, speak: speak,
-                          symbol: symbol, music: music)
+                          symbol: symbol, music: music, volume: volume)
         p.removedAt = nil; p.changedAt = nil
         return p
     }
@@ -204,7 +227,8 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         p.name = p.name.trimmingCharacters(in: .whitespacesAndNewlines)
         if p.name.isEmpty { p.name = "Plan" }
         if !TimerPlan.symbols.contains(p.symbol) || p.symbol == TimerPlan.plainSymbol { p.symbol = "" }
-        p.music = TimerPlan.spotifyURI(p.music) ?? ""
+        p.music = TimerPlan.musicValue(p.music) ?? ""
+        p.volume = min(100, max(5, p.volume))
         p.steps = p.steps.map { s in
             var s = s
             s.name = s.name.trimmingCharacters(in: .whitespacesAndNewlines)

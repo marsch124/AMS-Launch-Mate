@@ -864,8 +864,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateCountdown()
         bar.flash((replaced ? "Plan replaced: " : "Plan started: ") + "\(plan.name) — \(plan.steps[0].name) \(plan.steps[0].minutes) min")
         // 0.42: the plan's music. A replaced plan's music stops first, unless the new plan has music of its own.
-        if plan.music.isEmpty { Spotify.pauseIfStartedByPlan() }
-        else { Spotify.play(plan.music) { [weak self] why in self?.musicProblem(why) } }
+        // A background sound (made by the app) or nothing ends any earlier plan's Spotify music.
+        BackgroundSound.playForPlan(AppModel.isDemo ? nil : plan.soundID, volume: plan.volume)
+        if plan.isSpotify { Spotify.play(plan.music) { [weak self] why in self?.musicProblem(why) } }
+        else { Spotify.pauseIfStartedByPlan() }
     }
 
     /// 0.42: music did not start — said in the bar when it is open, else in a small window (never silent).
@@ -917,6 +919,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func stopPlan() {
         Spotify.pauseIfStartedByPlan()   // 0.42
+        BackgroundSound.playForPlan(nil, volume: 0)
         model.planRun = nil
         PlanKeeper.save(nil)
         updateCountdown()
@@ -946,6 +949,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func finishPlan(_ run: PlanRun, note: String? = nil) {
         model.noteFinished(run)   // 0.39: counted, also when the last step was skipped
         Spotify.pauseIfStartedByPlan()   // 0.42
+        BackgroundSound.playForPlan(nil, volume: 0)
         model.planRun = nil
         PlanKeeper.save(nil)
         updateCountdown()
@@ -981,6 +985,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         model.planRun = a.run
         PlanKeeper.save(a.run)
         updateCountdown()
+        // 0.42: its background sound stopped with the app — it comes back (Spotify kept playing by itself).
+        if !AppModel.isDemo, let p = model.library.activePlans.first(where: { $0.id == a.run.planID })?.cleaned(), let s = p.soundID {
+            BackgroundSound.playForPlan(s, volume: p.volume)
+        }
     }
 
     /// 0.19: timers kept in timers.json come back at start; one that ended while the app was closed (less than

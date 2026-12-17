@@ -58,6 +58,7 @@
 		9B528B49300AB58C5CDF7BC1 /* guide-shortcuts-night.png in Resources */ = {isa = PBXBuildFile; fileRef = DF8719E022438A4499A8D279 /* guide-shortcuts-night.png */; };
 		9BC5ADB2CA207D5CD781814F /* HandOverTies.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26ADA05ADCCF1E9E5BB527F6 /* HandOverTies.swift */; };
 		A1865F5E7507D1092DCFD584 /* KeyTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = B758377BB452D0F81BE91C17 /* KeyTap.swift */; };
+		A251D67A72B35C3C04E07BD7 /* BackgroundSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = C87FDC5285A83E13ECB0B689 /* BackgroundSound.swift */; };
 		A3AABB6E8ACFF4E96C9189C8 /* RocketIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D5EBC20862A2F582B19D5CF /* RocketIcon.swift */; };
 		B46FD5957F2C042013ED3F2E /* guide-sums-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 153C58895FE8540D90F97CD3 /* guide-sums-day.png */; };
 		B7CB020633C260B340755E12 /* guide-actions-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 7357605B920018336BCB138C /* guide-actions-night.png */; };
@@ -148,6 +149,7 @@
 		BEC3E35EF79424FCA2595A14 /* guide-links-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-links-day.png"; sourceTree = "<group>"; };
 		C171DB55E757A788FD0DA2DB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		C589D9BBFFF1C82A9CCE404C /* guide-permissions-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-permissions-day.png"; sourceTree = "<group>"; };
+		C87FDC5285A83E13ECB0B689 /* BackgroundSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundSound.swift; sourceTree = "<group>"; };
 		CC86EF3EE8053C90360B8EE7 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		D5FC6761D279D1FF5D0F8345 /* guide-bar-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-bar-night.png"; sourceTree = "<group>"; };
 		D61E3EAF5C36DA450401FB73 /* guide-icloud-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-icloud-night.png"; sourceTree = "<group>"; };
@@ -201,6 +203,7 @@
 			children = (
 				CC86EF3EE8053C90360B8EE7 /* AppDelegate.swift */,
 				02028A136C6342D93F68ABC4 /* AppModel.swift */,
+				C87FDC5285A83E13ECB0B689 /* BackgroundSound.swift */,
 				F2532D3647BC00C1FC4DDF86 /* BarExtras.swift */,
 				409EB82EAB44049C33B6EE84 /* BarPanel.swift */,
 				E3F193E21C9CD6B62EF93535 /* CloudSync.swift */,
@@ -425,6 +428,7 @@
 			files = (
 				63B50A6A89FF131270C53E0B /* AppDelegate.swift in Sources */,
 				BF3B3BEE0814B569DC380891 /* AppModel.swift in Sources */,
+				A251D67A72B35C3C04E07BD7 /* BackgroundSound.swift in Sources */,
 				6CE92C02B9A4F24C6CA193D9 /* BarExtras.swift in Sources */,
 				0EA00C57851581CF83C38BBE /* BarPanel.swift in Sources */,
 				61CA941EC263125F8BA051DF /* CloudSync.swift in Sources */,
