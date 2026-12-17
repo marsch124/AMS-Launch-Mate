@@ -150,6 +150,9 @@ final class BarController: NSObject, NSWindowDelegate {
                 if mods == .option {
                     if key == kVK_Return, let path = self.chosenFile { self.copyPath(path); return nil }
                     if key == kVK_UpArrow, let path = self.chosenFile { self.collect(path); return nil }
+                    // 0.42: ⌥A…⌥Z run lines 10–35, as ⌘1…⌘9 run lines 1–9 (read by key code: ⌥A types "å").
+                    if let press = ListKey.press(keyCode: event.keyCode, command: false, option: true, control: false, shift: false),
+                       let i = ListKey.index(of: press), i < self.state.lines.count { self.run(i, alt: false); return nil }
                     return event
                 }
                 guard mods == .command else { return event }
@@ -568,7 +571,7 @@ struct BarView: View {
             Text(line.detail).font(.callout).foregroundStyle((HandOverStatus.isWarning(line.detail) || Commands2.isWarning(line)) ? AnyShapeStyle(Palette.colour(named: "amber")) : AnyShapeStyle(.secondary)).lineLimit(1).truncationMode(.middle).layoutPriority(0)
             Spacer(minLength: 6)
             // The chosen line says what Return does; the others show their own key.
-            Text(isChosen ? (Self.verb(for: line).isEmpty ? "" : "↩ " + Self.verb(for: line)) : (kindWord ? line.kind.word + " · " : "") + (index < 9 ? "⌘\(index + 1)" : ""))
+            Text(isChosen ? (Self.verb(for: line).isEmpty ? "" : "↩ " + Self.verb(for: line)) : (kindWord ? line.kind.word + " · " : "") + (ListKey.label(forIndex: index) ?? ""))   // 0.42: ⌥A…⌥Z from line 10
                 .font(.caption).foregroundStyle(isChosen ? .primary : .secondary).lineLimit(1).layoutPriority(1)
         }
         .padding(.horizontal, 8).padding(.vertical, 4)

@@ -47,6 +47,13 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .news: return "sparkles"
         }
     }
+    /// 0.42: pages with a list: ⌘1…⌘9 and ⌥A…⌥Z take its rows (no text box in focus). Elsewhere ⌘1…⌘9 open pages.
+    var hasList: Bool {
+        switch self {
+        case .snippets, .links, .searches, .shortNames, .keys, .desks, .plans, .permissions, .removed: return true
+        default: return false
+        }
+    }
     var colour: Color {
         switch self {
         case .snippets: return Palette.snippets
@@ -81,6 +88,8 @@ struct SettingsView: View {
     @Environment(\.colorScheme) private var scheme
     /// 0.31: true while ⌘ is held — the first nine pages show their ⌘1…⌘9.
     @State private var commandHeld = false
+    /// 0.42: true while ⌃ is held — the first nine pages show their ⌃1…⌃9.
+    @State private var controlHeld = false
     @State private var flagsMonitor: Any?
 
     var body: some View {
@@ -91,9 +100,10 @@ struct SettingsView: View {
                         HStack(spacing: 4) {
                             Text(p.title)
                             Spacer(minLength: 0)
-                            if commandHeld, !(page == .snippets && snippetSearch.searching),
+                            // 0.42: ⌃n always; ⌘n only on a page without a list (there ⌘n takes a row).
+                            if controlHeld || (commandHeld && !page.hasList),
                                let n = SettingsPage.allCases.firstIndex(of: p), n < 9 {
-                                Text("⌘\(n + 1)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                Text("\(controlHeld ? "⌃" : "⌘")\(n + 1)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                                     .accessibilityIdentifier("pageKey-\(n + 1)")
                             }
                         }
@@ -108,7 +118,8 @@ struct SettingsView: View {
                     Text("Version \(Guide.version) (\(Guide.build))")
                         .accessibilityIdentifier("versionLine")
                     // 0.23: the keys of this window stand here, short (they were a line above every page).
-                    Text("Esc close  ·  ⌘F search\n⌘1–9 page or result  ·  N new")
+                    // 0.42: ⌘1–9 and ⌥A–Z take the lines of a list, ⌃1–9 the pages.
+                    Text("Esc close  ·  ⌘F search  ·  N new\n⌘1–9 ⌥A–Z line  ·  ⌃1–9 page")
                         .accessibilityIdentifier("keysLine")
                 }
                 .font(.caption).foregroundStyle(.secondary)
@@ -142,16 +153,27 @@ struct SettingsView: View {
         }
         .onAppear {
             flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
-                commandHeld = event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command
+                let held = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+                commandHeld = held == .command
+                controlHeld = held == .control
                 return event
             }
         }
         .onDisappear {
             if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
-            flagsMonitor = nil; commandHeld = false
+            flagsMonitor = nil; commandHeld = false; controlHeld = false
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("numberKey"))) { note in
             if let n = note.object as? Int { numberKey(n) }   // check link amslaunch://numberkey/<n>
+        }
+        // 0.42: ⌃1…⌃9, and ⌘1…⌘9 / ⌥A…⌥Z with no text box in focus (sent by AppDelegate's key watcher).
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("listKey"))) { note in
+            guard let press = note.object as? ListKey.Press else { return }
+            switch ListKey.settingsAction(press, textFocused: false, pageHasList: page.hasList) {
+            case .page(let i): if i < SettingsPage.allCases.count { page = SettingsPage.allCases[i] }
+            case .row(let i): NotificationCenter.default.post(name: Notification.Name("rowKey"), object: i)
+            case .asBefore, .nothing: break
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("showPage"))) { note in
             if let raw = note.object as? String, let p = SettingsPage(rawValue: raw) { page = p }
@@ -189,6 +211,30 @@ struct SettingsView: View {
 }
 
 // MARK: - Small shared pieces
+
+/// 0.42: the key of a list row, small and grey at its left: ⌘1…⌘9, then ⌥A…⌥Z; nothing from row 36.
+private struct RowKey: View {
+    let index: Int
+    var id = "rowKey"
+    var body: some View {
+        if let label = ListKey.label(forIndex: index) {
+            Text(label).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                .frame(width: 22, alignment: .leading)
+                .accessibilityIdentifier("\(id)-\(index + 1)")
+        } else {
+            Color.clear.frame(width: 22, height: 1)
+        }
+    }
+}
+
+extension View {
+    /// 0.42: runs `act` with the row (0-based) whose key was pressed on this page.
+    fileprivate func onRowKey(_ act: @escaping (Int) -> Void) -> some View {
+        onReceive(NotificationCenter.default.publisher(for: Notification.Name("rowKey"))) { note in
+            if let i = note.object as? Int { act(i) }
+        }
+    }
+}
 
 /// "What you type": the key-style capsule.
 private struct KeyCap: View {
@@ -465,7 +511,7 @@ private struct SnippetsPage: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(Array(shown.enumerated()), id: \.element.id) { i, s in
-                                row(s, number: isSearching && i < 9 ? i + 1 : nil).padding(.vertical, 4).padding(.horizontal, 4)
+                                row(s, index: isSearching ? i : nil).padding(.vertical, 4).padding(.horizontal, 4)
                                     .accessibilityIdentifier("snippetRow")
                                 Divider().opacity(0.4)
                             }
@@ -485,6 +531,15 @@ private struct SnippetsPage: View {
             guard sheet == nil, !showOptions, let n = note.object as? Int else { return }
             if case .result(let i) = NumberKey.target(number: n, searching: isSearching, resultCount: shown.count) {
                 sheet = .snippet(shown[i], isNew: false)
+            }
+        }
+        // 0.42: with no text box in focus, row n = result n while searching, else group n (as a click).
+        .onRowKey { i in
+            guard sheet == nil, !showOptions else { return }
+            if isSearching {
+                if shown.indices.contains(i) { sheet = .snippet(shown[i], isNew: false) }
+            } else if groups.indices.contains(i) {
+                selected = groups[i].id
             }
         }
         .sheet(item: $sheet) { which in
@@ -530,9 +585,10 @@ private struct SnippetsPage: View {
         let counts = Dictionary(grouping: model.library.activeSnippets, by: \.groupID).mapValues(\.count)
         return VStack(alignment: .leading, spacing: 6) {
             List(selection: Binding<String?>(get: { current?.id }, set: { selected = $0; search = "" })) {
-                ForEach(groups) { g in
+                ForEach(Array(groups.enumerated()), id: \.element.id) { i, g in
                     // 0.23: name and number only. A group that is switched off is grey and says "off".
                     HStack(spacing: 6) {
+                        if !isSearching { RowKey(index: i) }   // 0.42; while searching the keys take the results
                         Circle().fill(g.isOn ? Palette.colour(named: g.colour) : Color.clear)
                             .overlay(Circle().stroke(Palette.colour(named: g.colour), lineWidth: g.isOn ? 0 : 1.5))
                             .frame(width: 9, height: 9)
@@ -555,16 +611,14 @@ private struct SnippetsPage: View {
         }
     }
 
-    private func row(_ s: Snippet, number: Int? = nil) -> some View {
+    private func row(_ s: Snippet, index: Int? = nil) -> some View {
         let typed = model.library.typedKeyword(of: s)
         let group = model.library.group(s.groupID)
         return Button { sheet = .snippet(s, isNew: false) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
-                    if let number {   // 0.37.1: the key that opens this result, at the left (0.37: at the right)
-                        Text("⌘\(number)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                            .frame(width: 22, alignment: .leading)
-                            .accessibilityIdentifier("resultKey-\(number)")
+                    if let index, index < ListKey.count {   // 0.37.1: the key that opens this result, at the left; 0.42: ⌥A…⌥Z from 10
+                        RowKey(index: index, id: "resultKey")
                     }
                     if !search.isEmpty, let group {
                         Circle().fill(Palette.colour(named: group.colour)).frame(width: 8, height: 8)
@@ -910,9 +964,10 @@ private struct LinksPage: View {
                 Spacer()
             } else {
                 List {
-                    ForEach(shown) { l in
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { i, l in
                         Button { sheet = LinkSheet(link: l, isNew: false) } label: {
                             HStack(spacing: 8) {
+                                RowKey(index: i)
                                 Image(systemName: symbol(l.kind)).foregroundStyle(Palette.links).frame(width: 20)
                                 Text(l.name).font(.body).lineLimit(1)
                                 if !l.keyword.isEmpty { KeyCap(text: l.keyword) }
@@ -928,6 +983,7 @@ private struct LinksPage: View {
                 .padding(.horizontal, 4)
             }
         }
+        .onRowKey { i in if sheet == nil, shown.indices.contains(i) { sheet = LinkSheet(link: shown[i], isNew: false) } }
         .sheet(item: $sheet) { LinkEditor(model: model, link: $0.link, isNew: $0.isNew) }
     }
 
@@ -1042,9 +1098,10 @@ private struct ShortNamesPage: View {
                 Spacer()
             } else {
                 List {
-                    ForEach(model.library.activeShortNames) { s in
+                    ForEach(Array(model.library.activeShortNames.enumerated()), id: \.element.id) { i, s in
                         Button { sheet = ShortNameSheet(item: s, isNew: false) } label: {
                             HStack(spacing: 8) {
+                                RowKey(index: i)
                                 Image(nsImage: appIcon(path: s.appPath))
                                 Text(appName(s.appPath)).font(.body).lineLimit(1)
                                 KeyCap(text: s.short)
@@ -1058,6 +1115,10 @@ private struct ShortNamesPage: View {
                 .listStyle(.plain)
                 .padding(.horizontal, 4)
             }
+        }
+        .onRowKey { i in
+            let all = model.library.activeShortNames
+            if sheet == nil, all.indices.contains(i) { sheet = ShortNameSheet(item: all[i], isNew: false) }
         }
         .sheet(item: $sheet) { ShortNameEditor(model: model, item: $0.item, isNew: $0.isNew) }
     }
@@ -1292,9 +1353,10 @@ private struct PermissionsPage: View {
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(page: .permissions) { EmptyView() }
             VStack(alignment: .leading, spacing: 10) {
-                ForEach(Permission.allCases) { p in
+                ForEach(Array(Permission.allCases.enumerated()), id: \.element) { i, p in
                     let ok = given[p] ?? p.isGiven
                     HStack(alignment: .top, spacing: 10) {
+                        RowKey(index: i)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(p.title).font(.body.bold())
                             Text(p.why).font(.callout).foregroundStyle(.secondary)
@@ -1325,6 +1387,7 @@ private struct PermissionsPage: View {
         }
         .onAppear(perform: check)
         .onReceive(timer) { _ in check() }
+        .onRowKey { i in let all = Array(Permission.allCases); if all.indices.contains(i) { all[i].ask() } }   // 0.42: as its Allow…
     }
 
     private func check() {
@@ -1497,8 +1560,9 @@ private struct RemovedPage: View {
                 Spacer()
             } else {
                 List {
-                    ForEach(rows) { r in
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { i, r in
                         HStack(spacing: 8) {
+                            RowKey(index: i)
                             Image(systemName: r.symbol).foregroundStyle(Palette.removed).frame(width: 20)
                             Text(r.kind).font(.caption).foregroundStyle(.secondary)
                             Text(r.name).font(.body).lineLimit(1)
@@ -1513,6 +1577,7 @@ private struct RemovedPage: View {
                 .padding(.horizontal, 4)
             }
         }
+        .onRowKey { i in let rows = self.rows; if rows.indices.contains(i) { rows[i].bringBack() } }   // 0.42: as its Bring back
     }
 }
 
@@ -1627,9 +1692,10 @@ private struct SearchesPage: View {
                 Spacer()
             } else {
                 List {
-                    ForEach(shown) { w in
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { i, w in
                         Button { sheet = SearchSheet(search: w, isNew: false) } label: {
                             HStack(spacing: 8) {
+                                RowKey(index: i)
                                 Image(systemName: "magnifyingglass").foregroundStyle(Palette.searches).frame(width: 20)
                                 Text(w.name).font(.body).lineLimit(1)
                                 KeyCap(text: w.keyword)
@@ -1646,6 +1712,7 @@ private struct SearchesPage: View {
                 .padding(.horizontal, 4)
             }
         }
+        .onRowKey { i in if sheet == nil, shown.indices.contains(i) { sheet = SearchSheet(search: shown[i], isNew: false) } }
         .sheet(item: $sheet) { SearchEditor(model: model, search: $0.search, isNew: $0.isNew) }
     }
 }
@@ -1791,9 +1858,10 @@ private struct KeysPage: View {
                 Spacer()
             } else {
                 List {
-                    ForEach(model.library.activeKeys) { k in
+                    ForEach(Array(model.library.activeKeys.enumerated()), id: \.element.id) { i, k in
                         Button { sheet = KeySheet(key: k, isNew: false) } label: {
                             HStack(spacing: 8) {
+                                RowKey(index: i)
                                 KeyCap(text: k.keyText).frame(minWidth: 92, alignment: .leading)
                                 Image(systemName: k.kind.symbol).foregroundStyle(Palette.keys).frame(width: 20)
                                 Text(OwnKeys.name(of: k, in: model.library)).font(.body).lineLimit(1)
@@ -1818,6 +1886,10 @@ private struct KeysPage: View {
         .onAppear { model.refreshShortcuts() }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("newKey"))) { _ in
             sheet = KeySheet(key: OwnKey(kind: .app, target: "", name: ""), isNew: true)
+        }
+        .onRowKey { i in
+            let all = model.library.activeKeys
+            if sheet == nil, all.indices.contains(i) { sheet = KeySheet(key: all[i], isNew: false) }
         }
         .sheet(item: $sheet) { KeyEditor(model: model, key: $0.key, isNew: $0.isNew) }
     }
@@ -2020,9 +2092,10 @@ private struct DesksPage: View {
                 Spacer()
             } else {
                 List {
-                    ForEach(model.library.activeDesks) { d in
+                    ForEach(Array(model.library.activeDesks.enumerated()), id: \.element.id) { i, d in
                         Button { sheet = DeskSheet(desk: d, isNew: false) } label: {
                             HStack(spacing: 8) {
+                                RowKey(index: i)
                                 Image(systemName: "menubar.dock.rectangle").font(.title3).foregroundStyle(Palette.desks).frame(width: 24)
                                 Text(d.name).font(.body).lineLimit(1)
                                 Text(d.summary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -2038,6 +2111,10 @@ private struct DesksPage: View {
                 .listStyle(.plain)
                 .padding(.horizontal, 4)
             }
+        }
+        .onRowKey { i in
+            let all = model.library.activeDesks
+            if sheet == nil, all.indices.contains(i) { sheet = DeskSheet(desk: all[i], isNew: false) }
         }
         .sheet(item: $sheet) { DeskEditor(model: model, desk: $0.desk, isNew: $0.isNew) }
     }
@@ -2268,8 +2345,9 @@ private struct PlansPage: View {
                 Spacer()
             } else {
                 List {
-                    ForEach(model.library.activePlans) { p in
+                    ForEach(Array(model.library.activePlans.enumerated()), id: \.element.id) { i, p in
                       HStack(spacing: 8) {
+                        RowKey(index: i)   // 0.42: the key starts this plan, as Start does
                         // 0.40: choose a plan here and start it (Hyper B opens this page).
                         Button { NotificationCenter.default.post(name: Notification.Name("startPlan"), object: p.id) } label: {
                             Image(systemName: "play.fill")
@@ -2316,6 +2394,10 @@ private struct PlansPage: View {
                 .listStyle(.plain)
                 .padding(.horizontal, 4)
             }
+        }
+        .onRowKey { i in   // 0.42: ⌘n / ⌥x starts plan n, like its Start button
+            let all = model.library.activePlans
+            if sheet == nil, all.indices.contains(i) { NotificationCenter.default.post(name: Notification.Name("startPlan"), object: all[i].id) }
         }
         .sheet(item: $sheet) { PlanEditor(model: model, plan: $0.plan, isNew: $0.isNew) }
     }
