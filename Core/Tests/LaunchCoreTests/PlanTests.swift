@@ -90,4 +90,17 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(a.asNew(among: ["Focus block"]).name, "Focus block copy")
         XCTAssertEqual(c.duplicate(among: ["Focus block", "Focus block copy", "Focus block copy 2"]).name, "Focus block copy 3")
     }
+
+    /// 0.40.1: his colours — Work green, Pause blue, Prepare pink, Clean up gold; Pink and Gold as words.
+    func testColoursFollowTheName() {
+        XCTAssertEqual(TimerPlan.starter().steps.map(\.colour), ["magenta", "green", "blue", "green", "blue", "amber"])
+        XCTAssertEqual(TimerPlan.colour(forName: "Work"), "green")
+        XCTAssertEqual(TimerPlan.colour(forName: "Pause"), "blue")
+        XCTAssertEqual(TimerPlan.colour(forName: "Prepare"), "magenta")
+        XCTAssertEqual(TimerPlan.colour(forName: "Clean up"), "amber")
+        XCTAssertNil(TimerPlan.colour(forName: "Walk"))
+        XCTAssertEqual(TimerPlan.colourWord("magenta"), "Pink")
+        XCTAssertEqual(TimerPlan.colourWord("amber"), "Gold")
+        XCTAssertEqual(TimerPlan.colourWord("green"), "Green")
+    }
 }

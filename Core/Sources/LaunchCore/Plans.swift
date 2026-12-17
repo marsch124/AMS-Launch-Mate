@@ -52,7 +52,26 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
     }
 
     /// The colours a step can have, in the order the picker shows them.
-    public static let colours = ["orange", "green", "blue", "violet", "magenta", "amber"]
+    public static let colours = ["green", "blue", "magenta", "amber", "orange", "violet"]
+
+    /// 0.40.1: the words shown for a colour (the file keeps the old names): magenta = Pink, amber = Gold.
+    public static func colourWord(_ name: String) -> String {
+        switch name { case "magenta": return "Pink"; case "amber": return "Gold"; default: return name.capitalized }
+    }
+
+    /// 0.40.1 (his colours): a step's colour from its name — Work green, Pause blue, Prepare pink, Clean up gold.
+    /// nil = no rule for that name (the colour stays as it is).
+    public static func colour(forName name: String) -> String? {
+        let n = Match.plain(name).trimmingCharacters(in: .whitespaces)
+        if n.hasPrefix("work") || n.hasPrefix("focus") { return "green" }
+        if n.hasPrefix("pause") || n.hasPrefix("break") || n.hasPrefix("rest") { return "blue" }
+        if n.hasPrefix("prep") { return "magenta" }
+        if n.hasPrefix("clean") || n.hasPrefix("tidy") { return "amber" }
+        return nil
+    }
+
+    /// The colours of the 0.38 starter, to recognise a Focus block nobody recoloured.
+    public static let oldStarterColours = ["blue", "orange", "green", "orange", "green", "blue"]
 
     public var totalMinutes: Int { steps.reduce(0) { $0 + max(1, $1.minutes) } }
 
@@ -76,12 +95,12 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
     /// The first plan: his focus block.
     public static func starter() -> TimerPlan {
         TimerPlan(name: "Focus block", steps: [
-            Step(name: "Prepare", minutes: 5, colour: "blue"),
-            Step(name: "Work", minutes: 25, colour: "orange"),
-            Step(name: "Pause", minutes: 5, colour: "green", warn: true),
-            Step(name: "Work", minutes: 25, colour: "orange"),
-            Step(name: "Pause", minutes: 5, colour: "green", warn: true),
-            Step(name: "Clean up", minutes: 5, colour: "blue"),
+            Step(name: "Prepare", minutes: 5, colour: "magenta"),
+            Step(name: "Work", minutes: 25, colour: "green"),
+            Step(name: "Pause", minutes: 5, colour: "blue", warn: true),
+            Step(name: "Work", minutes: 25, colour: "green"),
+            Step(name: "Pause", minutes: 5, colour: "blue", warn: true),
+            Step(name: "Clean up", minutes: 5, colour: "amber"),
         ])
     }
 

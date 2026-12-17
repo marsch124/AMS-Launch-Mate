@@ -105,6 +105,7 @@ enum GuideData {
         GuidePart(title: "Timer plans", symbol: "list.number", colour: Palette.plans, picture: "guide-plans", lines: [
             GuideLine(1, "Settings › Timer plans lists your plans; Hyper B opens it. Start runs a plan, a click on it opens it to change."),
             GuideLine(2, "Each step has a name, minutes and a colour; drag ≡ to change the order."),
+            GuideLine("The colour follows the name: Work green, Pause blue, Prepare pink, Clean up gold; pick another if you like."),
             GuideLine("Typing plan, or the plan's name, in the bar and pressing Return starts one too."),
             GuideLine("The rocket counts down the step that runs, in that step's colour, then the next step starts by itself."),
             GuideLine("A sound plays and a voice says the new step, such as \"Work, 25 minutes\" (a switch in the plan turns the voice off)."),
@@ -325,7 +326,7 @@ enum GuideData {
         GuideSign(sample: .words("⌘↩ Force quit", .secondary), meaning: "Key strip on a Quit line: ⌘↩ force quits the app after asking."),
         GuideSign(sample: .symbol("eye.slash", Palette.removed), meaning: "Settings › Removed › Hidden from the bar: lines you hid; Bring back shows one again."),
         GuideSign(sample: .symbol("list.number", Palette.plans), meaning: "Plum: timer plans — the Settings page, and a plan's line in the bar (indigo there, like every command)."),
-        GuideSign(sample: .words("12:40", Palette.colour(named: "green")), meaning: "Coloured digits beside the rocket while a plan runs: the colour of the step that runs now. Click the rocket to see the plan."),
+        GuideSign(sample: .words("12:40", Palette.colour(named: "green")), meaning: "Coloured digits beside the rocket while a plan runs: the colour of the step that runs now — green Work, blue Pause, pink Prepare, gold Clean up. Dark orange = a plain timer."),
         GuideSign(sample: .symbol("checkmark", .primary), meaning: "A tick beside a step in the rocket's menu: that step of the plan is done."),
         GuideSign(sample: .symbol("play.fill", .primary), meaning: "▶ beside a step in the rocket's menu: the step that runs now, in its colour."),
         GuideSign(sample: .symbol("play.fill", Palette.plans), meaning: "Start (plum, beside each plan in Settings › Timer plans): runs that plan in the rocket timer and closes Settings."),
@@ -339,6 +340,17 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.40.1", date: "17 December 2026", sections: [
+            ("Changed", [
+                "Your colours: Work is green, Pause blue, Prepare pink and Clean up gold. Before: Work orange, Pause green, Prepare and Clean up blue. Your Focus block was recoloured for you (if you had not changed its colours yourself).",
+                "The colour menu says Pink and Gold (was Magenta and Amber). The order is now Green, Blue, Pink, Gold, Orange, Violet.",
+                "Orange is no longer a step colour in Focus block, so dark orange digits beside the rocket again mean a plain timer.",
+            ]),
+            ("New", [
+                "The colour follows the step's name as you type: Work or Focus → green, Pause, Break or Rest → blue, Prepare → pink, Clean up or Tidy → gold. You can still pick another colour; it stays until you change the name again.",
+                "A new plan starts with Work 25 green and Pause 5 blue (with the one-minute warning); Add step starts violet until you name it.",
+            ]),
+        ]),
         Release(version: "0.40", date: "17 December 2026", sections: [
             ("Changed", [
                 "Hyper B now opens Settings › Timer plans, so you choose which plan to run. Before (0.39): Hyper B started Focus block at once. Your key was changed for you; it is called \"Timer plans\" in Settings › Keys.",

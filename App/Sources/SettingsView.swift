@@ -2218,7 +2218,7 @@ private struct PlansPage: View {
     @State private var sheet: PlanSheet?
 
     private static func blank() -> TimerPlan {
-        TimerPlan(name: "", steps: [.init(name: "Work", minutes: 25, colour: "orange"), .init(name: "Pause", minutes: 5, colour: "green")])
+        TimerPlan(name: "", steps: [.init(name: "Work", minutes: 25, colour: "green"), .init(name: "Pause", minutes: 5, colour: "blue", warn: true)])
     }
 
     var body: some View {
@@ -2329,7 +2329,7 @@ private struct PlanEditor: View {
                 Text("Steps").font(.caption.weight(.semibold)).foregroundStyle(Palette.plans)
                 Text("\(draft.steps.count) · \(draft.totalMinutes) min in all").font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button { draft.steps.append(.init(name: "", minutes: 5, colour: "blue")) } label: { Label("Add step", systemImage: "plus") }
+                Button { draft.steps.append(.init(name: "", minutes: 5, colour: "violet")) } label: { Label("Add step", systemImage: "plus") }
                     .buttonStyle(.bordered).controlSize(.small).accessibilityIdentifier("planAddStep")
             }
             ScrollView {
@@ -2345,7 +2345,7 @@ private struct PlanEditor: View {
             if draft.steps.isEmpty {
                 Text("Add at least one step — a plan without steps cannot be saved.").font(.caption).foregroundStyle(.red)
             }
-            Text("Drag ≡ to change the order. The colour is the colour of the digits in the menu bar during that step. 1 min on: a soft sound and \"One minute left\" before that step ends.")
+            Text("Drag ≡ to change the order. The colour is the colour of the digits in the menu bar during that step; it follows the name (Work green, Pause blue, Prepare pink, Clean up gold). 1 min on: a soft sound and \"One minute left\" before that step ends.")
                 .font(.caption).foregroundStyle(.secondary)
             HStack(spacing: 12) {
                 ColourSquare("speaker.wave.2.fill", Palette.colour(named: "green"))
@@ -2385,7 +2385,12 @@ private struct PlanEditor: View {
                     })
                 .accessibilityIdentifier("planStepHandle-\(n)")
             Text("\(n)").font(.callout.monospacedDigit()).foregroundStyle(.secondary).frame(width: 16)
-            TextField("Step name", text: step.name).textFieldStyle(.roundedBorder)
+            // 0.40.1: the colour follows the name as you type (Work green, Pause blue, Prepare pink, Clean up gold);
+            // a colour picked by hand stays until the name changes again.
+            TextField("Step name", text: Binding(get: { step.wrappedValue.name }, set: { new in
+                step.wrappedValue.name = new
+                if let c = TimerPlan.colour(forName: new) { step.wrappedValue.colour = c }
+            })).textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("planStepName-\(n)")
             // Hands each typed digit over at once, so Save right after typing keeps it.
             TextField("", text: Binding(get: { String(step.wrappedValue.minutes) },
@@ -2402,7 +2407,7 @@ private struct PlanEditor: View {
                 .accessibilityIdentifier("planStepWarn-\(n)")
             Picker("", selection: step.colour) {
                 ForEach(TimerPlan.colours, id: \.self) { c in
-                    Label { Text(c.capitalized) } icon: { Image(nsImage: Self.dot(c)) }.tag(c)
+                    Label { Text(TimerPlan.colourWord(c)) } icon: { Image(nsImage: Self.dot(c)) }.tag(c)
                 }
             }
             .labelsHidden().frame(width: 110).tint(Palette.colour(named: step.wrappedValue.colour))

@@ -116,6 +116,17 @@ final class AppModel: ObservableObject {
         planLog = PlanLog.trimmed(planLog + [PlanDone(planID: run.planID, name: run.name, at: at)], now: Date())
         PlanKeeper.saveLog(planLog)
     }
+    /// 0.40.1: his colours — a Focus block still in the 0.38 colours becomes Prepare pink, Work green, Pause blue,
+    /// Clean up gold. Once; stamped now; a plan he recoloured himself is left alone.
+    func moveFocusColoursOnce() {
+        guard !Self.isDemo, !UserDefaults.standard.bool(forKey: "planColoursMoved"),
+              var p = library.activePlans.first(where: { $0.id == "focus-block" }) else { return }
+        UserDefaults.standard.set(true, forKey: "planColoursMoved")
+        let starter = TimerPlan.starter().steps
+        guard p.steps.map(\.name) == starter.map(\.name), p.steps.map(\.colour) == TimerPlan.oldStarterColours else { return }
+        for i in p.steps.indices { p.steps[i].colour = starter[i].colour }
+        save(plan: p)
+    }
     /// 0.40: his wish — Hyper B opens the plan list to choose, it no longer starts Focus block. Once; stamped now.
     func movePlanKeyToChooserOnce() {
         guard !Self.isDemo, !UserDefaults.standard.bool(forKey: "planKeyChooser") else { return }
@@ -200,7 +211,7 @@ final class AppModel: ObservableObject {
         lib!.format = max(lib!.format, Library.currentFormat)
         if AppModel.isDemo, lib!.plans.isEmpty {   // 0.38: invented plans for pictures
             var a = TimerPlan.starter(); a.id = "focus-block"
-            let b = TimerPlan(id: "demo-deep", name: "Deep work", steps: [.init(name: "Work", minutes: 50, colour: "orange"),
+            let b = TimerPlan(id: "demo-deep", name: "Deep work", steps: [.init(name: "Work", minutes: 50, colour: "green"),
                                                                           .init(name: "Walk", minutes: 10, colour: "green")])
             lib!.plans = [a, b]
         }

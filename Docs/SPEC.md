@@ -989,3 +989,9 @@ Environment:
 - Duplicate (0.39.1) removed — Save as new replaces it.
 - Review fixes: the key move also runs after the first iCloud read (a 0.39 key that arrives later is moved too); a name he gave the key stays; Start on a plan without steps beeps and Settings stays open.
 - Test: `PlanTests.testDuplicate` (asNew cases added).
+
+### His colours (0.40.1, build 68, 17 December 2026)
+- Asked by Martin: Green = Work, Blue = Pause, Pink = Prepare, Gold = Clean up; "add 1 through 3" (Pink/Gold words, colour follows the name, recolour Focus block).
+- `TimerPlan.colours` order green, blue, magenta, amber, orange, violet; `colourWord`: magenta → Pink, amber → Gold (file names unchanged). `colour(forName:)` (Match.plain, prefix): work/focus → green, pause/break/rest → blue, prep… → magenta, clean/tidy → amber, else nil. Editor name box sets the colour on every change when a rule fits.
+- Starter: Prepare magenta, Work green, Pause blue (warn), Work green, Pause blue (warn), Clean up amber. `moveFocusColoursOnce()` (flag `planColoursMoved`, at start and after the first iCloud read): focus-block with starter names and exactly the 0.38 colours (`oldStarterColours`) gets the new ones, stamped now. New plan: Work 25 green, Pause 5 blue with warn. Add step: violet, empty name.
+- Test `PlanTests.testColoursFollowTheName`.
