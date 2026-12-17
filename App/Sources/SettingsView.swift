@@ -226,6 +226,8 @@ private struct SheetFooter: View {
     var onSecond: () -> Void = {}
     var saveTitle = "Save"
     var saveID = "save"
+    /// 0.42: Save and Save as new greyed out (the sheet says why, e.g. a wrong Spotify link).
+    var saveDisabled = false
     var onSave: () -> Void
     var onCancel: () -> Void
     var body: some View {
@@ -238,7 +240,7 @@ private struct SheetFooter: View {
             Spacer()
             if let secondTitle {
                 Button(action: onSecond) { Label(secondTitle, systemImage: secondSymbol).frame(minWidth: 84) }
-                    .buttonStyle(.bordered).tint(tint)
+                    .buttonStyle(.bordered).tint(tint).disabled(saveDisabled)
                     .accessibilityIdentifier("\(saveID)-second")
             }
             Button(action: onCancel) {
@@ -263,6 +265,7 @@ private struct SheetFooter: View {
                 .buttonStyle(.borderedProminent).tint(tint)
                 .keyboardShortcut(.return, modifiers: .command)
                 .accessibilityIdentifier(saveID)
+                .disabled(saveDisabled)
                 .background {
                     // Plain ↩ in a one-line field still saves, as before.
                     Button("", action: onSave).keyboardShortcut(.defaultAction)
@@ -2234,7 +2237,7 @@ private struct PlansPage: View {
                     if let p = model.library.activePlans.first { sheet = PlanSheet(plan: p, isNew: false) }
                 }
             }
-            Text("Start runs a plan in the rocket timer; click a plan to change it. Hyper B opens this page; typing plan in the bar works too. Click the rocket to skip a step or stop.")
+            Text("Start runs a plan in the rocket timer (and its Spotify music, if it has some); click a plan to change it. Hyper B opens this page; typing focus in the bar works too. Click the rocket to skip a step or stop.")
                 .font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 4)
             if model.library.activePlans.isEmpty {
                 Text("No plans yet.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
@@ -2252,8 +2255,13 @@ private struct PlansPage: View {
                         .accessibilityIdentifier("planStart-\(p.name)")
                         Button { sheet = PlanSheet(plan: p, isNew: false) } label: {
                             HStack(spacing: 8) {
-                                Image(systemName: "list.number").font(.title3).foregroundStyle(Palette.plans).frame(width: 24)
+                                Image(systemName: p.icon).font(.title3).foregroundStyle(Palette.plans).frame(width: 24)   // 0.42: its own icon
                                 Text(p.name).font(.body).lineLimit(1)
+                                if !p.music.isEmpty {   // 0.42: plays Spotify while it runs
+                                    Label("Spotify", systemImage: "music.note").font(.caption)
+                                        .foregroundStyle(.secondary).help("Plays its Spotify \(p.musicWord.lowercased()) while it runs")
+                                        .accessibilityIdentifier("planMusic-\(p.name)")
+                                }
                                 // The steps as coloured blocks, at most 160 pt wide in all, each at least 3 pt.
                                 HStack(spacing: 2) {
                                     ForEach(p.steps.prefix(40)) { st in
@@ -2299,6 +2307,8 @@ private struct PlanEditor: View {
     @State private var dragStartY: CGFloat = 0   // the row's middle when the drag began (its frame moves with it)
     @State private var frames: [String: CGRect] = [:]
     @State private var savedAsNew = false
+    @State private var pickingIcon = false   // 0.42
+    @State private var stepIconFor: String?   // 0.42: the step whose icon pop-up is open
     let isNew: Bool
 
     init(model: AppModel, plan: TimerPlan, isNew: Bool) {
@@ -2316,13 +2326,50 @@ private struct PlanEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label(isNew ? "New focus plan" : "Focus plan", systemImage: "list.number")
+                Label(isNew ? "New focus plan" : "Focus plan", systemImage: draft.icon)
                     .font(.title3.bold()).foregroundStyle(Palette.plans)
                 Spacer()
             }
             ColourField("Name (the bar line is Focus: name)", "textformat", Palette.colour(named: "violet")) {
                 TextField("e.g. Deep work", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("planName")
+            }
+            // 0.42: the plan's own icon — shown on this page, in the bar and in the rocket's menu.
+            ColourField("Icon (on this page, in the bar and in the rocket's menu)", draft.icon, Palette.plans) {
+                Button { pickingIcon = true } label: {
+                    Label(draft.icon == TimerPlan.plainSymbol ? "Choose an icon" : "Change icon", systemImage: draft.icon)
+                }
+                .buttonStyle(.bordered).accessibilityIdentifier("planIconButton")
+                .popover(isPresented: $pickingIcon, arrowEdge: .bottom) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(34), spacing: 4), count: 6), spacing: 4) {
+                        ForEach(TimerPlan.symbols, id: \.self) { s in
+                            let on = draft.icon == s
+                            Button { draft.symbol = s == TimerPlan.plainSymbol ? "" : s; pickingIcon = false } label: {
+                                Image(systemName: s).font(.system(size: 16)).frame(width: 34, height: 30)
+                                    .foregroundStyle(on ? Color.white : Palette.plans)
+                                    .background(RoundedRectangle(cornerRadius: 6).fill(on ? Palette.plans : Palette.plans.opacity(0.10)))
+                            }
+                            .buttonStyle(.plain).help(s == TimerPlan.plainSymbol ? "No icon of its own" : s)
+                            .accessibilityIdentifier("planIcon-\(s)")
+                        }
+                    }
+                    .padding(10)
+                }
+            }
+            // 0.42: Spotify music while the plan runs; it pauses when the plan ends or is stopped.
+            ColourField("Music while it runs (Spotify link — empty = none)", "music.note", Palette.colour(named: "green")) {
+                HStack(spacing: 6) {
+                    TextField("Paste a playlist link: Spotify › ⋯ › Share › Copy link to playlist", text: $draft.music)
+                        .textFieldStyle(.roundedBorder).accessibilityIdentifier("planMusicLink")
+                    if !draft.music.isEmpty {
+                        Button { draft.music = "" } label: { Label("No music", systemImage: "xmark.circle") }
+                            .buttonStyle(.borderless).controlSize(.small).accessibilityIdentifier("planMusicClear")
+                    }
+                }
+            }
+            if TimerPlan.spotifyURI(draft.music) == nil {
+                Text("This is not a Spotify link. Copy it in Spotify: ⋯ beside the playlist › Share › Copy link to playlist.")
+                    .font(.caption).foregroundStyle(.red).accessibilityIdentifier("planMusicWrong")
             }
             HStack(spacing: 8) {
                 ColourSquare("list.number", Palette.plans)
@@ -2345,7 +2392,7 @@ private struct PlanEditor: View {
             if draft.steps.isEmpty {
                 Text("Add at least one step — a plan without steps cannot be saved.").font(.caption).foregroundStyle(.red)
             }
-            Text("Drag ≡ to change the order. The colour is the colour of the digits in the menu bar during that step; it follows the name (Work green, Pause blue, Prepare pink, Clean up gold). 1 min on: a soft sound and \"One minute left\" before that step ends.")
+            Text("Drag ≡ to change the order. The colour and icon show beside the time in the menu bar during that step; both follow the name (Work green laptop, Pause blue cup, Prepare pink list, Clean up gold box) until you pick your own. 1 min on: a soft sound and \"One minute left\" before that step ends.")
                 .font(.caption).foregroundStyle(.secondary)
             HStack(spacing: 12) {
                 ColourSquare("speaker.wave.2.fill", Palette.colour(named: "green"))
@@ -2357,7 +2404,7 @@ private struct PlanEditor: View {
             SheetFooter(tint: Palette.plans, removeTitle: isNew ? nil : "Remove",
                         onRemove: { model.setRemoved(true, plan: draft.id); dismiss() },
                         secondTitle: isNew ? nil : "Save as new", secondSymbol: "plus.square.on.square", onSecond: saveAsNew,
-                        saveID: "savePlan", onSave: save, onCancel: { dismiss() })
+                        saveID: "savePlan", saveDisabled: TimerPlan.spotifyURI(draft.music) == nil, onSave: save, onCancel: { dismiss() })
         }
         .padding(14)
         .frame(width: 640)
@@ -2385,6 +2432,35 @@ private struct PlanEditor: View {
                     })
                 .accessibilityIdentifier("planStepHandle-\(n)")
             Text("\(n)").font(.callout.monospacedDigit()).foregroundStyle(.secondary).frame(width: 16)
+            // 0.42: the step's icon, in its colour; picked by its name unless chosen here.
+            Button { stepIconFor = id } label: {
+                Image(systemName: step.wrappedValue.icon).font(.system(size: 14))
+                    .foregroundStyle(Palette.colour(named: step.wrappedValue.colour)).frame(width: 26, height: 24)
+                    .background(RoundedRectangle(cornerRadius: 5).fill(Palette.colour(named: step.wrappedValue.colour).opacity(0.14)))
+            }
+            .buttonStyle(.plain).help("This step's icon — click to change it")
+            .accessibilityIdentifier("planStepIcon-\(n)")
+            .popover(isPresented: Binding(get: { stepIconFor == id }, set: { if !$0 { stepIconFor = nil } }), arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Button { step.wrappedValue.symbol = ""; stepIconFor = nil } label: {
+                        Label("By its name", systemImage: TimerPlan.stepSymbol(forName: step.wrappedValue.name))
+                    }
+                    .buttonStyle(.bordered).controlSize(.small).accessibilityIdentifier("planStepIconByName")
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(34), spacing: 4), count: 6), spacing: 4) {
+                        ForEach(TimerPlan.symbols, id: \.self) { s in
+                            let on = step.wrappedValue.symbol == s
+                            let c = Palette.colour(named: step.wrappedValue.colour)
+                            Button { step.wrappedValue.symbol = s; stepIconFor = nil } label: {
+                                Image(systemName: s).font(.system(size: 16)).frame(width: 34, height: 30)
+                                    .foregroundStyle(on ? Color.white : c)
+                                    .background(RoundedRectangle(cornerRadius: 6).fill(on ? c : c.opacity(0.12)))
+                            }
+                            .buttonStyle(.plain).help(s)
+                        }
+                    }
+                }
+                .padding(10)
+            }
             // 0.40.1: the colour follows the name as you type (Work green, Pause blue, Prepare pink, Clean up gold);
             // a colour picked by hand stays until the name changes again.
             TextField("Step name", text: Binding(get: { step.wrappedValue.name }, set: { new in
@@ -2434,7 +2510,7 @@ private struct PlanEditor: View {
 
     /// 0.40: the window's plan stays as it was saved; what you see becomes a new plan (same name → "… copy").
     private func saveAsNew() {
-        guard !savedAsNew else { return }   // one new plan per click
+        guard !savedAsNew, TimerPlan.spotifyURI(draft.music) != nil else { return }   // one new plan per click; 0.42 no wrong link
         let p = draft.cleaned()
         guard !p.steps.isEmpty else { return }
         savedAsNew = true
@@ -2443,6 +2519,7 @@ private struct PlanEditor: View {
     }
 
     private func save() {
+        guard TimerPlan.spotifyURI(draft.music) != nil else { return }   // 0.42: the red line says why
         let p = draft.cleaned()
         guard !p.steps.isEmpty else { return }
         model.save(plan: p)

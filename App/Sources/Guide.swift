@@ -105,6 +105,10 @@ enum GuideData {
         GuidePart(title: "Focus timer", symbol: "list.number", colour: Palette.plans, picture: "guide-plans", lines: [
             GuideLine(1, "Settings › Focus timer lists your plans; Hyper B opens it. Start runs a plan, a click on it opens it to change."),
             GuideLine(2, "Each step has a name, minutes and a colour; drag ≡ to change the order."),
+            GuideLine("Each plan can have its own icon (shown here, in the bar and in the rocket's menu) and Spotify music."),
+            GuideLine("Each step has an icon too, picked by its name (Work laptop, Pause cup, Prepare list, Clean up box); click it to choose another."),
+            GuideLine("While a step runs, its icon sits between the rocket and the time in the menu bar, in the step's colour."),
+            GuideLine("Music: paste a Spotify playlist link into the plan; it plays when the plan starts and pauses when the plan ends or you stop it."),
             GuideLine("The colour follows the name: Work green, Pause blue, Prepare pink, Clean up gold; pick another if you like."),
             GuideLine("Typing focus or plan, or the plan's name, in the bar shows a line \"Focus: name\"; Return starts it."),
             GuideLine("The rocket counts down the step that runs, in that step's colour, then the next step starts by itself."),
@@ -112,7 +116,7 @@ enum GuideData {
             GuideLine("Click the rocket: a tick marks the steps done, ▶ the step now; Skip and Stop are underneath."),
             GuideLine("In a plan, Save keeps your changes in it; Save as new keeps the plan as it was and makes a new one (same name → … copy)."),
             GuideLine("Settings › Keys can give one plan its own key that starts it at once (web address amslaunch://plan/ and the plan's name)."),
-            GuideLine("Bell \"1 min\" on a step: a soft sound and \"One minute left\" one minute before it ends (on for both Pauses in Focus block)."),
+            GuideLine("Bell \"1 min\" on a step: a soft sound and \"One minute left\" one minute before it ends (on for both Pauses in Deep work)."),
             GuideLine("Each finished plan is counted: the page, the bar line and the rocket's menu say how often this week (Monday to Sunday)."),
             GuideLine("At the end the big green window says the plan is done; a quit or restart does not stop a plan."),
         ], marks: [(1, 0.03, 0.44), (2, 0.145, 0.36)]),
@@ -335,11 +339,31 @@ enum GuideData {
         GuideSign(sample: .words("2 this week", Palette.colour(named: "green")), meaning: "Green tick and a number beside a plan: how often you finished it this week, Monday to Sunday."),
         GuideSign(sample: .symbol("line.3.horizontal", .secondary), meaning: "≡ at the left of a step: drag it up or down to change the order."),
         GuideSign(sample: .rocket, meaning: "The rocket in the menu bar (yellow stars, blue window, orange flame): click it for the menu."),
+        GuideSign(sample: .symbol("laptopcomputer", Palette.colour(named: "green")), meaning: "A small icon between the rocket and the time in the menu bar: the plan step that runs now (laptop = Work, cup = Pause), in its colour."),
+        GuideSign(sample: .words("♪ Spotify", .secondary), meaning: "Grey ♪ Spotify beside a plan: it plays its Spotify music while it runs."),
         GuideSign(sample: .symbol("ipad.landscape", Palette.colour(named: "orange")), meaning: "A small iPad at the lower right of the rocket in the menu bar: the iPad is a screen of this Mac now, extended or mirrored."),
     ]
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.42", date: "17 December 2026", sections: [
+            ("New", [
+                "Music for each focus plan: open a plan and paste a Spotify link under \"Music while it runs\" (in Spotify: ⋯ beside the playlist › Share › Copy link to playlist). Each plan can have its own playlist; an album or a song link works too.",
+                "When the plan starts, Spotify starts that playlist (it opens Spotify in the background if needed). When the plan ends, or you stop it, Spotify pauses. Before: no music.",
+                "Starting a plan with music replaces what Spotify was playing. At the end Launch Mate pauses only music it started for a plan; music you start yourself later is yours.",
+                "A short spotify.link address (from the phone) is not taken: copy the link on the Mac, or open it once and copy the long one.",
+                "The first time, the Mac asks whether Launch Mate may control Spotify — say OK. If it is not allowed, or Spotify is not on the Mac, a small window says so and the plan runs without music.",
+                "No music in a plan: leave the box empty, or press No music. A link that is not from Spotify shows a red line, and Save stays grey until it is fixed.",
+                "An icon for each plan: open a plan and press Choose an icon and pick one of 24 (brain, laptop, book, pencil, running figure, coffee …). It shows on the Focus timer page, on the plan's line in the bar and at the top of the rocket's menu while it runs. Before: every plan had the same list sign. The first icon in the row means no icon of its own.",
+                "The Focus timer page shows a grey ♪ Spotify beside a plan that has music.",
+                "An icon for each step: in a plan, the small square left of each step's name is its icon. It follows the name as you type — Work a laptop, Pause a cup, Prepare a list, Clean up a box, anything else a timer — until you click it and pick your own (By its name goes back).",
+                "While a plan runs, the step's icon shows in the menu bar between the rocket and the time, in the step's colour (the menu bar sign is 13 points wider then). The rocket's menu shows each step with its icon.",
+            ]),
+            ("Changed", [
+                "How it works says Deep work for your plan (was Focus block).",
+                "The shared file is format 7 (was 6): an older Launch Mate on another Mac stops writing to it until it gets 0.42, so it cannot drop the icons and music.",
+            ]),
+        ]),
         Release(version: "0.41", date: "17 December 2026", sections: [
             ("Changed", [
                 "Timer plans is now called Focus timer, your pick. Before: \"Timer plans\". The Settings page and its guide part say Focus timer.",

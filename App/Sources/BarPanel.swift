@@ -684,7 +684,9 @@ struct LineIcon: View {
             default: return "globe"
             }
         case .command where line.id.hasPrefix("desk:"): return line.id == "desk:new" ? "plus.rectangle.on.rectangle" : "menubar.dock.rectangle"
-        case .command where line.id.hasPrefix("plan:"): return line.id == "plan:new" ? "plus" : "list.number"   // 0.38
+        case .command where line.id.hasPrefix("plan:"):   // 0.38; 0.42 the plan's own icon
+            if line.id == "plan:new" { return "plus" }
+            return model.library.activePlans.first { "plan:\($0.id)" == line.id }?.icon ?? TimerPlan.plainSymbol
         case .answer where line.id == "plan:skip": return "forward.end"
         case .answer where line.id == "plan:stop": return "stop"
         case .command:

@@ -38,7 +38,7 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>AMS Launch Mate asks Finder to empty the Bin, and System Events to switch between day and night look, when you choose those commands.</string>
+	<string>AMS Launch Mate asks Finder to empty the Bin, System Events to switch between day and night look, and Spotify to play a focus plan's music, when you choose those commands.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>AMS Launch Mate connects and disconnects your Bluetooth devices when you choose that line.</string>
 	<key>NSDocumentsFolderUsageDescription</key>

@@ -12,11 +12,13 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         public var colour: String
         /// 0.39: a soft sound and "One minute left" one minute before this step ends.
         public var warn: Bool
+        /// 0.42: the step's own icon from `TimerPlan.symbols`; "" = picked by its name (`icon`).
+        public var symbol: String
 
-        public init(id: String = UUID().uuidString, name: String, minutes: Int, colour: String, warn: Bool = false) {
-            self.id = id; self.name = name; self.minutes = minutes; self.colour = colour; self.warn = warn
+        public init(id: String = UUID().uuidString, name: String, minutes: Int, colour: String, warn: Bool = false, symbol: String = "") {
+            self.id = id; self.name = name; self.minutes = minutes; self.colour = colour; self.warn = warn; self.symbol = symbol
         }
-        enum CodingKeys: String, CodingKey { case id, name, minutes, colour, warn }
+        enum CodingKeys: String, CodingKey { case id, name, minutes, colour, warn, symbol }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             id = try c.get(.id, UUID().uuidString)
@@ -24,7 +26,10 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
             minutes = try c.get(.minutes, 5)
             colour = try c.get(.colour, "orange")
             warn = try c.get(.warn, false)
+            symbol = try c.get(.symbol, "")
         }
+        /// 0.42: the icon shown for this step — its own, else one from its name.
+        public var icon: String { TimerPlan.symbols.contains(symbol) ? symbol : TimerPlan.stepSymbol(forName: name) }
         public var seconds: Int { max(1, minutes) * 60 }
     }
 
@@ -33,22 +38,76 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
     public var steps: [Step]
     /// Says each new step out loud ("Work, 25 minutes").
     public var speak: Bool
+    /// 0.42: the plan's own icon (an SF Symbol from `TimerPlan.symbols`); "" = the plain list sign.
+    public var symbol: String
+    /// 0.42: a Spotify playlist (or album, track …) as spotify:playlist:<id>; "" = no music.
+    public var music: String
     public var removedAt: Date?
     public var changedAt: Date?
 
-    public init(id: String = UUID().uuidString, name: String, steps: [Step] = [], speak: Bool = true) {
-        self.id = id; self.name = name; self.steps = steps; self.speak = speak
+    public init(id: String = UUID().uuidString, name: String, steps: [Step] = [], speak: Bool = true,
+                symbol: String = "", music: String = "") {
+        self.id = id; self.name = name; self.steps = steps; self.speak = speak; self.symbol = symbol; self.music = music
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, steps, speak, removedAt, changedAt }
+    enum CodingKeys: String, CodingKey { case id, name, steps, speak, symbol, music, removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.get(.id, UUID().uuidString)
         name = try c.get(.name, "Plan")
         steps = try c.get(.steps, [])
         speak = try c.get(.speak, true)
+        symbol = try c.get(.symbol, "")
+        music = try c.get(.music, "")
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
         changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
+    }
+
+    /// 0.42: the icon shown for this plan (page, editor, bar line).
+    public var icon: String { TimerPlan.symbols.contains(symbol) ? symbol : TimerPlan.plainSymbol }
+    public static let plainSymbol = "list.number"
+    /// 0.42: the icons a plan can have, in the order the editor shows them (the first = no icon of its own).
+    public static let symbols = [
+        "list.number", "brain.head.profile", "laptopcomputer", "doc.text", "pencil", "book",
+        "envelope", "phone", "person.2", "briefcase", "chart.bar", "eurosign.circle",
+        "lightbulb", "paintbrush", "music.note", "camera", "figure.run", "dumbbell",
+        "leaf", "cup.and.saucer", "fork.knife", "house", "cart", "moon.zzz",
+        "checklist", "archivebox", "timer", "figure.walk", "bed.double", "bubble.left",
+    ]
+
+    /// 0.42: a step's icon from its name (as its colour): Work laptop, Pause cup, Prepare checklist, Clean up box; else a timer.
+    public static func stepSymbol(forName name: String) -> String {
+        let n = Match.plain(name).trimmingCharacters(in: .whitespaces)
+        if n.hasPrefix("work") || n.hasPrefix("focus") { return "laptopcomputer" }
+        if n.hasPrefix("pause") || n.hasPrefix("break") || n.hasPrefix("rest") { return "cup.and.saucer" }
+        if n.hasPrefix("prep") { return "checklist" }
+        if n.hasPrefix("clean") || n.hasPrefix("tidy") { return "archivebox" }
+        return "timer"
+    }
+
+    /// 0.42: a Spotify link as Spotify's own address, or nil when it is not one.
+    /// Takes https://open.spotify.com/playlist/<id>?si=… (also /intl-de/…, album, track, artist, show, episode)
+    /// and spotify:playlist:<id>. "" (no music) gives "".
+    public static func spotifyURI(_ text: String) -> String? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty { return "" }
+        let kinds = ["playlist", "album", "track", "artist", "show", "episode"]
+        var parts: [String]
+        if t.lowercased().hasPrefix("spotify:") {
+            parts = t.split(separator: ":").map(String.init).dropFirst().map { $0 }
+        } else if let u = URL(string: t), let host = u.host?.lowercased(), (host == "spotify.com" || host.hasSuffix(".spotify.com")) {
+            parts = u.pathComponents.filter { $0 != "/" && !$0.lowercased().hasPrefix("intl-") }
+        } else { return nil }
+        guard parts.count >= 2, kinds.contains(parts[0].lowercased()) else { return nil }
+        let id = parts[1]
+        guard !id.isEmpty, id.allSatisfy({ $0.isLetter || $0.isNumber }), id.allSatisfy(\.isASCII) else { return nil }
+        return "spotify:\(parts[0].lowercased()):\(id)"
+    }
+
+    /// 0.42: "Playlist" / "Album" … for the page and the bar ("" when no music).
+    public var musicWord: String {
+        let p = music.split(separator: ":")
+        return p.count == 3 ? String(p[1]).capitalized : ""
     }
 
     /// The colours a step can have, in the order the picker shows them.
@@ -116,7 +175,8 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         var name = "\(base) copy", n = 2
         let taken = Set(names.map { Match.plain($0) })
         while taken.contains(Match.plain(name)) { name = "\(base) copy \(n)"; n += 1 }
-        var p = TimerPlan(name: name, steps: steps.map { var s = $0; s.id = UUID().uuidString; return s }, speak: speak)
+        var p = TimerPlan(name: name, steps: steps.map { var s = $0; s.id = UUID().uuidString; return s }, speak: speak,
+                          symbol: symbol, music: music)
         p.removedAt = nil; p.changedAt = nil
         return p
     }
@@ -143,12 +203,15 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         var p = self
         p.name = p.name.trimmingCharacters(in: .whitespacesAndNewlines)
         if p.name.isEmpty { p.name = "Plan" }
+        if !TimerPlan.symbols.contains(p.symbol) || p.symbol == TimerPlan.plainSymbol { p.symbol = "" }
+        p.music = TimerPlan.spotifyURI(p.music) ?? ""
         p.steps = p.steps.map { s in
             var s = s
             s.name = s.name.trimmingCharacters(in: .whitespacesAndNewlines)
             if s.name.isEmpty { s.name = "Step" }
             s.minutes = min(600, max(1, s.minutes))
             if !TimerPlan.colours.contains(s.colour) { s.colour = "orange" }
+            if !TimerPlan.symbols.contains(s.symbol) { s.symbol = "" }
             return s
         }
         return p

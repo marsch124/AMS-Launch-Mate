@@ -112,4 +112,31 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(TimerPlan.renamedKeyName("Timer plans"), "Focus timer")
         XCTAssertNil(TimerPlan.renamedKeyName("My B key"))
     }
+
+    /// 0.42: a Spotify link becomes Spotify's own address; anything else is refused; an icon outside the list is dropped.
+    func testMusicAndIcon() {
+        XCTAssertEqual(TimerPlan.spotifyURI("https://open.spotify.com/playlist/37i9dQZF1DWT5lkChsPmpy?si=abc123"), "spotify:playlist:37i9dQZF1DWT5lkChsPmpy")
+        XCTAssertEqual(TimerPlan.spotifyURI("https://open.spotify.com/intl-de/album/1ATL5GLyefJaxhQzSPVrLX"), "spotify:album:1ATL5GLyefJaxhQzSPVrLX")
+        XCTAssertEqual(TimerPlan.spotifyURI(" spotify:playlist:37i9dQZF1DWT5lkChsPmpy "), "spotify:playlist:37i9dQZF1DWT5lkChsPmpy")
+        XCTAssertEqual(TimerPlan.spotifyURI(""), "")
+        XCTAssertNil(TimerPlan.spotifyURI("https://example.com/playlist/abc"))
+        XCTAssertNil(TimerPlan.spotifyURI("my focus music"))
+        XCTAssertNil(TimerPlan.spotifyURI("spotify:playlist:a\"b"))
+        var p = TimerPlan(name: "Deep work", steps: [.init(name: "Work", minutes: 25, colour: "green")], symbol: "rocket.fill",
+                          music: "https://open.spotify.com/playlist/37i9dQZF1DWT5lkChsPmpy?si=x")
+        p = p.cleaned()
+        XCTAssertEqual(p.symbol, "")
+        XCTAssertEqual(p.icon, "list.number")
+        XCTAssertEqual(p.music, "spotify:playlist:37i9dQZF1DWT5lkChsPmpy")
+        XCTAssertEqual(p.musicWord, "Playlist")
+        p.symbol = "brain.head.profile"
+        XCTAssertEqual(p.duplicate(among: []).icon, "brain.head.profile")
+        let back = try! JSONDecoder().decode(TimerPlan.self, from: JSONEncoder().encode(p))
+        XCTAssertEqual(back.music, p.music); XCTAssertEqual(back.symbol, p.symbol)
+        // Step icons: by name unless chosen.
+        XCTAssertEqual(TimerPlan.Step(name: "Work", minutes: 25, colour: "green").icon, "laptopcomputer")
+        XCTAssertEqual(TimerPlan.Step(name: "Pause", minutes: 5, colour: "blue").icon, "cup.and.saucer")
+        XCTAssertEqual(TimerPlan.Step(name: "Read", minutes: 5, colour: "blue").icon, "timer")
+        XCTAssertEqual(TimerPlan.Step(name: "Work", minutes: 25, colour: "green", symbol: "pencil").icon, "pencil")
+    }
 }

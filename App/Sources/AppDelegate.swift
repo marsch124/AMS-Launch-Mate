@@ -365,12 +365,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let head = NSMenuItem(title: "\(run.name) — \(TimerAsk.words(left)) left" + (week > 0 ? " · done \(PlanLog.words(week))" : ""),
                                   action: nil, keyEquivalent: "")
             head.isEnabled = false
-            head.image = Self.symbol("timer")
+            head.image = Self.symbol(model.library.plans.first { $0.id == run.planID }?.icon ?? "timer")   // 0.42: the plan's icon
             menu.addItem(head)
             for (i, step) in run.steps.enumerated() {
                 let it = NSMenuItem(title: "\(step.name) · \(step.minutes) min", action: #selector(planStepShown), keyEquivalent: "")
                 it.target = self   // shown in full colour, does nothing
                 it.indentationLevel = 1
+                it.image = Self.symbol(step.icon)   // 0.42: the step's icon
                 if i < run.index { it.state = .on }   // done: a tick
                 if i == run.index {
                     it.attributedTitle = NSAttributedString(string: "\(step.name) · \(step.minutes) min — now", attributes: [
@@ -654,7 +655,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Small digits that are all equally wide, and a fixed width, so the menu bar never shifts (0.5.1).
         let long = next.timeIntervalSinceNow >= 3600
         statusItem.button?.font = .monospacedDigitSystemFont(ofSize: 9, weight: .medium)
-        statusItem.length = long ? 70 : 52   // 0.25: smaller digits (9 pt, was 11) + room for a sparkle
+        statusItem.length = (long ? 70 : 52) + (model.planRun != nil ? 13 : 0)   // 0.25: smaller digits + room for a sparkle; 0.42 + the step's icon
         statusItem.button?.imagePosition = .imageOnly   // 0.27: rocket, digits and stars are one picture
         statusItem.button?.title = ""
         if shaker == nil {   // the flame slowly stretches and shrinks while a timer runs (one breath = 2.4 s)
@@ -795,7 +796,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let widest = NSMutableAttributedString(string: " ")
         widest.append(NSAttributedString(string: timerText.count > 5 ? "0:00:00" : "00:00", attributes: digits))
-        let room = (widest.size().width + 24).rounded(.up)
+        let room = (widest.size().width + 24 + (model.planRun != nil ? 13 : 0)).rounded(.up)   // 0.42: + the step's icon
         if abs(statusItem.length - room) > 0.5 { statusItem.length = room }
         timerTitle = out
         _ = button
@@ -804,10 +805,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 0.27: one picture — the rocket on the left, the digits beside it, and the small star above the digits.
     private func timerPicture(_ rocket: NSImage) -> NSImage {
         let text = timerTitle, textSize = text.size()
-        let width = (rocket.size.width + textSize.width).rounded(.up), height: CGFloat = 22
-        let glow = aboveGlow, colour = sparkleColour, x0 = rocket.size.width, fx = aboveX
+        // 0.42: while a plan runs, the step's icon (in the step's colour) sits between the rocket and the digits.
+        var stepIcon: NSImage?
+        if let run = model.planRun, let base = NSImage(systemSymbolName: run.step.icon, accessibilityDescription: run.step.name) {
+            let colour = Palette.nsColour(named: run.step.colour) ?? .labelColor
+            stepIcon = base.withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold)
+                .applying(NSImage.SymbolConfiguration(paletteColors: [colour])))
+        }
+        let iconW: CGFloat = stepIcon == nil ? 0 : 13
+        let width = (rocket.size.width + iconW + textSize.width).rounded(.up), height: CGFloat = 22
+        let glow = aboveGlow, colour = sparkleColour, x0 = rocket.size.width + iconW, fx = aboveX
         let image = NSImage(size: NSSize(width: width, height: height), flipped: false) { rect in
             rocket.draw(in: NSRect(x: 0, y: (height - rocket.size.height) / 2, width: rocket.size.width, height: rocket.size.height))
+            if let stepIcon {
+                let s = stepIcon.size, scale = min(1, 12 / max(s.width, s.height))
+                let w = s.width * scale, h = s.height * scale
+                stepIcon.draw(in: NSRect(x: rocket.size.width + (iconW - w) / 2, y: (height - h) / 2, width: w, height: h))
+            }
             text.draw(at: NSPoint(x: x0, y: (height - textSize.height) / 2 - 1))
             if glow > 0.01 {
                 let r = 2.6 * (0.6 + 0.4 * glow), w = r * 0.28
@@ -849,6 +863,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         announce(model.planRun)
         updateCountdown()
         bar.flash((replaced ? "Plan replaced: " : "Plan started: ") + "\(plan.name) — \(plan.steps[0].name) \(plan.steps[0].minutes) min")
+        // 0.42: the plan's music. A replaced plan's music stops first, unless the new plan has music of its own.
+        if plan.music.isEmpty { Spotify.pauseIfStartedByPlan() }
+        else { Spotify.play(plan.music) { [weak self] why in self?.musicProblem(why) } }
+    }
+
+    /// 0.42: music did not start — said in the bar when it is open, else in a small window (never silent).
+    private func musicProblem(_ why: String) {
+        if bar.isOpen { bar.flash(why, tone: .warn); return }
+        let a = NSAlert()
+        a.messageText = "The plan runs, but without music"
+        a.informativeText = why.replacingOccurrences(of: "Music: ", with: "")
+        a.addButton(withTitle: "OK")   // shown once per problem while the app runs (Spotify.tell)
+        let isPermission = why.contains("Automation")
+        if isPermission { a.addButton(withTitle: "Open Automation settings") }
+        NSApp.activate(ignoringOtherApps: true)
+        if a.runModal() == .alertSecondButtonReturn, isPermission,
+           let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
+            NSWorkspace.shared.open(u)
+        }
     }
 
     @objc private func skipPlanStep() {
@@ -883,6 +916,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func planStepShown() {}
 
     private func stopPlan() {
+        Spotify.pauseIfStartedByPlan()   // 0.42
         model.planRun = nil
         PlanKeeper.save(nil)
         updateCountdown()
@@ -911,6 +945,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func finishPlan(_ run: PlanRun, note: String? = nil) {
         model.noteFinished(run)   // 0.39: counted, also when the last step was skipped
+        Spotify.pauseIfStartedByPlan()   // 0.42
         model.planRun = nil
         PlanKeeper.save(nil)
         updateCountdown()
@@ -931,9 +966,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// At start: a plan that was running comes back where the clock says it is now (silently);
     /// one that ended while the app was closed (less than 12 hours ago) shows the finished window.
     private func restorePlan() {
-        guard let run = PlanKeeper.load() else { return }
+        guard let run = PlanKeeper.load() else { Spotify.forget(); return }   // 0.42: no plan, so no plan music
         let a = run.advanced(to: Date())
         if a.finished {
+            // 0.42: its music may still play — pause it if the plan ended lately, else it may be his own by now.
+            if Date().timeIntervalSince(a.run.stepEnd) < TimerKeeping.tellWithin { Spotify.pauseIfStartedByPlan() } else { Spotify.forget() }
             model.noteFinished(a.run, at: a.run.stepEnd)
             PlanKeeper.save(nil)
             if Date().timeIntervalSince(a.run.stepEnd) < TimerKeeping.tellWithin {
