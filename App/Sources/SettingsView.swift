@@ -2261,7 +2261,7 @@ private struct PlansPage: View {
                     if let p = model.library.activePlans.first { sheet = PlanSheet(plan: p, isNew: false) }
                 }
             }
-            Text("Start runs a plan in the rocket timer (and its Spotify music, if it has some); click a plan to change it. Hyper B opens this page; typing focus in the bar works too. Click the rocket to skip a step or stop.")
+            Text("▶ starts a plan in the rocket timer, with its sound if it has one; click a plan to change it. Hyper B opens this page; typing focus in the bar works too. Click the rocket to skip a step or stop.")
                 .font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 4)
             if model.library.activePlans.isEmpty {
                 Text("No plans yet.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
@@ -2405,7 +2405,7 @@ private struct PlanEditor: View {
                         Slider(value: Binding(get: { Double(draft.volume) }, set: { v in
                             draft.volume = Int(v)
                             if trying { BackgroundSound.tryOut(soundChoice, volume: draft.volume) }
-                        }), in: 5...100).frame(maxWidth: 200).accessibilityIdentifier("planVolume")
+                        }), in: 5...100).frame(maxWidth: 200).tint(Palette.colour(named: "green")).accessibilityIdentifier("planVolume")
                         Image(systemName: "speaker.wave.3").foregroundStyle(.secondary)
                         Button {
                             if trying { BackgroundSound.endTry() } else { BackgroundSound.tryOut(soundChoice, volume: draft.volume) }
