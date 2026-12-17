@@ -72,7 +72,8 @@ enum Commands2 {
         if id.hasPrefix("bt:disconnect:") { return "Disconnect" }
         if id == "cmd2:eject" { return "Eject" }
         if id.hasPrefix("bright:") { return "Set" }   // 0.29
-        if id == "desk:new" { return "Open" }
+        if id == "desk:new" || id == "plan:new" { return "Open" }
+        if id.hasPrefix("plan:") && id != "plan:skip" && id != "plan:stop" { return "Start" }   // 0.38
         if id == "cmd2:mute" { return line.title }
         return nil
     }
@@ -391,6 +392,22 @@ enum Limited {
 }
 
 // MARK: Timers kept over a quit (timers.json in the data folder)
+
+/// 0.38: the running plan, kept on this Mac (UserDefaults "planRun"), so a quit or restart does not lose it.
+enum PlanKeeper {
+    static func load() -> PlanRun? {
+        guard !AppModel.isDemo, let data = UserDefaults.standard.data(forKey: "planRun") else { return nil }
+        let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601
+        guard let run = try? d.decode(PlanRun.self, from: data), !run.steps.isEmpty else { return nil }
+        return run
+    }
+    static func save(_ run: PlanRun?) {
+        guard !AppModel.isDemo else { return }
+        guard let run else { UserDefaults.standard.removeObject(forKey: "planRun"); return }
+        let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601
+        if let data = try? e.encode(run) { UserDefaults.standard.set(data, forKey: "planRun") }
+    }
+}
 
 enum TimerKeeper {
     private static var file: URL { AppModel.dataFolder.appendingPathComponent("timers.json") }

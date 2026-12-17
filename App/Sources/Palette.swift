@@ -12,6 +12,19 @@ enum Palette {
         })
     }
 
+    /// 0.38: the same colours for AppKit (menu bar digits, menu lines). nil = unknown name.
+    static func nsColour(named name: String) -> NSColor? {
+        let pairs: [String: (UInt32, UInt32)] = [
+            "violet": (0x7A3FD1, 0xB48CFF), "magenta": (0xC2188F, 0xFF6FD0), "blue": (0x1F6FE0, 0x6BB0FF),
+            "orange": (0xD9660A, 0xFF9F45), "green": (0x2E8B2E, 0x6FD36F), "amber": (0xA87400, 0xFFC83D)]
+        guard let (day, night) = pairs[name] else { return nil }
+        return NSColor(name: nil) { appearance in
+            let hex = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? night : day
+            return NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                           blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        }
+    }
+
     /// A snippet group's colour by its name in the file (see `GroupColour.names`).
     static func colour(named name: String) -> Color {
         switch name {
@@ -30,6 +43,7 @@ enum Palette {
         case "steel": return dynamic(day: 0x3A6A9E, night: 0x93BDEA)
         case "graphite": return dynamic(day: 0x555B66, night: 0xB5BAC4)
         case "sky": return dynamic(day: 0x0B7FC2, night: 0x5CC4FF)
+        case "plum": return dynamic(day: 0x9A3D8A, night: 0xE48AD6)   // 0.38: the Timer plans page
         default: return .secondary
         }
     }
@@ -61,6 +75,7 @@ enum Palette {
     static let cloud = colour(named: "steel")
     static let keys = colour(named: "sky")
     static let desks = colour(named: "red")   // 0.29: desk setups and the iPad
+    static let plans = colour(named: "plum")   // 0.38: timer plans
     static let selfCheck = colour(named: "graphite")
 }
 

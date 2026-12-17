@@ -144,7 +144,7 @@ public struct ShortName: Codable, Identifiable, Equatable {
 }
 
 public struct Library: Codable, Equatable {
-    public static let currentFormat = 4   // 4 = desk setups (0.29)
+    public static let currentFormat = 5   // 4 = desk setups (0.29), 5 = timer plans (0.38)
     public var format: Int
     public var groups: [SnippetGroup]
     public var snippets: [Snippet]
@@ -160,6 +160,8 @@ public struct Library: Codable, Equatable {
     public var keys: [OwnKey]
     /// Desk setups (0.29): iPad screen, its side, brightness, apps.
     public var desks: [DeskSetup] = []
+    /// Timer plans (0.38): steps one after another in the rocket timer.
+    public var plans: [TimerPlan] = []
 
     public init(format: Int = Library.currentFormat, groups: [SnippetGroup] = [], snippets: [Snippet] = [],
                 links: [Link] = [], shortNames: [ShortName] = [], offApps: [String] = [],
@@ -170,7 +172,7 @@ public struct Library: Codable, Equatable {
         self.offAppsChangedAt = offAppsChangedAt; self.keys = keys
     }
 
-    enum CodingKeys: String, CodingKey { case format, groups, snippets, links, shortNames, offApps, searches, offAppsChangedAt, keys, desks }
+    enum CodingKeys: String, CodingKey { case format, groups, snippets, links, shortNames, offApps, searches, offAppsChangedAt, keys, desks, plans }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         format = try c.get(.format, 1)
@@ -183,6 +185,7 @@ public struct Library: Codable, Equatable {
         offAppsChangedAt = try c.decodeIfPresent(Date.self, forKey: .offAppsChangedAt)
         keys = try c.get(.keys, [])
         desks = try c.get(.desks, [])
+        plans = try c.get(.plans, [])
     }
 
     /// A first start: one empty group, so there is a place for the first snippet.
@@ -197,6 +200,7 @@ public struct Library: Codable, Equatable {
     public var activeSearches: [WebSearch] { searches.filter { $0.removedAt == nil } }
     public var activeKeys: [OwnKey] { keys.filter { $0.removedAt == nil } }
     public var activeDesks: [DeskSetup] { desks.filter { $0.removedAt == nil } }
+    public var activePlans: [TimerPlan] { plans.filter { $0.removedAt == nil } }
     /// Snippets that are not removed and whose group is not removed.
     public var activeSnippets: [Snippet] {
         let live = Set(activeGroups.map(\.id))

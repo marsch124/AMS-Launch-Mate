@@ -107,6 +107,8 @@ final class AppModel: ObservableObject {
     @Published var networkReading = false
     /// Running timers (0.5): when each ends. Kept only while the app runs.
     @Published var timers: [(id: String, end: Date)] = []
+    /// 0.38: the timer plan that runs now (one at a time); nil = none. Kept in UserDefaults "planRun".
+    @Published var planRun: PlanRun?
     /// Paired Bluetooth devices (0.19), read when "connect" or "disconnect" is typed. nil = not read yet.
     @Published var btDevices: [BluetoothDevice]?
     var btReading = false
@@ -150,6 +152,12 @@ final class AppModel: ObservableObject {
         var lib = loaded.library
         if lib == nil { lib = AppModel.isDemo ? Demo.library() : Library.starter() }
         lib!.format = max(lib!.format, Library.currentFormat)
+        if AppModel.isDemo, lib!.plans.isEmpty {   // 0.38: invented plans for pictures
+            var a = TimerPlan.starter(); a.id = "focus-block"
+            let b = TimerPlan(id: "demo-deep", name: "Deep work", steps: [.init(name: "Work", minutes: 50, colour: "orange"),
+                                                                          .init(name: "Walk", minutes: 10, colour: "green")])
+            lib!.plans = [a, b]
+        }
         library = lib!
         uses = AppModel.isDemo ? Demo.uses() : store.loadUses()
         look = BarLook(rawValue: UserDefaults.standard.string(forKey: "barLook") ?? "") ?? .groups
@@ -268,6 +276,32 @@ final class AppModel: ObservableObject {
         guard line.id.hasPrefix("desk:") else { return nil }
         let id = String(line.id.dropFirst(5))
         return library.activeDesks.first { $0.id == id }
+    }
+    // 0.38: timer plans
+    func save(plan: TimerPlan) {
+        change { lib in
+            if let i = lib.plans.firstIndex(where: { $0.id == plan.id }) { lib.plans[i] = plan }
+            else { lib.plans.append(plan) }
+        }
+    }
+    func setRemoved(_ removed: Bool, plan id: String) {
+        change { lib in if let i = lib.plans.firstIndex(where: { $0.id == id }) { lib.plans[i].removedAt = removed ? Date() : nil } }
+    }
+    func plan(for line: Candidate) -> TimerPlan? {
+        guard line.id.hasPrefix("plan:") else { return nil }
+        let id = String(line.id.dropFirst(5))
+        return library.activePlans.first { $0.id == id }
+    }
+    /// The first plan ("Focus block") comes once, on a Mac that has never had any plan. Same id on every Mac.
+    func addStarterPlanOnce() {
+        guard !Self.isDemo, library.plans.isEmpty, !UserDefaults.standard.bool(forKey: "planStarterAdded") else { return }
+        UserDefaults.standard.set(true, forKey: "planStarterAdded")
+        // Stamped at 1970, not now: on a second Mac this default never beats a Focus block edited or removed on the first.
+        var p = TimerPlan.starter(); p.id = "focus-block"; p.changedAt = Date(timeIntervalSince1970: 0)
+        library.plans.append(p)
+        save()
+        onLibraryChange?()
+        cloud.changed()
     }
     func save(key: OwnKey) {
         change { lib in
@@ -411,6 +445,7 @@ final class AppModel: ObservableObject {
         }
         all += Commands2.candidates()
         all += library.activeDesks.map(\.candidate) + [DeskSetup.newLine]   // 0.29
+        all += library.activePlans.map(\.candidate) + [TimerPlan.newLine]   // 0.38
         all += shortcuts.map(Shortcuts.candidate)
         return HiddenState.shared.filtered(all)
     }
@@ -524,9 +559,17 @@ final class AppModel: ObservableObject {
                                        title: "Timer ends at \(t.end.formatted(date: .omitted, time: .shortened)) — \(TimerAsk.words(left)) left",
                                        detail: "↩ stops it"))
             }
-            if timers.isEmpty, TimerAsk.seconds(from: typed) == nil, !typed.trimmingCharacters(in: .whitespaces).isEmpty {
+            if timers.isEmpty, planRun == nil, TimerAsk.seconds(from: typed) == nil, !typed.trimmingCharacters(in: .whitespaces).isEmpty {
                 lines.append(Candidate(id: "timer:hint", kind: .answer, title: "Type timer 3 for a 3 minute timer", detail: "Timer"))
             }
+        }
+        // 0.38: the running plan — shown for "timer", "plan", "skip" and "stop".
+        if let run = planRun, PlanAsk.asked(typed) || TimerAsk.asked(typed) {   // not on the empty bar: a stray Return must not skip
+            let left = Int(run.stepEnd.timeIntervalSinceNow.rounded(.up))
+            lines.append(Candidate(id: "plan:skip", kind: .answer,
+                                   title: "\(run.name): \(run.stepLine) — \(TimerAsk.words(max(1, left))) left",
+                                   detail: run.index + 1 < run.steps.count ? "↩ skips to \(run.steps[run.index + 1].name)" : "↩ ends the plan"))
+            lines.append(Candidate(id: "plan:stop", kind: .answer, title: "Stop the plan \(run.name)", detail: "↩ stops it"))
         }
         if NetworkInfo.asked(typed) {
             DispatchQueue.main.async { self.readNetwork() }

@@ -7,10 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0C79B5D47590B83B91962FEA /* guide-plans-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 1C999154E8E21A0E5D170D66 /* guide-plans-day.png */; };
 		0EA00C57851581CF83C38BBE /* BarPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 409EB82EAB44049C33B6EE84 /* BarPanel.swift */; };
 		169FAD0440335B806E8A8CE0 /* guide-fillin-night.png in Resources */ = {isa = PBXBuildFile; fileRef = EE483DEB361F7FB27CEFCB29 /* guide-fillin-night.png */; };
 		1806FF49FB66F564CCBDDF11 /* guide-translate-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 9B9FC507A549D2D68BFFE014 /* guide-translate-day.png */; };
 		1C506C6311ED1C8FB19E9FF3 /* Speaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF251E8AB6924A0D24B4C6E /* Speaker.swift */; };
+		1F2FA72242FA050963A71911 /* guide-plans-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 09AB66EBC12E4038DB16D4D9 /* guide-plans-night.png */; };
 		1F7BA3B06608478C2BFC6E0F /* guide-hyper-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 91B483B7E6791011D159607D /* guide-hyper-night.png */; };
 		25F723ABAD992A8ECCC9F6A7 /* guide-picker-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 3625AD5296272D2585F789DD /* guide-picker-night.png */; };
 		292CF83DE727C46C8CEC4978 /* guide-shortcuts-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 576B3407157EE4726448C17B /* guide-shortcuts-day.png */; };
@@ -86,6 +88,7 @@
 		0814AD12B109C287C48B6F23 /* guide-links-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-links-night.png"; sourceTree = "<group>"; };
 		08476B5A0528B7E0B9B9363A /* guide-keys-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-keys-day.png"; sourceTree = "<group>"; };
 		088D9C624867EB5A7F98E1AC /* guide-picker-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-picker-day.png"; sourceTree = "<group>"; };
+		09AB66EBC12E4038DB16D4D9 /* guide-plans-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-plans-night.png"; sourceTree = "<group>"; };
 		0B6176B8D4C6F0E6F74C48FD /* guide-fillin-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-fillin-day.png"; sourceTree = "<group>"; };
 		0D5EBC20862A2F582B19D5CF /* RocketIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RocketIcon.swift; sourceTree = "<group>"; };
 		0E01C7E125BD284D7C89A56C /* guide-web-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-web-day.png"; sourceTree = "<group>"; };
@@ -93,6 +96,7 @@
 		0EC5EB30976379AA9E8E1D4B /* guide-macactions-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-macactions-day.png"; sourceTree = "<group>"; };
 		148D5BAF370FCFCEA61A753D /* guide-snippets-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-snippets-night.png"; sourceTree = "<group>"; };
 		153C58895FE8540D90F97CD3 /* guide-sums-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-sums-day.png"; sourceTree = "<group>"; };
+		1C999154E8E21A0E5D170D66 /* guide-plans-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-plans-day.png"; sourceTree = "<group>"; };
 		1CBD640D3E299429C8E7804C /* guide-keys-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-keys-night.png"; sourceTree = "<group>"; };
 		1D3109DC48E6DC3A2EF7912E /* Guide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Guide.swift; sourceTree = "<group>"; };
 		267DE4ED63D96450D37EAD9E /* guide-paragon-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-paragon-night.png"; sourceTree = "<group>"; };
@@ -263,6 +267,8 @@
 				B730ADA29D0A127D5F02409B /* guide-permissions-night.png */,
 				088D9C624867EB5A7F98E1AC /* guide-picker-day.png */,
 				3625AD5296272D2585F789DD /* guide-picker-night.png */,
+				1C999154E8E21A0E5D170D66 /* guide-plans-day.png */,
+				09AB66EBC12E4038DB16D4D9 /* guide-plans-night.png */,
 				576B3407157EE4726448C17B /* guide-shortcuts-day.png */,
 				DF8719E022438A4499A8D279 /* guide-shortcuts-night.png */,
 				6BF64F85FECB1D4D69485023 /* guide-snippet-editor-day.png */,
@@ -388,6 +394,8 @@
 				6C50BF0CA81E6B246CDC39DE /* guide-permissions-night.png in Resources */,
 				638C1A6813F0F590B3EBDFA3 /* guide-picker-day.png in Resources */,
 				25F723ABAD992A8ECCC9F6A7 /* guide-picker-night.png in Resources */,
+				0C79B5D47590B83B91962FEA /* guide-plans-day.png in Resources */,
+				1F2FA72242FA050963A71911 /* guide-plans-night.png in Resources */,
 				292CF83DE727C46C8CEC4978 /* guide-shortcuts-day.png in Resources */,
 				9B528B49300AB58C5CDF7BC1 /* guide-shortcuts-night.png in Resources */,
 				2A13FC91B3E300217B64F457 /* guide-snippet-editor-day.png in Resources */,
@@ -566,7 +574,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 63;
+				CURRENT_PROJECT_VERSION = 64;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -574,7 +582,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.37.1;
+				MARKETING_VERSION = 0.38;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate;
 				PRODUCT_NAME = "AMS Launch Mate";
 				SDKROOT = macosx;
@@ -589,7 +597,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 63;
+				CURRENT_PROJECT_VERSION = 64;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -597,7 +605,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.37.1;
+				MARKETING_VERSION = 0.38;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate;
 				PRODUCT_NAME = "AMS Launch Mate";
 				SDKROOT = macosx;

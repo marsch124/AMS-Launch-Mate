@@ -7,7 +7,7 @@ import LaunchCore
 // SwiftUI has a `Link` too; in this file `Link` means the user's link.
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case snippets, links, searches, shortNames, keys, desks, bar, cloud, alfred, permissions, selfCheck = "selfcheck", removed, guide, news
+    case snippets, links, searches, shortNames, keys, desks, plans, bar, cloud, alfred, permissions, selfCheck = "selfcheck", removed, guide, news
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -17,6 +17,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .shortNames: return "Short names"
         case .keys: return "Keys"
         case .desks: return "Desk setups"
+        case .plans: return "Timer plans"
         case .bar: return "The bar"
         case .cloud: return "iCloud"
         case .alfred: return "Bring over from Alfred"
@@ -35,6 +36,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .shortNames: return "abc"
         case .keys: return "keyboard"
         case .desks: return "menubar.dock.rectangle"
+        case .plans: return "list.number"
         case .bar: return "magnifyingglass"
         case .cloud: return "icloud"
         case .alfred: return "square.and.arrow.down"
@@ -53,6 +55,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .shortNames: return Palette.shortNames
         case .keys: return Palette.keys
         case .desks: return Palette.desks
+        case .plans: return Palette.plans
         case .bar: return Palette.bar
         case .cloud: return Palette.cloud
         case .alfred: return Palette.alfred
@@ -172,6 +175,7 @@ struct SettingsView: View {
         case .shortNames: ShortNamesPage(model: model)
         case .keys: KeysPage(model: model)
         case .desks: DesksPage(model: model)
+        case .plans: PlansPage(model: model)
         case .bar: BarPage(model: model)
         case .cloud: CloudPage(model: model, cloud: model.cloud)
         case .alfred: AlfredPage(model: model)
@@ -1460,6 +1464,10 @@ private struct RemovedPage: View {
             out.append(RemovedRow(id: "d\(k.id)", kind: "Desk setup", name: k.name, symbol: "menubar.dock.rectangle", date: d,
                                   bringBack: { model.setRemoved(false, desk: k.id) }))
         } }
+        for p in lib.plans { if let d = p.removedAt {
+            out.append(RemovedRow(id: "p\(p.id)", kind: "Timer plan", name: p.name, symbol: "list.number", date: d,
+                                  bringBack: { model.setRemoved(false, plan: p.id) }))
+        } }
         for n in lib.shortNames { if let d = n.removedAt {
             out.append(RemovedRow(id: "n\(n.id)", kind: "Short name", name: n.short, symbol: "abc", date: d,
                                   bringBack: { model.setRemoved(false, shortName: n.id) }))
@@ -2186,4 +2194,215 @@ private struct DeskEditor: View {
         model.save(desk: d)
         dismiss()
     }
+}
+
+// MARK: - Timer plans (0.38)
+
+private struct PlanSheet: Identifiable {
+    let plan: TimerPlan
+    let isNew: Bool
+    var id: String { plan.id }
+}
+
+private struct PlansPage: View {
+    @ObservedObject var model: AppModel
+    @State private var sheet: PlanSheet?
+
+    private static func blank() -> TimerPlan {
+        TimerPlan(name: "", steps: [.init(name: "Work", minutes: 25, colour: "orange"), .init(name: "Pause", minutes: 5, colour: "green")])
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(page: .plans) {
+                Button { sheet = PlanSheet(plan: Self.blank(), isNew: true) } label: {
+                    Label("New timer plan", systemImage: "plus")
+                }
+                .buttonStyle(.borderedProminent).tint(Palette.plans).accessibilityIdentifier("newPlan")
+                .help("New — key N or ⌘N")
+                .onReceive(NotificationCenter.default.publisher(for: Notification.Name("newItem"))) { _ in sheet = PlanSheet(plan: Self.blank(), isNew: true) }
+                .onReceive(NotificationCenter.default.publisher(for: Notification.Name("editFirstPlan"))) { _ in   // check link plan/edit
+                    if let p = model.library.activePlans.first { sheet = PlanSheet(plan: p, isNew: false) }
+                }
+            }
+            Text("Type plan (or the plan's name) in the bar and press Return: the rocket timer runs the steps one after another. Click the rocket to skip a step or stop.")
+                .font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 4)
+            if model.library.activePlans.isEmpty {
+                Text("No timer plans yet.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
+                Spacer()
+            } else {
+                List {
+                    ForEach(model.library.activePlans) { p in
+                        Button { sheet = PlanSheet(plan: p, isNew: false) } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "list.number").font(.title3).foregroundStyle(Palette.plans).frame(width: 24)
+                                Text(p.name).font(.body).lineLimit(1)
+                                // The steps as coloured blocks, at most 160 pt wide in all, each at least 3 pt.
+                                HStack(spacing: 2) {
+                                    ForEach(p.steps.prefix(40)) { st in
+                                        RoundedRectangle(cornerRadius: 2).fill(Palette.colour(named: st.colour))
+                                            .frame(width: max(3, CGFloat(max(1, st.minutes)) * min(1.6, 160 / CGFloat(max(1, p.totalMinutes)))), height: 10)
+                                    }
+                                }
+                                .frame(maxWidth: 170, alignment: .leading).clipped()
+                                Text("\(p.steps.count) steps · \(p.totalMinutes) min").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Spacer(minLength: 0)
+                                if model.planRun?.planID == p.id {
+                                    Label("Running", systemImage: "play.fill").font(.caption).foregroundStyle(Palette.plans)
+                                }
+                                Text("Edit").font(.caption).foregroundStyle(Palette.plans)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("plan-\(p.name)")
+                    }
+                }
+                .listStyle(.plain)
+                .padding(.horizontal, 4)
+            }
+        }
+        .sheet(item: $sheet) { PlanEditor(model: model, plan: $0.plan, isNew: $0.isNew) }
+    }
+}
+
+private struct PlanEditor: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: TimerPlan
+    // Drag and drop: own handle + DragGesture (onMove does nothing in a Mac sheet).
+    @State private var dragging: String?
+    @State private var dragOffset: CGFloat = 0
+    @State private var dragStartY: CGFloat = 0   // the row's middle when the drag began (its frame moves with it)
+    @State private var frames: [String: CGRect] = [:]
+    let isNew: Bool
+
+    init(model: AppModel, plan: TimerPlan, isNew: Bool) {
+        self.model = model
+        self.isNew = isNew
+        _draft = State(initialValue: plan)
+    }
+
+    private var target: String? {
+        guard let dragging else { return nil }
+        let y = dragStartY + dragOffset
+        return frames.first { $0.key != dragging && $0.value.minY <= y && y <= $0.value.maxY }?.key
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(isNew ? "New timer plan" : "Timer plan", systemImage: "list.number")
+                .font(.title3.bold()).foregroundStyle(Palette.plans)
+            ColourField("Name (the bar line is Plan: name)", "textformat", Palette.colour(named: "violet")) {
+                TextField("e.g. Focus block", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("planName")
+            }
+            HStack(spacing: 8) {
+                ColourSquare("list.number", Palette.plans)
+                Text("Steps").font(.caption.weight(.semibold)).foregroundStyle(Palette.plans)
+                Text("\(draft.steps.count) · \(draft.totalMinutes) min in all").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button { draft.steps.append(.init(name: "", minutes: 5, colour: "blue")) } label: { Label("Add step", systemImage: "plus") }
+                    .buttonStyle(.bordered).controlSize(.small).accessibilityIdentifier("planAddStep")
+            }
+            ScrollView {
+                VStack(spacing: 4) {
+                    ForEach($draft.steps) { $step in
+                        stepRow($step)
+                    }
+                }
+                .coordinateSpace(name: "steps")
+            }
+            .frame(maxHeight: 380)
+            .fixedSize(horizontal: false, vertical: draft.steps.count <= 9)
+            if draft.steps.isEmpty {
+                Text("Add at least one step — a plan without steps cannot be saved.").font(.caption).foregroundStyle(.red)
+            }
+            Text("Drag ≡ to change the order. The colour is the colour of the digits in the menu bar during that step.")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                ColourSquare("speaker.wave.2.fill", Palette.colour(named: "green"))
+                Toggle("Say each new step out loud (\"Work, 25 minutes\")", isOn: $draft.speak).accessibilityIdentifier("planSpeak")
+            }
+            if !Speaker.isOn {
+                Text("All voices are off now: Settings › The bar › Speak my own words.").font(.caption).foregroundStyle(.secondary)
+            }
+            SheetFooter(tint: Palette.plans, removeTitle: isNew ? nil : "Remove",
+                        onRemove: { model.setRemoved(true, plan: draft.id); dismiss() },
+                        saveID: "savePlan", onSave: save, onCancel: { dismiss() })
+        }
+        .padding(14)
+        .frame(width: 560)
+        .onPreferenceChange(StepFrames.self) { frames = $0 }
+    }
+
+    @ViewBuilder private func stepRow(_ step: Binding<TimerPlan.Step>) -> some View {
+        let id = step.wrappedValue.id
+        let n = (draft.steps.firstIndex { $0.id == id } ?? 0) + 1
+        HStack(spacing: 8) {
+            Image(systemName: "line.3.horizontal").font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
+                .frame(width: 22, height: 26).contentShape(Rectangle())
+                .help("Drag to change the order")
+                .gesture(DragGesture(coordinateSpace: .named("steps"))
+                    .onChanged { v in
+                        if dragging != id { dragging = id; dragStartY = frames[id]?.midY ?? 0 }
+                        dragOffset = v.translation.height
+                    }
+                    .onEnded { _ in
+                        if let t = target, let from = draft.steps.firstIndex(where: { $0.id == id }),
+                           let to = draft.steps.firstIndex(where: { $0.id == t }) {
+                            draft.steps = TimerPlan.move(draft.steps, from: from, to: to)
+                        }
+                        dragging = nil; dragOffset = 0
+                    })
+                .accessibilityIdentifier("planStepHandle-\(n)")
+            Text("\(n)").font(.callout.monospacedDigit()).foregroundStyle(.secondary).frame(width: 16)
+            TextField("Step name", text: step.name).textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("planStepName-\(n)")
+            // Hands each typed digit over at once, so Save right after typing keeps it.
+            TextField("", text: Binding(get: { String(step.wrappedValue.minutes) },
+                                        set: { if let n = Int($0.filter(\.isNumber).prefix(3)) { step.wrappedValue.minutes = min(600, max(1, n)) } }))
+                .textFieldStyle(.roundedBorder).frame(width: 46)
+                .multilineTextAlignment(.trailing)
+                .accessibilityIdentifier("planStepMinutes-\(n)")
+            Stepper("", value: step.minutes, in: 1...600).labelsHidden()
+            Text("min").font(.callout).foregroundStyle(.secondary)
+            Picker("", selection: step.colour) {
+                ForEach(TimerPlan.colours, id: \.self) { c in
+                    Label { Text(c.capitalized) } icon: { Image(nsImage: Self.dot(c)) }.tag(c)
+                }
+            }
+            .labelsHidden().frame(width: 110).tint(Palette.colour(named: step.wrappedValue.colour))
+            .accessibilityIdentifier("planStepColour-\(n)")
+            Button { draft.steps.removeAll { $0.id == id } } label: { Label("Take out", systemImage: "minus.circle") }
+                .buttonStyle(.borderless).controlSize(.small)
+                .accessibilityIdentifier("planStepRemove-\(n)")
+        }
+        .padding(.vertical, 2).padding(.horizontal, 4)
+        .background(RoundedRectangle(cornerRadius: 6).fill(target == id ? Palette.plans.opacity(0.18) : Color.clear))
+        .background(GeometryReader { g in Color.clear.preference(key: StepFrames.self, value: [id: g.frame(in: .named("steps"))]) })
+        .offset(y: dragging == id ? dragOffset : 0)
+        .zIndex(dragging == id ? 1 : 0)
+    }
+
+    /// A dot in the colour, not drawn as a grey template (the Mac's pop-up menus grey out plain symbols).
+    static func dot(_ colour: String) -> NSImage {
+        let base = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)
+        let cfg = NSImage.SymbolConfiguration(paletteColors: [Palette.nsColour(named: colour) ?? .systemOrange])
+        let img = base?.withSymbolConfiguration(cfg) ?? NSImage()
+        img.isTemplate = false
+        return img
+    }
+
+    private func save() {
+        let p = draft.cleaned()
+        guard !p.steps.isEmpty else { return }
+        model.save(plan: p)
+        dismiss()
+    }
+}
+
+private struct StepFrames: PreferenceKey {
+    static var defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) { value.merge(nextValue()) { $1 } }
 }

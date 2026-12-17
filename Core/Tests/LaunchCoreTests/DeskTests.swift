@@ -5,7 +5,7 @@ final class DeskTests: XCTestCase {
     func testOldFileHasNoDesksAndNewFormatIs4() throws {
         let old = #"{"format":3,"groups":[],"snippets":[],"links":[],"shortNames":[],"offApps":[]}"#
         XCTAssertEqual(try Library.decode(Data(old.utf8)).desks, [])
-        XCTAssertEqual(Library.currentFormat, 4)
+        XCTAssertGreaterThanOrEqual(Library.currentFormat, 4)   // 5 since 0.38 (plans)
     }
 
     func testDesksMergeNewerWins() {

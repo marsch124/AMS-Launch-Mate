@@ -120,6 +120,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         bar = BarController(model: model)
         RunningApps.start()
         restoreSavedTimers()
+        restorePlan()
+        model.addStarterPlanOnce()
         bar.onSettings = { [weak self] line in
             guard let self else { return }
             let group = line.flatMap { self.model.snippet(for: $0) }?.groupID
@@ -341,6 +343,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(item("Allow keys and typing…", #selector(openPermissions), symbol: "exclamationmark.triangle"))
             menu.addItem(.separator())
         }
+        if let run = model.planRun {   // 0.38: the running plan, its steps, Skip and Stop
+            let left = max(1, Int(run.stepEnd.timeIntervalSinceNow.rounded(.up)))
+            let head = NSMenuItem(title: "\(run.name) — \(TimerAsk.words(left)) left", action: nil, keyEquivalent: "")
+            head.isEnabled = false
+            head.image = Self.symbol("timer")
+            menu.addItem(head)
+            for (i, step) in run.steps.enumerated() {
+                let it = NSMenuItem(title: "\(step.name) · \(step.minutes) min", action: #selector(planStepShown), keyEquivalent: "")
+                it.target = self   // shown in full colour, does nothing
+                it.indentationLevel = 1
+                if i < run.index { it.state = .on }   // done: a tick
+                if i == run.index {
+                    it.attributedTitle = NSAttributedString(string: "\(step.name) · \(step.minutes) min — now", attributes: [
+                        .foregroundColor: Palette.nsColour(named: step.colour) ?? NSColor.labelColor,
+                        .font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)])
+                    it.image = Self.symbol("play.fill")
+                }
+                menu.addItem(it)
+            }
+            let next = run.index + 1 < run.steps.count ? "Skip to \(run.steps[run.index + 1].name)" : "Skip — end the plan"
+            menu.addItem(item(next, #selector(skipPlanStep), symbol: "forward.end"))
+            menu.addItem(item("Stop the plan", #selector(stopPlanFromMenu), symbol: "stop"))
+            menu.addItem(.separator())
+        }
         let open = item("Open the bar", #selector(toggleBar), symbol: "magnifyingglass")
         open.toolTip = "Or tap ⌘ twice"
         menu.addItem(open)
@@ -514,6 +540,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             bar.flash("Running…")
             ShortcutRunner.run(name)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.bar.close() }
+        case .command where line.id == "plan:new":   // 0.38
+            bar.close()
+            openSettings(page: "plans")
+        case .command where line.id.hasPrefix("plan:"):
+            guard let plan = model.plan(for: line) else { NSSound.beep(); return }
+            if alt { bar.close(); openSettings(page: "plans"); return }
+            startPlan(plan)
         case .command where line.id == "desk:new":
             bar.close()
             openSettings(page: "desks")
@@ -560,6 +593,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let level = Int(line.id.dropFirst("bright:".count)) { setBrightness(level) }
         case .answer where line.id.hasPrefix("timer:start:"):
             if let secs = Int(line.id.dropFirst("timer:start:".count)) { startTimer(secs) }
+        case .answer where line.id == "plan:skip":   // 0.38
+            skipPlanStep()
+        case .answer where line.id == "plan:stop":
+            stopPlan()
+            bar.flash("Plan stopped")
         case .answer where line.id.hasPrefix("timer:stop:"):
             model.timers.removeAll { "timer:stop:\($0.id)" == line.id }
             timerLengths = timerLengths.filter { id, _ in model.timers.contains { $0.id == id } }
@@ -587,7 +625,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The menu bar shows the time left of the next timer, beside the rocket (0.5.1).
     private func updateCountdown() {
         countdown?.invalidate(); countdown = nil
-        guard let next = model.timers.map(\.end).min() else {
+        guard let next = model.planRun?.stepEnd ?? model.timers.map(\.end).min() else {
             statusItem.length = NSStatusItem.squareLength
             statusItem.button?.title = ""; timerText = ""
             statusItem.button?.imagePosition = .imageOnly
@@ -621,6 +659,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tick()
         countdown = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             // Wall clock, so a timer still ends on time after the Mac slept.
+            if let self, self.checkPlan() { return }
             if let self, let due = self.model.timers.first(where: { $0.end <= Date() }) {
                 self.model.timers.removeAll { $0.id == due.id }
                 let length = self.timerLengths.removeValue(forKey: due.id) ?? 0
@@ -653,7 +692,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard on != iPadOn else { return }
         iPadOn = on
         statusItem.button?.setAccessibilityLabel(on ? "AMS Launch Mate — iPad is a screen" : "AMS Launch Mate")
-        if model.timers.isEmpty { statusItem.button?.image = withIPad(RocketIcon.image()) }
+        if model.timers.isEmpty && model.planRun == nil { statusItem.button?.image = withIPad(RocketIcon.image()) }
     }
 
     /// A small orange iPad at the lower right of the rocket (in place of the small star there); same size, same width.
@@ -703,12 +742,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 0.25: yellow digits; about every 5 s (3–7 s, at random) a small star twinkles beside them for 0.9 s.
     private func drawTimerText() {
-        guard !timerText.isEmpty, let button = statusItem.button, model.timers.isEmpty == false else { return }
+        guard !timerText.isEmpty, let button = statusItem.button, !(model.timers.isEmpty && model.planRun == nil) else { return }
         // 0.26: dark orange (readable on a light menu bar), a brighter orange at night.
-        let orange = NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        var orange = NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(srgbRed: 1.0, green: 0.58, blue: 0.2, alpha: 1) : NSColor(srgbRed: 0.80, green: 0.30, blue: 0.0, alpha: 1) }
+        // 0.38: while a plan runs, the digits take the colour of its step (Work orange, Pause green …).
+        if let run = model.planRun, run.step.colour != "orange", let c = Palette.nsColour(named: run.step.colour) { orange = c }
         let sparkles = (UserDefaults.standard.object(forKey: "timerSparkles") as? Bool) ?? true
-        let lastTen = (model.timers.map(\.end).min()?.timeIntervalSinceNow ?? 99) <= 10
+        let lastTen = ((model.planRun?.stepEnd ?? model.timers.map(\.end).min())?.timeIntervalSinceNow ?? 99) <= 10
         let digits: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .semibold),
             .foregroundColor: orange, .baselineOffset: 1]
@@ -776,6 +817,89 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         TimerKeeper.save(model.timers, timerLengths)
         updateCountdown()
         bar.flash("Timer set: \(TimerAsk.words(seconds))")
+    }
+
+    // MARK: 0.38 — timer plans
+
+    /// Starts a plan from its first step; a plan already running is replaced.
+    private func startPlan(_ raw: TimerPlan) {
+        let plan = raw.cleaned()   // plans from iCloud may be untidy
+        guard !plan.steps.isEmpty else { bar.flash("This plan has no steps yet"); return }
+        let replaced = model.planRun != nil
+        model.planRun = PlanRun(plan: plan, now: Date())
+        PlanKeeper.save(model.planRun)
+        announce(model.planRun)
+        updateCountdown()
+        bar.flash((replaced ? "Plan replaced: " : "Plan started: ") + "\(plan.name) — \(plan.steps[0].name) \(plan.steps[0].minutes) min")
+    }
+
+    @objc private func skipPlanStep() {
+        guard let run = model.planRun else { return }
+        if let next = run.skipped(now: Date()) {
+            model.planRun = next
+            PlanKeeper.save(next)
+            announce(next)
+            updateCountdown()
+            if bar.isOpen { bar.flash("Now: \(next.step.name)") }
+        } else {
+            finishPlan(run)
+        }
+    }
+
+    @objc private func stopPlanFromMenu() { stopPlan() }
+    @objc private func planStepShown() {}
+
+    private func stopPlan() {
+        model.planRun = nil
+        PlanKeeper.save(nil)
+        updateCountdown()
+    }
+
+    /// Called every second: moves the plan on by the wall clock. True = something changed (the countdown restarted).
+    private func checkPlan() -> Bool {
+        guard let run = model.planRun else { return false }
+        let a = run.advanced(to: Date())
+        if a.finished { finishPlan(a.run); return true }
+        guard !a.began.isEmpty else { return false }
+        model.planRun = a.run
+        PlanKeeper.save(a.run)
+        announce(a.run)
+        updateCountdown()
+        return true
+    }
+
+    private func finishPlan(_ run: PlanRun, note: String? = nil) {
+        model.planRun = nil
+        PlanKeeper.save(nil)
+        updateCountdown()
+        timerDone.show(run.totalSeconds, note: note ?? "\(run.name) is done — all \(run.steps.count) steps.")
+    }
+
+    /// A new step: a sound, and its name and length said out loud (if the plan and Settings › The bar allow it).
+    private func announce(_ run: PlanRun?) {
+        guard let run else { return }
+        NSSound(named: "Glass")?.play()
+        if run.speak {
+            let words = PlanRun.spoken(run.step)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { Speaker.say(words) }
+        }
+    }
+
+    /// At start: a plan that was running comes back where the clock says it is now (silently);
+    /// one that ended while the app was closed (less than 12 hours ago) shows the finished window.
+    private func restorePlan() {
+        guard let run = PlanKeeper.load() else { return }
+        let a = run.advanced(to: Date())
+        if a.finished {
+            PlanKeeper.save(nil)
+            if Date().timeIntervalSince(a.run.stepEnd) < TimerKeeping.tellWithin {
+                timerDone.show(run.totalSeconds, note: TimerKeeping.endedLine(a.run.stepEnd))
+            }
+            return
+        }
+        model.planRun = a.run
+        PlanKeeper.save(a.run)
+        updateCountdown()
     }
 
     /// 0.19: timers kept in timers.json come back at start; one that ended while the app was closed (less than
@@ -1223,6 +1347,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             openSettings(page: "keys")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("newKey"), object: nil) }
         case "timer": startTimer(Int(part ?? "") ?? 15)   // check link (0.26.1): amslaunch://timer/15 starts a 15 s timer
+        case "plan" where AppModel.testFolder != nil:   // check link (0.38): plan/start (first plan) | plan/skip | plan/stop | plan/edit
+            switch part {
+            case "skip": skipPlanStep()
+            case "stop": stopPlan()
+            case "edit":
+                openSettings(page: "plans")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("editFirstPlan"), object: nil) }
+            default: if let p = model.library.activePlans.first { startPlan(p) }
+            }
         case "speedwindow": openSpeedWindow()   // check link: opens the Speed window
         case "speedexport": model.exportSpeedLog()   // check link: same as the Export all to iCloud button
         case "card": if part == "close" { card.hide() } else { card.show(sticky: true) }

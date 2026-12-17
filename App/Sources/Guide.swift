@@ -102,6 +102,15 @@ enum GuideData {
             GuideLine("While a timer runs, the time left shows in small dark orange numbers beside the rocket; a little star twinkles on the rocket about every 5 seconds and a tiny one above the numbers every 2 to 5 seconds, and every second in the last 10 seconds (switch: Settings › The bar › Sparkles)."),
             GuideLine("A timer that ended while the app was closed still tells you when you open it again."),
         ]),
+        GuidePart(title: "Timer plans", symbol: "list.number", colour: Palette.plans, picture: "guide-plans", lines: [
+            GuideLine(1, "Settings › Timer plans: each plan is a list of steps, such as Prepare 5, Work 25, Pause 5."),
+            GuideLine(2, "Each step has a name, minutes and a colour; drag ≡ to change the order."),
+            GuideLine("Type plan, or the plan's name, in the bar and press Return to start it."),
+            GuideLine("The rocket counts down the step that runs, in that step's colour, then the next step starts by itself."),
+            GuideLine("A sound plays and a voice says the new step, such as \"Work, 25 minutes\" (a switch in the plan turns the voice off)."),
+            GuideLine("Click the rocket: a tick marks the steps done, ▶ the step now; Skip and Stop are underneath."),
+            GuideLine("At the end the big green window says the plan is done; a quit or restart does not stop a plan."),
+        ], marks: [(1, 0.09, 0.44), (2, 0.19, 0.31)]),
         GuidePart(title: "iPad and desk setups", symbol: "ipad.landscape", colour: Palette.colour(named: "red"), picture: nil, lines: [
             GuideLine("ipadext: the iPad near the Mac becomes an extended screen; it also ends mirroring."),
             GuideLine("ipadoff: the iPad is an iPad again."),
@@ -311,12 +320,38 @@ enum GuideData {
         GuideSign(sample: .words("Save ⌘↩", .secondary), meaning: "A grey key inside a button is that button's key: ⌘↩ inside Save saves, esc inside Cancel closes without saving."),
         GuideSign(sample: .words("⌘↩ Force quit", .secondary), meaning: "Key strip on a Quit line: ⌘↩ force quits the app after asking."),
         GuideSign(sample: .symbol("eye.slash", Palette.removed), meaning: "Settings › Removed › Hidden from the bar: lines you hid; Bring back shows one again."),
+        GuideSign(sample: .symbol("list.number", Palette.plans), meaning: "Plum: timer plans — the Settings page, and a plan's line in the bar (indigo there, like every command)."),
+        GuideSign(sample: .words("12:40", Palette.colour(named: "green")), meaning: "Coloured digits beside the rocket while a plan runs: the colour of the step that runs now. Click the rocket to see the plan."),
+        GuideSign(sample: .symbol("checkmark", .primary), meaning: "A tick beside a step in the rocket's menu: that step of the plan is done."),
+        GuideSign(sample: .symbol("play.fill", .primary), meaning: "▶ beside a step in the rocket's menu: the step that runs now, in its colour."),
+        GuideSign(sample: .symbol("line.3.horizontal", .secondary), meaning: "≡ at the left of a step: drag it up or down to change the order."),
         GuideSign(sample: .rocket, meaning: "The rocket in the menu bar (yellow stars, blue window, orange flame): click it for the menu."),
         GuideSign(sample: .symbol("ipad.landscape", Palette.colour(named: "orange")), meaning: "A small iPad at the lower right of the rocket in the menu bar: the iPad is a screen of this Mac now, extended or mirrored."),
     ]
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.38", date: "17 December 2026", sections: [
+            ("New", [
+                "Timer plans: steps that run one after another in the rocket timer, such as Prepare 5, Work 25, Pause 5, Work 25, Pause 5, Clean up 5. Before: the timer ran one length only.",
+                "A new Settings page, Timer plans (plum), lists your plans; New timer plan or N makes one, a click edits one, with Cancel and Save.",
+                "Each step has a name, minutes (1 to 600) and a colour: orange, green, blue, violet, magenta or amber. Drag ≡ to change the order; Add step and Take out add and remove steps.",
+                "Your first plan, Focus block (70 minutes, six steps), is already there.",
+                "Type plan, or a plan's name, in the bar: each plan is a line \"Plan: name\" with its steps; Return starts it, ⌘↩ opens it in Settings.",
+                "While a plan runs, the rocket shows the time left of the step that runs, in that step's colour. The width of the timer in the menu bar stays the same.",
+                "When a step ends, the next one starts by itself: the Glass sound plays and a voice says it, such as \"Work, 25 minutes\". A switch in each plan turns the voice off; Settings › The bar › Speak my own words turns all voices off.",
+                "Click the rocket: the plan's name and time left, every step (a tick for done, ▶ for the one now, in its colour), Skip to the next step and Stop the plan.",
+                "Type plan, skip, stop or timer in the bar for the same two lines: the step now with its time left (Return skips) and Stop the plan.",
+                "At the end the big green window shows, as for a timer, with \"Focus block is done — all 6 steps.\"",
+                "A running plan survives a quit or a restart; after sleep it catches up by the clock. A plan that ended while the app was closed (less than 12 hours ago) shows the finished window with the time it ended.",
+                "Plans follow you to your other Mac through iCloud. Removed plans wait in Settings › Removed.",
+            ]),
+            ("Changed", [
+                "One plan runs at a time: starting another replaces it, and the bar says \"Plan replaced\". A plain timer can run beside a plan; the rocket then shows the plan.",
+                "The Settings pages after Desk setups move one down, so ⌘7 is now Timer plans and The bar is ⌘8 (was ⌘7), iCloud ⌘9 (was ⌘8).",
+                "The shared file in iCloud is now format 5. An older Launch Mate on another Mac stops syncing until it gets 0.38 too, so it cannot drop your plans.",
+            ]),
+        ]),
         Release(version: "0.37.1", date: "17 December 2026", sections: [
             ("Changed", [
                 "Snippet search: the keys ⌘1 to ⌘9 now stand at the left of each result, before its coloured dot. Before (0.37): at the far right, away from the name.",
