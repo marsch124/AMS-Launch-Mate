@@ -103,14 +103,14 @@ enum GuideData {
             GuideLine("A timer that ended while the app was closed still tells you when you open it again."),
         ]),
         GuidePart(title: "Timer plans", symbol: "list.number", colour: Palette.plans, picture: "guide-plans", lines: [
-            GuideLine(1, "Settings › Timer plans: each plan is a list of steps, such as Prepare 5, Work 25, Pause 5."),
+            GuideLine(1, "Settings › Timer plans lists your plans; Hyper B opens it. Start runs a plan, a click on it opens it to change."),
             GuideLine(2, "Each step has a name, minutes and a colour; drag ≡ to change the order."),
-            GuideLine("Type plan, or the plan's name, in the bar and press Return to start it."),
+            GuideLine("Typing plan, or the plan's name, in the bar and pressing Return starts one too."),
             GuideLine("The rocket counts down the step that runs, in that step's colour, then the next step starts by itself."),
             GuideLine("A sound plays and a voice says the new step, such as \"Work, 25 minutes\" (a switch in the plan turns the voice off)."),
             GuideLine("Click the rocket: a tick marks the steps done, ▶ the step now; Skip and Stop are underneath."),
-            GuideLine("Duplicate (top right of a plan) opens a copy named … copy, to change into a new plan."),
-            GuideLine("Hyper B starts Focus block; Settings › Keys can give any plan a key (web address amslaunch://plan/ and the plan's name)."),
+            GuideLine("In a plan, Save keeps your changes in it; Save as new keeps the plan as it was and makes a new one (same name → … copy)."),
+            GuideLine("Settings › Keys can give one plan its own key that starts it at once (web address amslaunch://plan/ and the plan's name)."),
             GuideLine("Bell \"1 min\" on a step: a soft sound and \"One minute left\" one minute before it ends (on for both Pauses in Focus block)."),
             GuideLine("Each finished plan is counted: the page, the bar line and the rocket's menu say how often this week (Monday to Sunday)."),
             GuideLine("At the end the big green window says the plan is done; a quit or restart does not stop a plan."),
@@ -328,7 +328,8 @@ enum GuideData {
         GuideSign(sample: .words("12:40", Palette.colour(named: "green")), meaning: "Coloured digits beside the rocket while a plan runs: the colour of the step that runs now. Click the rocket to see the plan."),
         GuideSign(sample: .symbol("checkmark", .primary), meaning: "A tick beside a step in the rocket's menu: that step of the plan is done."),
         GuideSign(sample: .symbol("play.fill", .primary), meaning: "▶ beside a step in the rocket's menu: the step that runs now, in its colour."),
-        GuideSign(sample: .symbol("plus.square.on.square", Palette.plans), meaning: "Duplicate in a timer plan: opens a copy of it as a new plan, with Cancel and Save."),
+        GuideSign(sample: .symbol("play.fill", Palette.plans), meaning: "Start (plum, beside each plan in Settings › Timer plans): runs that plan in the rocket timer and closes Settings."),
+        GuideSign(sample: .symbol("plus.square.on.square", Palette.plans), meaning: "Save as new in a timer plan: what you see becomes a new plan; the plan you opened stays as it was."),
         GuideSign(sample: .symbol("bell.fill", .primary), meaning: "Bell with \"1 min\" on a step (pressed in): one minute before that step ends you hear a soft sound and \"One minute left\". A crossed-out bell: no warning."),
         GuideSign(sample: .words("2 this week", Palette.colour(named: "green")), meaning: "Green tick and a number beside a timer plan: how often you finished it this week, Monday to Sunday."),
         GuideSign(sample: .symbol("line.3.horizontal", .secondary), meaning: "≡ at the left of a step: drag it up or down to change the order."),
@@ -338,6 +339,17 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.40", date: "17 December 2026", sections: [
+            ("Changed", [
+                "Hyper B now opens Settings › Timer plans, so you choose which plan to run. Before (0.39): Hyper B started Focus block at once. Your key was changed for you; it is called \"Timer plans\" in Settings › Keys.",
+                "Duplicate is gone from the plan window; Save as new does the same job in one step (below).",
+            ]),
+            ("New", [
+                "Start: every plan in Settings › Timer plans has a plum Start button at its left. It starts that plan in the rocket timer and closes Settings. A click on the rest of the line opens the plan to change it, as before.",
+                "Save as new: at the foot of a plan, beside Cancel. What you see in the window becomes a new plan, and the plan you opened stays as it was saved. Give it a new name first; if you keep the same name it is called \"… copy\" (then copy 2, copy 3 …).",
+                "Save still keeps your changes in the plan you opened. New timer plan (or N) still makes a plan from scratch.",
+            ]),
+        ]),
         Release(version: "0.39.1", date: "17 December 2026", sections: [
             ("New", [
                 "Duplicate: open a timer plan and press Duplicate at the top right. A copy opens as a new plan, named \"Focus block copy\" (or copy 2, copy 3 … if that name is taken), with all its steps, colours, bells and the voice switch. Change it and press Save — or Cancel, and no copy is made. Before: a new plan always started from two steps, Work and Pause.",

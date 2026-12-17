@@ -980,3 +980,12 @@ Environment:
 
 ### Duplicate a plan (0.39.1, build 66, 17 December 2026)
 - Asked by Martin ("save templates?" → yes to a Duplicate button). Plan editor, existing plans only: button "Duplicate" (plus.square.on.square, plum, id planDuplicate) top right beside the title. It takes the editor's current draft (cleaned), makes `TimerPlan.duplicate(among:)` — new plan id and step ids, name "<name> copy", then "copy 2", "copy 3" … (names compared with `Match.plain`), no changedAt/removedAt, same steps, colours, warn and speak — closes the sheet without saving and opens the copy as a NEW plan from the sheet's onDismiss (no timer; the button works once per sheet, so a double click makes one copy); "X copy" duplicated again gives "X copy 2" (Cancel = nothing made). Test `PlanTests.testDuplicate`.
+
+### Choose a plan, Save as new (0.40, build 67, 17 December 2026)
+- Asked by Martin (17 Dec): "I don't want to start the focus block immediately… go into settings… choose… add new templates and adjust existing ones and save them either just save them or save them as a new template."
+- Hyper B: key `key-focus-block` target `amslaunch://page/plans` (`PlanLog.chooserLink`), name "Timer plans". `AppModel.movePlanKeyToChooserOnce()` (flag `planKeyChooser`, set only once the key exists) moves a key still pointing at `amslaunch://plan/focus-block` (stamped now); a key he changed himself is left alone. New installs get the chooser link from `addFocusKeyOnce`.
+- Settings › Timer plans: each line starts with a plum borderedProminent small button "Start" (play.fill, id planStart-<name>) → notice `startPlan` (plan id) → `AppDelegate.startPlan` + Settings window closes. The rest of the line still opens the editor.
+- Editor footer: `SheetFooter` got an optional second button left of Cancel (`secondTitle/secondSymbol/onSecond`, bordered, page tint, id <saveID>-second). Plans (existing only): "Save as new" (plus.square.on.square) → `draft.cleaned().asNew(among: active names)`: new plan id and step ids, no stamps; keeps the typed name unless another active plan has it (then "… copy", "… copy 2" as `duplicate`); saved, sheet closes; one per click (`savedAsNew`); empty plan = nothing. The plan opened is not changed.
+- Duplicate (0.39.1) removed — Save as new replaces it.
+- Review fixes: the key move also runs after the first iCloud read (a 0.39 key that arrives later is moved too); a name he gave the key stays; Start on a plan without steps beeps and Settings stays open.
+- Test: `PlanTests.testDuplicate` (asNew cases added).

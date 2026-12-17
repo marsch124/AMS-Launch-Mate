@@ -83,6 +83,11 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(c.steps.map(\.warn), a.steps.map(\.warn))
         XCTAssertNil(c.changedAt)
         XCTAssertEqual(a.duplicate(among: ["Focus block"]).name, "Focus block copy")
+        // 0.40 Save as new: a new name stays; the same name becomes "… copy".
+        var renamed = a; renamed.name = "Short focus"
+        XCTAssertEqual(renamed.asNew(among: ["Focus block"]).name, "Short focus")
+        XCTAssertNotEqual(renamed.asNew(among: ["Focus block"]).id, a.id)
+        XCTAssertEqual(a.asNew(among: ["Focus block"]).name, "Focus block copy")
         XCTAssertEqual(c.duplicate(among: ["Focus block", "Focus block copy", "Focus block copy 2"]).name, "Focus block copy 3")
     }
 }

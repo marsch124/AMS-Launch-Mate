@@ -220,6 +220,10 @@ private struct SheetFooter: View {
     let tint: Color
     var removeTitle: String? = nil
     var onRemove: () -> Void = {}
+    /// 0.40: an optional second save button left of Cancel ("Save as new").
+    var secondTitle: String? = nil
+    var secondSymbol = "plus"
+    var onSecond: () -> Void = {}
     var saveTitle = "Save"
     var saveID = "save"
     var onSave: () -> Void
@@ -232,6 +236,11 @@ private struct SheetFooter: View {
                     .accessibilityIdentifier("\(saveID)-remove")
             }
             Spacer()
+            if let secondTitle {
+                Button(action: onSecond) { Label(secondTitle, systemImage: secondSymbol).frame(minWidth: 84) }
+                    .buttonStyle(.bordered).tint(tint)
+                    .accessibilityIdentifier("\(saveID)-second")
+            }
             Button(action: onCancel) {
                 HStack(spacing: 6) {
                     Label("Cancel", systemImage: "xmark")
@@ -2207,7 +2216,6 @@ private struct PlanSheet: Identifiable {
 private struct PlansPage: View {
     @ObservedObject var model: AppModel
     @State private var sheet: PlanSheet?
-    @State private var pendingCopy: TimerPlan?
 
     private static func blank() -> TimerPlan {
         TimerPlan(name: "", steps: [.init(name: "Work", minutes: 25, colour: "orange"), .init(name: "Pause", minutes: 5, colour: "green")])
@@ -2226,7 +2234,7 @@ private struct PlansPage: View {
                     if let p = model.library.activePlans.first { sheet = PlanSheet(plan: p, isNew: false) }
                 }
             }
-            Text("Type plan (or the plan's name) in the bar and press Return: the rocket timer runs the steps one after another. Click the rocket to skip a step or stop.")
+            Text("Start runs a plan in the rocket timer; click a plan to change it. Hyper B opens this page; typing plan in the bar works too. Click the rocket to skip a step or stop.")
                 .font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 4)
             if model.library.activePlans.isEmpty {
                 Text("No timer plans yet.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
@@ -2234,6 +2242,14 @@ private struct PlansPage: View {
             } else {
                 List {
                     ForEach(model.library.activePlans) { p in
+                      HStack(spacing: 8) {
+                        // 0.40: choose a plan here and start it (Hyper B opens this page).
+                        Button { NotificationCenter.default.post(name: Notification.Name("startPlan"), object: p.id) } label: {
+                            Label("Start", systemImage: "play.fill").frame(minWidth: 58)
+                        }
+                        .buttonStyle(.borderedProminent).tint(Palette.plans).controlSize(.small)
+                        .help("Starts this plan in the rocket timer and closes Settings")
+                        .accessibilityIdentifier("planStart-\(p.name)")
                         Button { sheet = PlanSheet(plan: p, isNew: false) } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: "list.number").font(.title3).foregroundStyle(Palette.plans).frame(width: 24)
@@ -2262,18 +2278,14 @@ private struct PlansPage: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("plan-\(p.name)")
+                      }
                     }
                 }
                 .listStyle(.plain)
                 .padding(.horizontal, 4)
             }
         }
-        // 0.39.1: Duplicate closes the sheet; the copy opens once it is fully gone (onDismiss), never mid-animation.
-        .sheet(item: $sheet, onDismiss: {
-            if let copy = pendingCopy { pendingCopy = nil; sheet = PlanSheet(plan: copy, isNew: true) }
-        }) {
-            PlanEditor(model: model, plan: $0.plan, isNew: $0.isNew) { copy in pendingCopy = copy }
-        }
+        .sheet(item: $sheet) { PlanEditor(model: model, plan: $0.plan, isNew: $0.isNew) }
     }
 }
 
@@ -2286,14 +2298,12 @@ private struct PlanEditor: View {
     @State private var dragOffset: CGFloat = 0
     @State private var dragStartY: CGFloat = 0   // the row's middle when the drag began (its frame moves with it)
     @State private var frames: [String: CGRect] = [:]
-    @State private var duplicating = false
+    @State private var savedAsNew = false
     let isNew: Bool
-    var onDuplicate: (TimerPlan) -> Void = { _ in }
 
-    init(model: AppModel, plan: TimerPlan, isNew: Bool, onDuplicate: @escaping (TimerPlan) -> Void = { _ in }) {
+    init(model: AppModel, plan: TimerPlan, isNew: Bool) {
         self.model = model
         self.isNew = isNew
-        self.onDuplicate = onDuplicate
         _draft = State(initialValue: plan)
     }
 
@@ -2309,18 +2319,6 @@ private struct PlanEditor: View {
                 Label(isNew ? "New timer plan" : "Timer plan", systemImage: "list.number")
                     .font(.title3.bold()).foregroundStyle(Palette.plans)
                 Spacer()
-                if !isNew {
-                    Button {
-                        guard !duplicating else { return }   // one copy per click, even on a double click
-                        duplicating = true
-                        onDuplicate(draft.cleaned().duplicate(among: model.library.activePlans.map(\.name)))
-                        dismiss()
-                    } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
-                    .disabled(duplicating)
-                    .buttonStyle(.bordered).tint(Palette.plans)
-                    .help("Opens a copy of this plan as a new plan, named … copy. Changes not saved here stay out of this plan.")
-                    .accessibilityIdentifier("planDuplicate")
-                }
             }
             ColourField("Name (the bar line is Plan: name)", "textformat", Palette.colour(named: "violet")) {
                 TextField("e.g. Focus block", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
@@ -2358,6 +2356,7 @@ private struct PlanEditor: View {
             }
             SheetFooter(tint: Palette.plans, removeTitle: isNew ? nil : "Remove",
                         onRemove: { model.setRemoved(true, plan: draft.id); dismiss() },
+                        secondTitle: isNew ? nil : "Save as new", secondSymbol: "plus.square.on.square", onSecond: saveAsNew,
                         saveID: "savePlan", onSave: save, onCancel: { dismiss() })
         }
         .padding(14)
@@ -2426,6 +2425,16 @@ private struct PlanEditor: View {
         let img = base?.withSymbolConfiguration(cfg) ?? NSImage()
         img.isTemplate = false
         return img
+    }
+
+    /// 0.40: the window's plan stays as it was saved; what you see becomes a new plan (same name → "… copy").
+    private func saveAsNew() {
+        guard !savedAsNew else { return }   // one new plan per click
+        let p = draft.cleaned()
+        guard !p.steps.isEmpty else { return }
+        savedAsNew = true
+        model.save(plan: p.asNew(among: model.library.activePlans.map(\.name)))
+        dismiss()
     }
 
     private func save() {

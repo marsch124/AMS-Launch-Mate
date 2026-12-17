@@ -116,6 +116,16 @@ final class AppModel: ObservableObject {
         planLog = PlanLog.trimmed(planLog + [PlanDone(planID: run.planID, name: run.name, at: at)], now: Date())
         PlanKeeper.saveLog(planLog)
     }
+    /// 0.40: his wish — Hyper B opens the plan list to choose, it no longer starts Focus block. Once; stamped now.
+    func movePlanKeyToChooserOnce() {
+        guard !Self.isDemo, !UserDefaults.standard.bool(forKey: "planKeyChooser") else { return }
+        guard let k = library.activeKeys.first(where: { $0.id == "key-focus-block" }) else { return }   // not there yet: next start
+        UserDefaults.standard.set(true, forKey: "planKeyChooser")
+        guard k.target == PlanLog.oldFocusLink else { return }   // he changed it himself: leave it
+        var n = k; n.target = PlanLog.chooserLink
+        if n.name == "Start Focus block" { n.name = "Timer plans" }   // a name he gave it stays
+        save(key: n)
+    }
     /// 0.39: a Focus block made by 0.38 gets the warning on both Pauses — once, and only if it is still the starter's steps.
     /// Stamped now (through save), so it wins over the 0.38 copy.
     func movePlanWarningsOnce() {
@@ -133,11 +143,11 @@ final class AppModel: ObservableObject {
         guard !Self.isDemo, !UserDefaults.standard.bool(forKey: "planKeyAdded"),
               library.activePlans.contains(where: { $0.id == "focus-block" }) else { return }
         UserDefaults.standard.set(true, forKey: "planKeyAdded")
-        let target = "amslaunch://plan/focus-block"
+        let target = PlanLog.chooserLink
         let taken = library.activeKeys.contains { $0.key == HotKey(keyCode: PlanLog.focusKeyCode, modifiers: PlanLog.hyper) }
-        guard !taken, !library.keys.contains(where: { $0.target == target }) else { return }
+        guard !taken, !library.keys.contains(where: { $0.id == "key-focus-block" || $0.target == target }) else { return }
         // Stamped 1970, like the first plan: never beats a key changed or removed on the other Mac.
-        let k = OwnKey(id: "key-focus-block", kind: .web, target: target, name: "Start Focus block",
+        let k = OwnKey(id: "key-focus-block", kind: .web, target: target, name: "Timer plans",
                        key: HotKey(keyCode: PlanLog.focusKeyCode, modifiers: PlanLog.hyper), letter: "B",
                        changedAt: Date(timeIntervalSince1970: 0))
         library.keys.append(k)

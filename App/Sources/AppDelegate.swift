@@ -124,6 +124,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         AppDelegate.ownLink = { [weak self] s in self?.handleLink(s) }
         model.addStarterPlanOnce()
         model.movePlanWarningsOnce()   // 0.39
+        model.movePlanKeyToChooserOnce()   // 0.40
+        // 0.40: the Start button on Settings › Timer plans.
+        NotificationCenter.default.addObserver(forName: Notification.Name("startPlan"), object: nil, queue: .main) { [weak self] note in
+            guard let id = note.object as? String else { return }
+            MainActor.assumeIsolated {
+                guard let self, let p = self.model.library.activePlans.first(where: { $0.id == id }) else { NSSound.beep(); return }
+                guard !p.cleaned().steps.isEmpty else { NSSound.beep(); return }   // stays open: nothing to start
+                self.startPlan(p)
+                self.settingsWindow?.close()
+            }
+        }
         addFocusKeyWhenCloudRead(tries: 6)
         bar.onSettings = { [weak self] line in
             guard let self else { return }
@@ -856,7 +867,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
             guard let self else { return }
             switch self.model.cloud.state {
-            case .ready, .off, .noFolder: self.model.addFocusKeyOnce()
+            case .ready, .off, .noFolder:
+                self.model.addFocusKeyOnce()
+                self.model.movePlanKeyToChooserOnce()   // 0.40: also when the 0.39 key only arrived from iCloud
             default: if tries > 1 { self.addFocusKeyWhenCloudRead(tries: tries - 1) }
             }
         }

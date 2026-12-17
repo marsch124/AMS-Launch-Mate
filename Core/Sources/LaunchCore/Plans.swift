@@ -97,6 +97,14 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         return p
     }
 
+    /// 0.40 "Save as new": a new plan with new ids; keeps its name when no other plan has it, else "… copy" (as Duplicate).
+    public func asNew(among names: [String]) -> TimerPlan {
+        guard names.contains(where: { Match.plain($0) == Match.plain(name) }) else {
+            var p = duplicate(among: []); p.name = name; return p
+        }
+        return duplicate(among: names)
+    }
+
     /// Drag and drop: the step at `from` takes the place of the step at `to`; the others close up.
     public static func move(_ steps: [Step], from: Int, to: Int) -> [Step] {
         guard steps.indices.contains(from), steps.indices.contains(to), from != to else { return steps }
@@ -217,4 +225,6 @@ public enum PlanLog {
 
     /// 0.39: the Hyper key the first plan gets once: Hyper B ("block"), unless B is taken.
     public static let focusKeyCode = 11, hyper = 6912
+    /// 0.40: Hyper B opens the plan list in Settings (it started Focus block in 0.39).
+    public static let chooserLink = "amslaunch://page/plans", oldFocusLink = "amslaunch://plan/focus-block"
 }
