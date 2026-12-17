@@ -181,4 +181,15 @@ final class PlanTests: XCTestCase {
         p = p.cleaned()
         XCTAssertEqual(p.icon, "book.closed"); XCTAssertEqual(p.steps[0].icon, "heart.fill")
     }
+
+    /// 0.46: links and keys keep an own icon; old files have none.
+    func testOwnIconsForLinksAndKeys() throws {
+        let l = try JSONDecoder().decode(Link.self, from: Data(#"{"id":"a","name":"Bank","target":"https://x.se"}"#.utf8))
+        XCTAssertEqual(l.symbol, "")
+        var k = OwnKey(kind: .web, target: "https://x.se", name: "x")
+        XCTAssertEqual(k.icon, "globe")
+        k.symbol = "banknote"; XCTAssertEqual(k.icon, "banknote")
+        let back = try JSONDecoder().decode(OwnKey.self, from: JSONEncoder().encode(k))
+        XCTAssertEqual(back.symbol, "banknote")
+    }
 }

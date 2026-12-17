@@ -108,7 +108,7 @@ enum GuideData {
             GuideLine(1, "Settings › Focus timer lists your plans; Hyper B opens it. The round ▶ starts a plan, a click on it opens it to change."),
             GuideLine(2, "Each step has a name, minutes and a colour (click a dot); drag ≡ to change the order."),
             GuideLine("Add step offers your ready-made steps (Prepare 5, Work 25, Pause 3, Movement 2, Clean up 5) and an own step; \"Change these steps…\" changes the list."),
-            GuideLine("The icon pop-up has a search box over all of Apple's icons (about 7,000): type cup, run or book."),
+            GuideLine("The icon pop-up has a search box over all of Apple's icons (about 7,000): type cup, run or book. With the box empty, your recent icons come first."),
             GuideLine("Each plan can have its own icon (shown here, in the bar and in the rocket's menu) and Spotify music."),
             GuideLine("Each step has an icon too, picked by its name (Work laptop, Pause cup, Movement walker, Prepare list, Clean up box); click it to choose another."),
             GuideLine("While a step runs, its icon sits between the rocket and the time in the menu bar, in the step's colour."),
@@ -354,6 +354,18 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.46", date: "17 December 2026", sections: [
+            ("New", [
+                "Recent icons: with the search box empty, the icon pop-up shows the last 16 icons you picked first, then the usual ones. Before: only the usual 30. Recent icons are kept on this Mac.",
+                "Links and keys can have an icon of their own: open a link (Settings › Links) or a key (Settings › Keys) and use \"Change icon\" — the same search over all of Apple's icons. Before: a link showed a globe, folder or app sign by its kind, a key the sign of what it opens.",
+                "A link's own icon shows in the bar and on the Links page; a key's own icon on the Keys page and on the Hyper card.",
+                "\"Plain\" beside Change icon gives the usual icon back.",
+            ]),
+            ("Not changed", [
+                "Links and keys you do not change keep their usual icons.",
+                "File format 9: a Launch Mate older than 0.46 on another Mac stops syncing until it is updated.",
+            ]),
+        ]),
         Release(version: "0.45", date: "17 December 2026", sections: [
             ("New", [
                 "Many more icons: the icon pop-up of a focus plan and of each step now has a search box over all of Apple's SF Symbols on this Mac (about 7,000). Type a word such as cup, run, book or heart; Apple's own search words count too (\"coffee\" finds the cup). Before: 30 icons to choose from.",

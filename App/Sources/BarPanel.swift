@@ -660,7 +660,11 @@ struct LineIcon: View {
     var tinted = true
 
     var body: some View {
-        if line.kind == .app, let app = model.app(for: line) {
+        if line.kind == .link, let own = model.link(for: line)?.symbol, TimerPlan.isSymbolName(own) {
+            // 0.46: a link with an icon of its own
+            Image(systemName: own).resizable().scaledToFit().padding(2)
+                .foregroundStyle(tinted ? AnyShapeStyle(Palette.colour(for: line.kind)) : AnyShapeStyle(.secondary))
+        } else if line.kind == .app, let app = model.app(for: line) {
             Image(nsImage: Icons.icon(forFile: app.path)).resizable().interpolation(.high)
         } else if let image = Commands2.appIcon(for: line) {
             Image(nsImage: image).resizable().interpolation(.high)

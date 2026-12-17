@@ -1076,3 +1076,10 @@ Environment:
 - `SymbolPicker` (App/Sources/SymbolPicker.swift) in both icon pop-ups (plan: amber tint; step: step colour). Search box (id symbolSearch), count line, 8-column grid 300×230 pt scrolling (ids symbol-<name>). Empty box = `TimerPlan.symbols` (the 30 from 0.42).
 - `SymbolCatalog`: names from /System/Library/CoreServices/CoreGlyphs.bundle/Contents/Resources/symbol_order.plist minus symbol_restrictions.strings and .rtl names; Apple's search words from symbol_search.plist. Every typed word must start a name part or a search word; at most 600 results. If the system list cannot be read, only the 30 are offered.
 - `TimerPlan.isSymbolName` (Core): any lower-case/digit/dot name up to 160 characters is kept (was: only the 30). A name this Mac does not know draws no icon in the menu bar (the time still shows).
+
+### Recent icons, own icons for links and keys (0.46, build 74, 17 December 2026)
+- `RecentSymbols` (UserDefaults `recentSymbols`, this Mac, max 16, newest first): every pick in `SymbolPicker` is added. Empty search = recent + the 30 not already in it.
+- `Link.symbol`, `OwnKey.symbol` (file key `symbol`, "" = by kind), FILE FORMAT 9. `OwnKey.icon` = own if `TimerPlan.isSymbolName`, else `kind.symbol`.
+- `IconField` (amber, like the plan icon field): "Change icon" (id iconButton) opens `SymbolPicker`; "Plain" (iconPlain) clears it. In LinkEditor after the address, in KeyEditor before "Say when done".
+- Shown: link → bar `LineIcon` (before the file-icon rule, so a folder link with its own icon shows it) and Links page; key → Keys page and Hyper card.
+

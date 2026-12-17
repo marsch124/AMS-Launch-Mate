@@ -350,7 +350,7 @@ private struct CardView: View {
                                         .padding(.horizontal, 6).padding(.vertical, 1)
                                         .background(Capsule().fill(Color.secondary.opacity(0.18)))
                                         .frame(minWidth: 86, alignment: .leading)
-                                    Image(systemName: key.kind.symbol).foregroundStyle(Palette.keys).frame(width: 18)
+                                    Image(systemName: key.icon).foregroundStyle(Palette.keys).frame(width: 18)
                                     Text(OwnKeys.name(of: key, in: model.library)).font(.body).lineLimit(1)
                                 }
                             }

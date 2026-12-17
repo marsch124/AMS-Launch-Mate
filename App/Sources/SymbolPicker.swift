@@ -37,11 +37,46 @@ enum SymbolCatalog {
     }
 }
 
+/// 0.46: the last icons picked on this Mac, newest first (at most 16).
+enum RecentSymbols {
+    private static let key = "recentSymbols"
+    static var list: [String] { (UserDefaults.standard.stringArray(forKey: key) ?? []).filter(TimerPlan.isSymbolName) }
+    static func add(_ s: String) {
+        guard TimerPlan.isSymbolName(s) else { return }
+        UserDefaults.standard.set(Array(([s] + list.filter { $0 != s }).prefix(16)), forKey: key)
+    }
+}
+
+/// 0.46: an "Icon" field for links and keys: the icon now, Change icon (search pop-up), Plain (back to the kind's icon).
+struct IconField: View {
+    @Binding var symbol: String
+    let plain: String
+    @State private var picking = false
+    var body: some View {
+        let tint = Palette.colour(named: "amber")
+        ColourField("Icon (in the bar and the lists)", TimerPlan.isSymbolName(symbol) ? symbol : plain, tint) {
+            HStack(spacing: 8) {
+                Button { picking = true } label: { Label("Change icon", systemImage: TimerPlan.isSymbolName(symbol) ? symbol : plain) }
+                    .buttonStyle(.bordered).tint(tint).accessibilityIdentifier("iconButton")
+                    .popover(isPresented: $picking, arrowEdge: .bottom) {
+                        SymbolPicker(chosen: symbol, tint: tint) { s in symbol = s; picking = false }.padding(10)
+                    }
+                if !symbol.isEmpty {
+                    Button("Plain") { symbol = "" }.buttonStyle(.borderless).help("Back to the usual icon").accessibilityIdentifier("iconPlain")
+                }
+            }
+        }
+    }
+}
+
 /// 0.45: the icon pop-up: a search box over all SF Symbols; empty box = the usual choices.
 struct SymbolPicker: View {
     let chosen: String
     let tint: Color
     let onPick: (String) -> Void
+    @State private var recent: [String] = RecentSymbols.list   // as the pop-up opened (no reordering while open)
+    /// Empty box: recent ones first, then the usual 30 not already shown.
+    private var usual: [String] { recent + TimerPlan.symbols.filter { !recent.contains($0) } }
     @State private var text = ""
     @State private var found: [String] = []
 
@@ -51,14 +86,14 @@ struct SymbolPicker: View {
                 .textFieldStyle(.roundedBorder).frame(width: 300)
                 .accessibilityIdentifier("symbolSearch")
                 .onChange(of: text) { _, t in found = SymbolCatalog.search(t) }
-            Text(text.isEmpty ? "Usual icons — or type to search \(SymbolCatalog.all.count) icons"
+            Text(text.isEmpty ? (recent.isEmpty ? "Usual icons" : "Your recent icons first, then the usual ones") + " — or type to search \(SymbolCatalog.all.count) icons"
                  : found.isEmpty ? "No icon for \"\(text)\"" : "\(found.count == 600 ? "600+" : String(found.count)) icons")
                 .font(.caption).foregroundStyle(.secondary)
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(34), spacing: 4), count: 8), spacing: 4) {
-                    ForEach(text.isEmpty ? TimerPlan.symbols : found, id: \.self) { s in
+                    ForEach(text.isEmpty ? usual : found, id: \.self) { s in
                         let on = chosen == s
-                        Button { onPick(s) } label: {
+                        Button { RecentSymbols.add(s); onPick(s) } label: {
                             Image(systemName: s).font(.system(size: 16)).frame(width: 34, height: 30)
                                 .foregroundStyle(on ? Color.white : tint)
                                 .background(RoundedRectangle(cornerRadius: 6).fill(on ? tint : tint.opacity(0.12)))

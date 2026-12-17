@@ -51,6 +51,10 @@ public struct OwnKey: Codable, Identifiable, Equatable {
     public var letter: String
     /// Spoken when the key runs (0.24). Empty = silent.
     public var say: String = ""
+    /// 0.46: its own SF Symbol in Keys and on the Hyper card; "" = by its kind.
+    public var symbol: String = ""
+    /// The icon shown: its own, else its kind's.
+    public var icon: String { TimerPlan.isSymbolName(symbol) ? symbol : kind.symbol }
     public var removedAt: Date?
     public var changedAt: Date?
 
@@ -60,7 +64,7 @@ public struct OwnKey: Codable, Identifiable, Equatable {
         self.removedAt = removedAt; self.changedAt = changedAt
     }
 
-    enum CodingKeys: String, CodingKey { case id, kind, target, name, key, letter, say, removedAt, changedAt }
+    enum CodingKeys: String, CodingKey { case id, kind, target, name, key, letter, say, symbol, removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -70,6 +74,7 @@ public struct OwnKey: Codable, Identifiable, Equatable {
         key = try c.decodeIfPresent(HotKey.self, forKey: .key)
         letter = try c.get(.letter, "")
         say = try c.get(.say, "")
+        symbol = try c.get(.symbol, "")
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
         changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
     }

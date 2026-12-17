@@ -91,6 +91,8 @@ public struct Link: Codable, Identifiable, Equatable {
     public var target: String
     /// Spoken when it opens (0.24). Empty = silent.
     public var say: String = ""
+    /// 0.46: its own SF Symbol in the bar and lists; "" = by its kind (globe, folder, app page).
+    public var symbol: String = ""
     public var removedAt: Date?
     public var changedAt: Date?
 
@@ -106,7 +108,7 @@ public struct Link: Codable, Identifiable, Equatable {
         return lower.hasPrefix("http://") || lower.hasPrefix("https://") ? .web : .appPage
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, keyword, target, say, removedAt, changedAt }
+    enum CodingKeys: String, CodingKey { case id, name, keyword, target, say, symbol, removedAt, changedAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -114,6 +116,7 @@ public struct Link: Codable, Identifiable, Equatable {
         keyword = try c.get(.keyword, "")
         target = try c.get(.target, "")
         say = try c.get(.say, "")
+        symbol = try c.get(.symbol, "")
         removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
         changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
     }
@@ -144,7 +147,7 @@ public struct ShortName: Codable, Identifiable, Equatable {
 }
 
 public struct Library: Codable, Equatable {
-    public static let currentFormat = 8   // 8 = ready-made steps (0.44), 4 = desk setups (0.29), 5 = timer plans (0.38), 6 = step warnings (0.39), 7 = plan icon + music (0.42)
+    public static let currentFormat = 9   // 9 = own icons for links and keys (0.46), 8 = ready-made steps (0.44), 4 = desk setups (0.29), 5 = timer plans (0.38), 6 = step warnings (0.39), 7 = plan icon + music (0.42)
     public var format: Int
     public var groups: [SnippetGroup]
     public var snippets: [Snippet]

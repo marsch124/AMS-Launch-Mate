@@ -322,7 +322,7 @@ private struct SheetFooter: View {
 }
 
 /// A white symbol on a 38 pt square in a colour: the mark of one field.
-private struct ColourSquare: View {
+struct ColourSquare: View {
     let symbol: String
     let colour: Color
     init(_ symbol: String, _ colour: Color) { self.symbol = symbol; self.colour = colour }
@@ -337,7 +337,7 @@ private struct ColourSquare: View {
 }
 
 /// A field with its own coloured icon square and coloured label, so every part of a sheet has a colour.
-private struct ColourField<Content: View>: View {
+struct ColourField<Content: View>: View {
     let title: String
     let symbol: String
     let colour: Color
@@ -968,7 +968,7 @@ private struct LinksPage: View {
                         Button { sheet = LinkSheet(link: l, isNew: false) } label: {
                             HStack(spacing: 8) {
                                 RowKey(index: i)
-                                Image(systemName: symbol(l.kind)).foregroundStyle(Palette.links).frame(width: 20)
+                                Image(systemName: TimerPlan.isSymbolName(l.symbol) ? l.symbol : symbol(l.kind)).foregroundStyle(Palette.links).frame(width: 20)
                                 Text(l.name).font(.body).lineLimit(1)
                                 if !l.keyword.isEmpty { KeyCap(text: l.keyword) }
                                 Text(l.target).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
@@ -1023,6 +1023,7 @@ private struct LinkEditor: View {
                 TextField("https://…", text: $draft.target).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("linkTarget")
             }
+            IconField(symbol: $draft.symbol, plain: draft.kind == .folderOrFile ? "folder" : draft.kind == .appPage ? "app.badge" : "globe")
             ColourField("Say when done (empty = silent)", "speaker.wave.2.fill", Palette.colour(named: "green")) {
                 TextField("e.g. Bank — words of your own", text: $draft.say).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("linkSay")
@@ -1863,7 +1864,7 @@ private struct KeysPage: View {
                             HStack(spacing: 8) {
                                 RowKey(index: i)
                                 KeyCap(text: k.keyText).frame(minWidth: 92, alignment: .leading)
-                                Image(systemName: k.kind.symbol).foregroundStyle(Palette.keys).frame(width: 20)
+                                Image(systemName: k.icon).foregroundStyle(Palette.keys).frame(width: 20)
                                 Text(OwnKeys.name(of: k, in: model.library)).font(.body).lineLimit(1)
                                 Text(k.kind.word).font(.caption).foregroundStyle(.secondary)
                                 if OwnKeys.isBroken(k, in: model.library) {
@@ -1963,6 +1964,7 @@ private struct KeyEditor: View {
                     .textFieldStyle(.roundedBorder).multilineTextAlignment(.leading).accessibilityIdentifier("keyWeb")
             }
             }
+            IconField(symbol: $draft.symbol, plain: draft.kind.symbol)
             ColourField("Say when done (empty = silent)", "speaker.wave.2.fill", Palette.colour(named: "green")) {
                 TextField("e.g. Bank — words of your own", text: $draft.say).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("keySay")
