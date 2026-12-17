@@ -545,17 +545,17 @@ private struct SnippetsPage: View {
         return Button { sheet = .snippet(s, isNew: false) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
+                    if let number {   // 0.37.1: the key that opens this result, at the left (0.37: at the right)
+                        Text("⌘\(number)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            .frame(width: 22, alignment: .leading)
+                            .accessibilityIdentifier("resultKey-\(number)")
+                    }
                     if !search.isEmpty, let group {
                         Circle().fill(Palette.colour(named: group.colour)).frame(width: 8, height: 8)
                     }
                     Text(s.name).font(.body).lineLimit(1)
                     if let typed, s.auto { KeyCap(text: typed) }
                     else { Text("bar only").font(.caption).foregroundStyle(.secondary) }
-                    if let number {   // 0.37: the key that opens this result
-                        Spacer(minLength: 4)
-                        Text("⌘\(number)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                            .accessibilityIdentifier("resultKey-\(number)")
-                    }
                 }
                 Text(firstLine(s.text)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }

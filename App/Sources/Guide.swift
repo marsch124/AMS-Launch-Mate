@@ -72,7 +72,7 @@ enum GuideData {
             GuideLine("⌘, opens Settings on the page that fits the chosen line (snippet, link or web search); so does the small gear at the right of the key strip."),
             GuideLine("In Settings, Esc or ⌘W closes the window and ⌘F jumps to the snippet search; the small line under the version says so."),
             GuideLine("In Settings, ⌘1 to ⌘9 open the first nine pages; hold ⌘ to see each page's number."),
-            GuideLine("While you search snippets, ⌘1 to ⌘9 open that result instead; each result shows its key at the right."),
+            GuideLine("While you search snippets, ⌘1 to ⌘9 open that result instead; each result shows its key at the left."),
             GuideLine("In Settings, N (or ⌘N) is the page's New button: new snippet, link, web search, short name, key or desk setup."),
             GuideLine("With the field empty, ↑ brings back the last words you typed; a grey hint at the right shows them."),
             GuideLine("⌃⌫ hides the chosen app, command or Shortcut line; Settings › Removed brings it back."),
@@ -282,7 +282,7 @@ enum GuideData {
         GuideSign(sample: .words("Esc", .secondary), meaning: "Closes the Settings window, like ⌘W. While you record a key or an edit page is open, Esc only cancels that."),
         GuideSign(sample: .words("⌘F", .secondary), meaning: "In Settings: jumps to Search all snippets."),
         GuideSign(sample: .words("N", .secondary), meaning: "In Settings: N or ⌘N opens the New sheet of the page you are on (not while typing in a box — then ⌘N)."),
-        GuideSign(sample: .words("⌘1", .secondary), meaning: "Beside a page name in Settings while ⌘ is held: that key opens the page (⌘1 to ⌘9). At the right of a snippet search result: that key opens the result."),
+        GuideSign(sample: .words("⌘1", .secondary), meaning: "Beside a page name in Settings while ⌘ is held: that key opens the page (⌘1 to ⌘9). At the left of a snippet search result: that key opens the result."),
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("off", .secondary), meaning: "Grey on a group in Settings › Snippets: the group is switched off and types nothing; Edit group switches it on."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
@@ -317,6 +317,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.37.1", date: "17 December 2026", sections: [
+            ("Changed", [
+                "Snippet search: the keys ⌘1 to ⌘9 now stand at the left of each result, before its coloured dot. Before (0.37): at the far right, away from the name.",
+            ]),
+        ]),
         Release(version: "0.37", date: "17 December 2026", sections: [
             ("New", [
                 "Settings › Snippets: while you search, ⌘1 to ⌘9 open the first nine results. Before: you had to click a result with the mouse.",

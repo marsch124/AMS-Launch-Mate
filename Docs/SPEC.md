@@ -1,6 +1,6 @@
 # AMS Launch Mate — specification
 
-Version 0.37 (build 62), 17 December 2026 — see "Number keys on snippet results (0.37)", "Keyword that starts with another (0.36)", "Free keywords when one is taken (0.35)", "Colour in every edit window (0.34)" and "Snippet window colour and Save key (0.33)" at the end. Before: version 0.23 (build 42), 9 December 2026. Section 4.46 is new in 0.23. (Earlier: version 0.22 (build 41), 9 December 2026, section 4.45; version 0.21 (build 40), 9 December 2026, sections 4.43 and 4.44; version 0.19 (build 36), 8 December 2026 (0.18.1 was build 35; 0.18 build 34; 0.5 was build 9). Sections 4.27 to 4.40 are new in 0.19, and the lines marked (0.19) elsewhere.) Native Mac app, macOS 15 or newer. Written from the code and from the three lane reports of 0.19; every number below is the number in the code. Nothing new in 0.19 was tried by hand yet: the data tests ran and the app built, nothing more.
+Version 0.37.1 (build 63), 17 December 2026 — see "Number keys on snippet results (0.37)", "Keyword that starts with another (0.36)", "Free keywords when one is taken (0.35)", "Colour in every edit window (0.34)" and "Snippet window colour and Save key (0.33)" at the end. Before: version 0.23 (build 42), 9 December 2026. Section 4.46 is new in 0.23. (Earlier: version 0.22 (build 41), 9 December 2026, section 4.45; version 0.21 (build 40), 9 December 2026, sections 4.43 and 4.44; version 0.19 (build 36), 8 December 2026 (0.18.1 was build 35; 0.18 build 34; 0.5 was build 9). Sections 4.27 to 4.40 are new in 0.19, and the lines marked (0.19) elsewhere.) Native Mac app, macOS 15 or newer. Written from the code and from the three lane reports of 0.19; every number below is the number in the code. Nothing new in 0.19 was tried by hand yet: the data tests ran and the app built, nothing more.
 
 ## 1. Purpose
 
@@ -948,7 +948,7 @@ Environment:
 - "Searching" = Settings › Snippets is on screen and its search box holds more than spaces (`SnippetSearchState.shared.searching`, set on appear, on every change of the search, cleared when the page goes).
 - The hidden ⌘1…⌘9 buttons call `numberKey(n)`, which applies the rule and, for a result, posts `pickResult` (number); SnippetsPage opens `SnippetEditor` for that result (same as a click), not while a sheet or the Options popover is open.
 - Check links, test copy only: `amslaunch://snippetsearch?q=<words>`, `amslaunch://numberkey/<n>` (same as ⌘n).
-- The first nine result rows show "⌘n" in grey caption at the right end (ids `resultKey-1` … `resultKey-9`). Only while searching; a group's list without search shows none.
+- The first nine result rows show "⌘n" in grey caption at the left, 22 pt wide, before the group dot (0.37.1; 0.37 had it at the right end) (ids `resultKey-1` … `resultKey-9`). Only while searching; a group's list without search shows none.
 - While searching, the "⌘n" page hints in the left list stay hidden when ⌘ is held.
 - Keys line under the version: "Esc close · ⌘F search / ⌘1–9 page or result · N new".
 - Test: `RulesTests.testNumberKeyTakesAResultWhileSearching`.
