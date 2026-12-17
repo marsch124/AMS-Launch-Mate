@@ -71,4 +71,18 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(PlanLog.words(1), "once this week")
         XCTAssertEqual(PlanLog.trimmed(log, now: d("2027-02-14T09:00:00Z")).count, 2)
     }
+
+    /// 0.39.1: Duplicate makes an independent copy with a free name.
+    func testDuplicate() {
+        let a = TimerPlan.starter()
+        let c = a.duplicate(among: ["Focus block", "Focus block copy"])
+        XCTAssertEqual(c.name, "Focus block copy 2")
+        XCTAssertNotEqual(c.id, a.id)
+        XCTAssertTrue(Set(c.steps.map(\.id)).isDisjoint(with: a.steps.map(\.id)))
+        XCTAssertEqual(c.steps.map(\.name), a.steps.map(\.name))
+        XCTAssertEqual(c.steps.map(\.warn), a.steps.map(\.warn))
+        XCTAssertNil(c.changedAt)
+        XCTAssertEqual(a.duplicate(among: ["Focus block"]).name, "Focus block copy")
+        XCTAssertEqual(c.duplicate(among: ["Focus block", "Focus block copy", "Focus block copy 2"]).name, "Focus block copy 3")
+    }
 }

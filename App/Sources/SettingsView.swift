@@ -2207,6 +2207,7 @@ private struct PlanSheet: Identifiable {
 private struct PlansPage: View {
     @ObservedObject var model: AppModel
     @State private var sheet: PlanSheet?
+    @State private var pendingCopy: TimerPlan?
 
     private static func blank() -> TimerPlan {
         TimerPlan(name: "", steps: [.init(name: "Work", minutes: 25, colour: "orange"), .init(name: "Pause", minutes: 5, colour: "green")])
@@ -2267,7 +2268,12 @@ private struct PlansPage: View {
                 .padding(.horizontal, 4)
             }
         }
-        .sheet(item: $sheet) { PlanEditor(model: model, plan: $0.plan, isNew: $0.isNew) }
+        // 0.39.1: Duplicate closes the sheet; the copy opens once it is fully gone (onDismiss), never mid-animation.
+        .sheet(item: $sheet, onDismiss: {
+            if let copy = pendingCopy { pendingCopy = nil; sheet = PlanSheet(plan: copy, isNew: true) }
+        }) {
+            PlanEditor(model: model, plan: $0.plan, isNew: $0.isNew) { copy in pendingCopy = copy }
+        }
     }
 }
 
@@ -2280,11 +2286,14 @@ private struct PlanEditor: View {
     @State private var dragOffset: CGFloat = 0
     @State private var dragStartY: CGFloat = 0   // the row's middle when the drag began (its frame moves with it)
     @State private var frames: [String: CGRect] = [:]
+    @State private var duplicating = false
     let isNew: Bool
+    var onDuplicate: (TimerPlan) -> Void = { _ in }
 
-    init(model: AppModel, plan: TimerPlan, isNew: Bool) {
+    init(model: AppModel, plan: TimerPlan, isNew: Bool, onDuplicate: @escaping (TimerPlan) -> Void = { _ in }) {
         self.model = model
         self.isNew = isNew
+        self.onDuplicate = onDuplicate
         _draft = State(initialValue: plan)
     }
 
@@ -2296,8 +2305,23 @@ private struct PlanEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(isNew ? "New timer plan" : "Timer plan", systemImage: "list.number")
-                .font(.title3.bold()).foregroundStyle(Palette.plans)
+            HStack {
+                Label(isNew ? "New timer plan" : "Timer plan", systemImage: "list.number")
+                    .font(.title3.bold()).foregroundStyle(Palette.plans)
+                Spacer()
+                if !isNew {
+                    Button {
+                        guard !duplicating else { return }   // one copy per click, even on a double click
+                        duplicating = true
+                        onDuplicate(draft.cleaned().duplicate(among: model.library.activePlans.map(\.name)))
+                        dismiss()
+                    } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+                    .disabled(duplicating)
+                    .buttonStyle(.bordered).tint(Palette.plans)
+                    .help("Opens a copy of this plan as a new plan, named … copy. Changes not saved here stay out of this plan.")
+                    .accessibilityIdentifier("planDuplicate")
+                }
+            }
             ColourField("Name (the bar line is Plan: name)", "textformat", Palette.colour(named: "violet")) {
                 TextField("e.g. Focus block", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("planName")

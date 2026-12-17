@@ -109,6 +109,7 @@ enum GuideData {
             GuideLine("The rocket counts down the step that runs, in that step's colour, then the next step starts by itself."),
             GuideLine("A sound plays and a voice says the new step, such as \"Work, 25 minutes\" (a switch in the plan turns the voice off)."),
             GuideLine("Click the rocket: a tick marks the steps done, ▶ the step now; Skip and Stop are underneath."),
+            GuideLine("Duplicate (top right of a plan) opens a copy named … copy, to change into a new plan."),
             GuideLine("Hyper B starts Focus block; Settings › Keys can give any plan a key (web address amslaunch://plan/ and the plan's name)."),
             GuideLine("Bell \"1 min\" on a step: a soft sound and \"One minute left\" one minute before it ends (on for both Pauses in Focus block)."),
             GuideLine("Each finished plan is counted: the page, the bar line and the rocket's menu say how often this week (Monday to Sunday)."),
@@ -327,6 +328,7 @@ enum GuideData {
         GuideSign(sample: .words("12:40", Palette.colour(named: "green")), meaning: "Coloured digits beside the rocket while a plan runs: the colour of the step that runs now. Click the rocket to see the plan."),
         GuideSign(sample: .symbol("checkmark", .primary), meaning: "A tick beside a step in the rocket's menu: that step of the plan is done."),
         GuideSign(sample: .symbol("play.fill", .primary), meaning: "▶ beside a step in the rocket's menu: the step that runs now, in its colour."),
+        GuideSign(sample: .symbol("plus.square.on.square", Palette.plans), meaning: "Duplicate in a timer plan: opens a copy of it as a new plan, with Cancel and Save."),
         GuideSign(sample: .symbol("bell.fill", .primary), meaning: "Bell with \"1 min\" on a step (pressed in): one minute before that step ends you hear a soft sound and \"One minute left\". A crossed-out bell: no warning."),
         GuideSign(sample: .words("2 this week", Palette.colour(named: "green")), meaning: "Green tick and a number beside a timer plan: how often you finished it this week, Monday to Sunday."),
         GuideSign(sample: .symbol("line.3.horizontal", .secondary), meaning: "≡ at the left of a step: drag it up or down to change the order."),
@@ -336,6 +338,12 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.39.1", date: "17 December 2026", sections: [
+            ("New", [
+                "Duplicate: open a timer plan and press Duplicate at the top right. A copy opens as a new plan, named \"Focus block copy\" (or copy 2, copy 3 … if that name is taken), with all its steps, colours, bells and the voice switch. Change it and press Save — or Cancel, and no copy is made. Before: a new plan always started from two steps, Work and Pause.",
+                "Changes you made but did not save in the plan you copy go into the copy, not into that plan.",
+            ]),
+        ]),
         Release(version: "0.39", date: "17 December 2026", sections: [
             ("New", [
                 "Hyper B starts your Focus block at once (Caps Lock + B when Caps Lock is your Hyper key, else ⌃⌥⇧⌘B). Before: you typed plan in the bar. The key is in Settings › Keys, where you can change or remove it. It is added about 20 seconds after the first start, once iCloud is read, and only if Hyper B is free.",

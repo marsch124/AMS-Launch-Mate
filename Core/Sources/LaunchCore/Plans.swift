@@ -85,6 +85,18 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         ])
     }
 
+    /// 0.39.1: a copy to change: new ids, name "<name> copy" (then "copy 2", "copy 3" … if taken), no stamps.
+    public func duplicate(among names: [String]) -> TimerPlan {
+        // "Focus block copy" duplicated again gives "Focus block copy 2", not "… copy copy".
+        let base = self.name.replacingOccurrences(of: #" copy( \d+)?$"#, with: "", options: .regularExpression)
+        var name = "\(base) copy", n = 2
+        let taken = Set(names.map { Match.plain($0) })
+        while taken.contains(Match.plain(name)) { name = "\(base) copy \(n)"; n += 1 }
+        var p = TimerPlan(name: name, steps: steps.map { var s = $0; s.id = UUID().uuidString; return s }, speak: speak)
+        p.removedAt = nil; p.changedAt = nil
+        return p
+    }
+
     /// Drag and drop: the step at `from` takes the place of the step at `to`; the others close up.
     public static func move(_ steps: [Step], from: Int, to: Int) -> [Step] {
         guard steps.indices.contains(from), steps.indices.contains(to), from != to else { return steps }
