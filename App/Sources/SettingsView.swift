@@ -2290,8 +2290,13 @@ private struct DeskEditor: View {
 /// 0.42: the round Start button — like an engine start button: a full plum disc with a light top, a thin ring around it
 /// and a white ▶ (nudged right so it looks centred). Sinks a little while pressed; brighter under the pointer.
 private struct StartButtonStyle: ButtonStyle {
-    @State private var hover = false
-    func makeBody(configuration: Configuration) -> some View {
+    func makeBody(configuration: Configuration) -> some View { StartDisc(configuration: configuration) }
+}
+
+private struct StartDisc: View {
+    let configuration: ButtonStyleConfiguration
+    @State private var hover = false   // kept in a view: a ButtonStyle cannot keep it
+    var body: some View {
         configuration.label
             .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
             .offset(x: 1.5)
@@ -2490,8 +2495,8 @@ private struct PlanEditor: View {
                         }), in: 5...100).frame(maxWidth: 200).tint(Palette.colour(named: "green")).accessibilityIdentifier("planVolume")
                         Image(systemName: "speaker.wave.3").foregroundStyle(.secondary)
                         Button {
-                            if trying { BackgroundSound.endTry() } else { BackgroundSound.tryOut(soundChoice, volume: draft.volume) }
-                            trying.toggle()
+                            if trying { BackgroundSound.endTry(); trying = false }
+                            else { trying = BackgroundSound.tryOut(soundChoice, volume: draft.volume) }
                         } label: { Label(trying ? "Stop" : "Listen", systemImage: trying ? "stop.fill" : "play.fill") }
                             .buttonStyle(.bordered).tint(Palette.colour(named: "green")).accessibilityIdentifier("planListen")
                         Spacer(minLength: 0)
@@ -2655,6 +2660,11 @@ private struct PlanEditor: View {
     private func save() {
         guard TimerPlan.musicValue(draft.music) != nil else { return }   // 0.42: the red line says why
         let p = draft.cleaned()
+        // 0.42: the plan that runs now plays its new sound and volume at once (Spotify changes count from its next start).
+        if !isNew, model.planRun?.planID == p.id, !p.isSpotify, !AppModel.isDemo {
+            trying = false
+            BackgroundSound.playForPlan(p.soundID, volume: p.volume)
+        }
         guard !p.steps.isEmpty else { return }
         model.save(plan: p)
         dismiss()

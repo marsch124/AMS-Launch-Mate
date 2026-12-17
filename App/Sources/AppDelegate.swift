@@ -876,7 +876,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         bar.flash((replaced ? "Plan replaced: " : "Plan started: ") + "\(plan.name) — \(plan.steps[0].name) \(plan.steps[0].minutes) min")
         // 0.42: the plan's music. A replaced plan's music stops first, unless the new plan has music of its own.
         // A background sound (made by the app) or nothing ends any earlier plan's Spotify music.
-        BackgroundSound.playForPlan(AppModel.isDemo ? nil : plan.soundID, volume: plan.volume)
+        if !BackgroundSound.playForPlan(AppModel.isDemo ? nil : plan.soundID, volume: plan.volume) {
+            musicProblem("Sound: the Mac has no sound output right now")
+        }
         if plan.isSpotify { Spotify.play(plan.music) { [weak self] why in self?.musicProblem(why) } }
         else { Spotify.pauseIfStartedByPlan() }
     }
@@ -981,11 +983,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// At start: a plan that was running comes back where the clock says it is now (silently);
     /// one that ended while the app was closed (less than 12 hours ago) shows the finished window.
     private func restorePlan() {
-        guard let run = PlanKeeper.load() else { Spotify.forget(); return }   // 0.42: no plan, so no plan music
+        guard let run = PlanKeeper.load() else { Spotify.forget(); BackgroundSound.playForPlan(nil, volume: 0); return }   // 0.42: no plan, no plan music or sound
         let a = run.advanced(to: Date())
         if a.finished {
             // 0.42: its music may still play — pause it if the plan ended lately, else it may be his own by now.
             if Date().timeIntervalSince(a.run.stepEnd) < TimerKeeping.tellWithin { Spotify.pauseIfStartedByPlan() } else { Spotify.forget() }
+            BackgroundSound.playForPlan(nil, volume: 0)   // its sound ended with the app; forget it
             model.noteFinished(a.run, at: a.run.stepEnd)
             PlanKeeper.save(nil)
             if Date().timeIntervalSince(a.run.stepEnd) < TimerKeeping.tellWithin {
@@ -997,9 +1000,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         PlanKeeper.save(a.run)
         updateCountdown()
         // 0.42: its background sound stopped with the app — it comes back (Spotify kept playing by itself).
-        if !AppModel.isDemo, let p = model.library.activePlans.first(where: { $0.id == a.run.planID })?.cleaned(), let s = p.soundID {
-            BackgroundSound.playForPlan(s, volume: p.volume)
-        }
+        // Taken from this Mac's settings, so it does not wait for iCloud to read the plans.
+        if !AppModel.isDemo { BackgroundSound.resumeForPlan() }
     }
 
     /// 0.19: timers kept in timers.json come back at start; one that ended while the app was closed (less than

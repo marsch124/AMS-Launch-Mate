@@ -1,28 +1,57 @@
 import AVFoundation
+import AppKit
 
 /// 0.42: background sounds for a focus plan — made by the app itself (no files, no internet):
 /// white, pink and brown noise; waves (brown noise that swells and falls every 7–12 s); rain (soft pink noise with drops).
 enum BackgroundSound {
     private static var engine: AVAudioEngine?
     private(set) static var playing: String?
-    /// The running plan's sound, so it comes back after a try in the plan window.
-    private static var planSound: (id: String, volume: Int)?
+    private static var volumeNow = 40
+    /// The running plan's sound, so it comes back after a try in the plan window — and after a quit
+    /// (kept in this Mac's settings "planSound", "id|volume").
+    private static var planSound: (id: String, volume: Int)? {
+        get {
+            let p = (UserDefaults.standard.string(forKey: "planSound") ?? "").split(separator: "|")
+            guard p.count == 2, let v = Int(p[1]) else { return nil }
+            return (String(p[0]), v)
+        }
+        set { UserDefaults.standard.set(newValue.map { "\($0.id)|\($0.volume)" }, forKey: "planSound") }
+    }
 
-    /// The running plan's sound (nil = the plan has none: silence).
-    static func playForPlan(_ id: String?, volume: Int) {
-        if let id { planSound = (id, volume); play(id, volume: volume) } else { planSound = nil; stop() }
+    /// The running plan's sound (nil = the plan has none: silence). False = it could not start (no sound output).
+    @discardableResult static func playForPlan(_ id: String?, volume: Int) -> Bool {
+        if let id { planSound = (id, volume); return play(id, volume: volume) }
+        planSound = nil; stop(); return true
+    }
+    /// After a quit: the plan still runs, so its sound comes back as it was.
+    @discardableResult static func resumeForPlan() -> Bool {
+        guard let p = planSound else { return true }
+        return play(p.id, volume: p.volume)
     }
     /// Try a sound in the plan window; `endTry` brings back the plan's own sound (or silence).
-    static func tryOut(_ id: String, volume: Int) { play(id, volume: volume) }
+    @discardableResult static func tryOut(_ id: String, volume: Int) -> Bool { play(id, volume: volume) }
     static func endTry() { if let p = planSound { play(p.id, volume: p.volume) } else { stop() } }
 
+    /// AirPods on or off, another output, or the Mac waking up stops the engine: start the same sound again.
+    private static var watching = false
+    private static func watch() {
+        guard !watching else { return }
+        watching = true
+        let again: (Notification) -> Void = { _ in
+            DispatchQueue.main.async { if let id = playing { play(id, volume: volumeNow) } }
+        }
+        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main, using: again)
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main, using: again)
+    }
+
     /// Plays sound `id` (from `TimerPlan.sounds`) at `volume` 5…100; a sound already playing is replaced.
-    private static func play(_ id: String, volume: Int) {
+    @discardableResult private static func play(_ id: String, volume: Int) -> Bool {
         stop()
-        guard !id.isEmpty else { return }
+        watch()
+        guard !id.isEmpty else { return true }
         let e = AVAudioEngine()
         let rate = e.outputNode.outputFormat(forBus: 0).sampleRate > 0 ? e.outputNode.outputFormat(forBus: 0).sampleRate : 44_100
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { return }
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { return false }
         let maker = Maker(kind: id, rate: rate)
         let node = AVAudioSourceNode(format: format) { _, _, frames, list -> OSStatus in
             let buffers = UnsafeMutableAudioBufferListPointer(list)
@@ -36,9 +65,11 @@ enum BackgroundSound {
         e.attach(node)
         e.connect(node, to: e.mainMixerNode, format: format)
         e.mainMixerNode.outputVolume = Float(min(100, max(5, volume))) / 100 * 0.6   // never loud
-        do { try e.start() } catch { return }
+        do { try e.start() } catch { return false }
         engine = e
         playing = id
+        volumeNow = volume
+        return true
     }
 
     private static func stop() {
@@ -55,7 +86,12 @@ enum BackgroundSound {
         var t: Double = 0, wavePeriod: Double = 9, waveStart: Double = 0
         var drop: Float = 0, dropPan: Float = 0.5, dropTone: Float = 0
         var seed: UInt32 = 22_222
-        init(kind: String, rate: Double) { self.kind = kind; self.rate = rate }
+        /// The sound as a number, decided once (no text compare per sample on the audio thread).
+        let k: Int
+        init(kind: String, rate: Double) {
+            self.kind = kind; self.rate = rate
+            k = ["white", "pink", "brown", "waves", "rain"].firstIndex(of: kind) ?? -1
+        }
 
         @inline(__always) func white() -> Float {   // fast random −1…1
             seed = seed &* 1_664_525 &+ 1_013_904_223
@@ -77,11 +113,11 @@ enum BackgroundSound {
 
         func next() -> (Float, Float) {
             t += 1 / rate
-            switch kind {
-            case "white": let w = white() * 0.25; return (w, white() * 0.25)
-            case "pink": return (pink(), pink())
-            case "brown": return (brown(&brownL), brown(&brownR))
-            case "waves":
+            switch k {
+            case 0: let w = white() * 0.25; return (w, white() * 0.25)
+            case 1: return (pink(), pink())
+            case 2: return (brown(&brownL), brown(&brownR))
+            case 3:
                 // One swell: rises fast, falls slowly; each wave a little different in length.
                 var phase = (t - waveStart) / wavePeriod
                 if phase >= 1 { waveStart = t; wavePeriod = 7 + Double(abs(white())) * 5; phase = 0 }
@@ -89,7 +125,7 @@ enum BackgroundSound {
                 let level = 0.15 + 0.85 * swell * swell
                 let hiss = pink() * 0.35 * swell   // the foam at the top of a wave
                 return ((brown(&brownL) * 0.8 + hiss) * level, (brown(&brownR) * 0.8 + hiss) * level)
-            case "rain":
+            case 4:
                 // A steady soft rain plus single drops that ring out quickly.
                 if drop < 0.001, abs(white()) > 0.9993 { drop = 0.25 + abs(white()) * 0.35; dropPan = abs(white()); dropTone = 0 }
                 var d: Float = 0

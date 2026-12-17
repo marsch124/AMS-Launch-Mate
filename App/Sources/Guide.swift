@@ -122,7 +122,7 @@ enum GuideData {
             GuideLine("Bell \"1 min\" on a step: a soft sound and \"One minute left\" one minute before it ends (on for both Pauses in Deep work)."),
             GuideLine("Each finished plan is counted: the page, the bar line and the rocket's menu say how often this week (Monday to Sunday)."),
             GuideLine("At the end the big green window says the plan is done; a quit or restart does not stop a plan."),
-        ], marks: [(1, 0.03, 0.44), (2, 0.145, 0.36)]),
+        ], marks: [(1, 0.10, 0.10), (2, 0.145, 0.48)]),
         GuidePart(title: "iPad and desk setups", symbol: "ipad.landscape", colour: Palette.colour(named: "red"), picture: nil, lines: [
             GuideLine("ipadext: the iPad near the Mac becomes an extended screen; it also ends mirroring."),
             GuideLine("ipadoff: the iPad is an iPad again."),
