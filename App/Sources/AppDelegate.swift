@@ -121,7 +121,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         RunningApps.start()
         restoreSavedTimers()
         restorePlan()
+        AppDelegate.ownLink = { [weak self] s in self?.handleLink(s) }
         model.addStarterPlanOnce()
+        model.movePlanWarningsOnce()   // 0.39
+        addFocusKeyWhenCloudRead(tries: 6)
         bar.onSettings = { [weak self] line in
             guard let self else { return }
             let group = line.flatMap { self.model.snippet(for: $0) }?.groupID
@@ -345,7 +348,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if let run = model.planRun {   // 0.38: the running plan, its steps, Skip and Stop
             let left = max(1, Int(run.stepEnd.timeIntervalSinceNow.rounded(.up)))
-            let head = NSMenuItem(title: "\(run.name) — \(TimerAsk.words(left)) left", action: nil, keyEquivalent: "")
+            let week = model.doneThisWeek(run.planID)   // 0.39
+            let head = NSMenuItem(title: "\(run.name) — \(TimerAsk.words(left)) left" + (week > 0 ? " · done \(PlanLog.words(week))" : ""),
+                                  action: nil, keyEquivalent: "")
             head.isEnabled = false
             head.image = Self.symbol("timer")
             menu.addItem(head)
@@ -846,6 +851,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// 0.39: the Hyper B key is added only after iCloud was read, so a Hyper B key from the other Mac is seen first.
+    private func addFocusKeyWhenCloudRead(tries: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
+            guard let self else { return }
+            switch self.model.cloud.state {
+            case .ready, .off, .noFolder: self.model.addFocusKeyOnce()
+            default: if tries > 1 { self.addFocusKeyWhenCloudRead(tries: tries - 1) }
+            }
+        }
+    }
+
     @objc private func stopPlanFromMenu() { stopPlan() }
     @objc private func planStepShown() {}
 
@@ -860,6 +876,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let run = model.planRun else { return false }
         let a = run.advanced(to: Date())
         if a.finished { finishPlan(a.run); return true }
+        if a.began.isEmpty, run.warningDue(now: Date()) {   // 0.39: one minute left of a step that wants it
+            var w = run; w.warnedIndex = run.index
+            model.planRun = w
+            PlanKeeper.save(w)
+            NSSound(named: "Tink")?.play()
+            if w.speak { Speaker.say("One minute left") }
+            return false
+        }
         guard !a.began.isEmpty else { return false }
         model.planRun = a.run
         PlanKeeper.save(a.run)
@@ -869,10 +893,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func finishPlan(_ run: PlanRun, note: String? = nil) {
+        model.noteFinished(run)   // 0.39: counted, also when the last step was skipped
         model.planRun = nil
         PlanKeeper.save(nil)
         updateCountdown()
-        timerDone.show(run.totalSeconds, note: note ?? "\(run.name) is done — all \(run.steps.count) steps.")
+        let week = PlanLog.words(model.doneThisWeek(run.planID))
+        timerDone.show(run.totalSeconds, note: note ?? "\(run.name) is done — " + (run.steps.count == 1 ? "its step" : run.steps.count == 2 ? "both steps" : "all \(run.steps.count) steps") + ". Done \(week).")
     }
 
     /// A new step: a sound, and its name and length said out loud (if the plan and Settings › The bar allow it).
@@ -891,6 +917,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let run = PlanKeeper.load() else { return }
         let a = run.advanced(to: Date())
         if a.finished {
+            model.noteFinished(a.run, at: a.run.stepEnd)
             PlanKeeper.save(nil)
             if Date().timeIntervalSince(a.run.stepEnd) < TimerKeeping.tellWithin {
                 timerDone.show(run.totalSeconds, note: TimerKeeping.endedLine(a.run.stepEnd))
@@ -946,7 +973,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Opens a web or app link; a Hand Over capture link opens behind, so an open pop-up menu stays in the picture (0.19.2).
+    /// 0.39: the app's own links (amslaunch://…) from a key are handled here, never handed to another copy of the app.
+    static var ownLink: ((String) -> Void)?
+
     static func openLink(_ url: URL) {
+        if url.scheme?.lowercased() == "amslaunch", let own = ownLink { own(url.absoluteString); return }
         guard QuietLink.staysBehind(url.absoluteString) else { NSWorkspace.shared.open(url); return }
         let config = NSWorkspace.OpenConfiguration()
         config.activates = false
@@ -1298,8 +1329,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Links for checks and pictures: amslaunch://bar?q=re | close | look/slim | day | night | system | page/<name> | windows | run/<n>
 
     @objc private func handleURL(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
-        guard let s = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
-              let url = URLComponents(string: s), let host = url.host else { return }
+        guard let s = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue else { return }
+        handleLink(s)
+    }
+
+    private func handleLink(_ s: String) {
+        guard let url = URLComponents(string: s), let host = url.host else { return }
         let part = url.path.split(separator: "/").first.map(String.init)
         switch host {
         case "bar": bar.open(typed: url.queryItems?.first { $0.name == "q" }?.value ?? "")
@@ -1347,14 +1382,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             openSettings(page: "keys")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("newKey"), object: nil) }
         case "timer": startTimer(Int(part ?? "") ?? 15)   // check link (0.26.1): amslaunch://timer/15 starts a 15 s timer
-        case "plan" where AppModel.testFolder != nil:   // check link (0.38): plan/start (first plan) | plan/skip | plan/stop | plan/edit
+        case "plan":   // 0.38 check link; 0.39 for keys too: plan/<id or name> | plan/start (first plan) | plan/skip | plan/stop | plan/edit
             switch part {
             case "skip": skipPlanStep()
             case "stop": stopPlan()
             case "edit":
                 openSettings(page: "plans")
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("editFirstPlan"), object: nil) }
-            default: if let p = model.library.activePlans.first { startPlan(p) }
+            case "start", nil: if let p = model.library.activePlans.first { startPlan(p) }
+            default:
+                let wanted = url.path.hasPrefix("/") ? String(url.path.dropFirst()) : url.path   // already decoded, slashes kept
+                if let p = model.library.activePlans.first(where: { $0.id == wanted || Match.plain($0.name) == Match.plain(wanted) }) { startPlan(p) }
+                else { NSSound.beep(); bar.open(typed: "plan") }   // not silent: the bar shows the plans there are
             }
         case "speedwindow": openSpeedWindow()   // check link: opens the Speed window
         case "speedexport": model.exportSpeedLog()   // check link: same as the Export all to iCloud button

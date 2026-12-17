@@ -401,6 +401,19 @@ enum PlanKeeper {
         guard let run = try? d.decode(PlanRun.self, from: data), !run.steps.isEmpty else { return nil }
         return run
     }
+    private static var logFile: URL { AppModel.dataFolder.appendingPathComponent("plan-log.json") }
+    static func loadLog() -> [PlanDone] {
+        guard !AppModel.isDemo, let data = try? Data(contentsOf: logFile) else { return [] }
+        let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601
+        return (try? d.decode([PlanDone].self, from: data)) ?? []
+    }
+    static func saveLog(_ log: [PlanDone]) {
+        guard !AppModel.isDemo else { return }
+        let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601
+        guard let data = try? e.encode(log) else { return }
+        try? FileManager.default.createDirectory(at: AppModel.dataFolder, withIntermediateDirectories: true)
+        try? data.write(to: logFile, options: .atomic)
+    }
     static func save(_ run: PlanRun?) {
         guard !AppModel.isDemo else { return }
         guard let run else { UserDefaults.standard.removeObject(forKey: "planRun"); return }

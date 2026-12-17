@@ -109,8 +109,11 @@ enum GuideData {
             GuideLine("The rocket counts down the step that runs, in that step's colour, then the next step starts by itself."),
             GuideLine("A sound plays and a voice says the new step, such as \"Work, 25 minutes\" (a switch in the plan turns the voice off)."),
             GuideLine("Click the rocket: a tick marks the steps done, ▶ the step now; Skip and Stop are underneath."),
+            GuideLine("Hyper B starts Focus block; Settings › Keys can give any plan a key (web address amslaunch://plan/ and the plan's name)."),
+            GuideLine("Bell \"1 min\" on a step: a soft sound and \"One minute left\" one minute before it ends (on for both Pauses in Focus block)."),
+            GuideLine("Each finished plan is counted: the page, the bar line and the rocket's menu say how often this week (Monday to Sunday)."),
             GuideLine("At the end the big green window says the plan is done; a quit or restart does not stop a plan."),
-        ], marks: [(1, 0.09, 0.44), (2, 0.19, 0.31)]),
+        ], marks: [(1, 0.03, 0.44), (2, 0.145, 0.36)]),
         GuidePart(title: "iPad and desk setups", symbol: "ipad.landscape", colour: Palette.colour(named: "red"), picture: nil, lines: [
             GuideLine("ipadext: the iPad near the Mac becomes an extended screen; it also ends mirroring."),
             GuideLine("ipadoff: the iPad is an iPad again."),
@@ -324,6 +327,8 @@ enum GuideData {
         GuideSign(sample: .words("12:40", Palette.colour(named: "green")), meaning: "Coloured digits beside the rocket while a plan runs: the colour of the step that runs now. Click the rocket to see the plan."),
         GuideSign(sample: .symbol("checkmark", .primary), meaning: "A tick beside a step in the rocket's menu: that step of the plan is done."),
         GuideSign(sample: .symbol("play.fill", .primary), meaning: "▶ beside a step in the rocket's menu: the step that runs now, in its colour."),
+        GuideSign(sample: .symbol("bell.fill", .primary), meaning: "Bell with \"1 min\" on a step (pressed in): one minute before that step ends you hear a soft sound and \"One minute left\". A crossed-out bell: no warning."),
+        GuideSign(sample: .words("2 this week", Palette.colour(named: "green")), meaning: "Green tick and a number beside a timer plan: how often you finished it this week, Monday to Sunday."),
         GuideSign(sample: .symbol("line.3.horizontal", .secondary), meaning: "≡ at the left of a step: drag it up or down to change the order."),
         GuideSign(sample: .rocket, meaning: "The rocket in the menu bar (yellow stars, blue window, orange flame): click it for the menu."),
         GuideSign(sample: .symbol("ipad.landscape", Palette.colour(named: "orange")), meaning: "A small iPad at the lower right of the rocket in the menu bar: the iPad is a screen of this Mac now, extended or mirrored."),
@@ -331,6 +336,22 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.39", date: "17 December 2026", sections: [
+            ("New", [
+                "Hyper B starts your Focus block at once (Caps Lock + B when Caps Lock is your Hyper key, else ⌃⌥⇧⌘B). Before: you typed plan in the bar. The key is in Settings › Keys, where you can change or remove it. It is added about 20 seconds after the first start, once iCloud is read, and only if Hyper B is free.",
+                "Your Focus block from 0.38 gets the warning on both Pauses by itself, if you have not changed its steps.",
+                "If a key names a plan that is gone, the bar opens with your plans instead of doing nothing.",
+                "The shared file in iCloud is now format 6, so 0.38 on another Mac stops syncing until it gets 0.39 and cannot drop the warnings.",
+                "Any plan can have a key: in Settings › Keys choose Web address and type amslaunch://plan/ followed by the plan's name (such as amslaunch://plan/Deep work).",
+                "One-minute warning: each step has a bell button \"1 min\". When it is on, a soft sound plays and a voice says \"One minute left\" one minute before that step ends. It is on for both Pauses in Focus block; every other step starts with it off.",
+                "The warning comes once per step, and only for steps longer than one minute (the bell is greyed out on a 1-minute step). The plan's voice switch also silences the words (the sound stays).",
+                "Weekly count: every finished plan is counted (also when you skipped its last step; a stopped plan does not count). Settings › Timer plans shows a green tick with \"2 this week\", the bar line starts with \"Done 2 times this week\", the rocket's menu says it beside the time left, and the finished window adds \"Done 2 times this week.\"",
+                "Weeks run Monday to Sunday. The count is kept on this Mac only (each Mac counts its own), for 60 days.",
+            ]),
+            ("Changed", [
+                "The timer plan window is wider (640 points, was 560) to fit the bell button.",
+            ]),
+        ]),
         Release(version: "0.38", date: "17 December 2026", sections: [
             ("New", [
                 "Timer plans: steps that run one after another in the rocket timer, such as Prepare 5, Work 25, Pause 5, Work 25, Pause 5, Clean up 5. Before: the timer ran one length only.",

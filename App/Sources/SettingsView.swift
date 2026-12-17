@@ -2246,6 +2246,11 @@ private struct PlansPage: View {
                                 }
                                 .frame(maxWidth: 170, alignment: .leading).clipped()
                                 Text("\(p.steps.count) steps · \(p.totalMinutes) min").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                let n = model.doneThisWeek(p.id)
+                                if n > 0 {   // 0.39
+                                    Label("\(n) this week", systemImage: "checkmark.circle.fill").font(.caption)
+                                        .foregroundStyle(Palette.colour(named: "green")).accessibilityIdentifier("planWeek-\(p.name)")
+                                }
                                 Spacer(minLength: 0)
                                 if model.planRun?.planID == p.id {
                                     Label("Running", systemImage: "play.fill").font(.caption).foregroundStyle(Palette.plans)
@@ -2318,7 +2323,7 @@ private struct PlanEditor: View {
             if draft.steps.isEmpty {
                 Text("Add at least one step — a plan without steps cannot be saved.").font(.caption).foregroundStyle(.red)
             }
-            Text("Drag ≡ to change the order. The colour is the colour of the digits in the menu bar during that step.")
+            Text("Drag ≡ to change the order. The colour is the colour of the digits in the menu bar during that step. 1 min on: a soft sound and \"One minute left\" before that step ends.")
                 .font(.caption).foregroundStyle(.secondary)
             HStack(spacing: 12) {
                 ColourSquare("speaker.wave.2.fill", Palette.colour(named: "green"))
@@ -2332,7 +2337,7 @@ private struct PlanEditor: View {
                         saveID: "savePlan", onSave: save, onCancel: { dismiss() })
         }
         .padding(14)
-        .frame(width: 560)
+        .frame(width: 640)
         .onPreferenceChange(StepFrames.self) { frames = $0 }
     }
 
@@ -2367,6 +2372,11 @@ private struct PlanEditor: View {
                 .accessibilityIdentifier("planStepMinutes-\(n)")
             Stepper("", value: step.minutes, in: 1...600).labelsHidden()
             Text("min").font(.callout).foregroundStyle(.secondary)
+            Toggle(isOn: step.warn) { Label("1 min", systemImage: step.wrappedValue.warn ? "bell.fill" : "bell.slash") }
+                .toggleStyle(.button).controlSize(.small)
+                .help("A soft sound and \"One minute left\" one minute before this step ends")
+                .disabled(step.wrappedValue.minutes <= 1)   // a 1-minute step has no "last minute" to warn about
+                .accessibilityIdentifier("planStepWarn-\(n)")
             Picker("", selection: step.colour) {
                 ForEach(TimerPlan.colours, id: \.self) { c in
                     Label { Text(c.capitalized) } icon: { Image(nsImage: Self.dot(c)) }.tag(c)

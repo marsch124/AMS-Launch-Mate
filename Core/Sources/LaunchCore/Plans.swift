@@ -10,17 +10,20 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         public var minutes: Int
         /// A colour name from `TimerPlan.colours` — the digits in the menu bar take it during this step.
         public var colour: String
+        /// 0.39: a soft sound and "One minute left" one minute before this step ends.
+        public var warn: Bool
 
-        public init(id: String = UUID().uuidString, name: String, minutes: Int, colour: String) {
-            self.id = id; self.name = name; self.minutes = minutes; self.colour = colour
+        public init(id: String = UUID().uuidString, name: String, minutes: Int, colour: String, warn: Bool = false) {
+            self.id = id; self.name = name; self.minutes = minutes; self.colour = colour; self.warn = warn
         }
-        enum CodingKeys: String, CodingKey { case id, name, minutes, colour }
+        enum CodingKeys: String, CodingKey { case id, name, minutes, colour, warn }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             id = try c.get(.id, UUID().uuidString)
             name = try c.get(.name, "Step")
             minutes = try c.get(.minutes, 5)
             colour = try c.get(.colour, "orange")
+            warn = try c.get(.warn, false)
         }
         public var seconds: Int { max(1, minutes) * 60 }
     }
@@ -75,9 +78,9 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         TimerPlan(name: "Focus block", steps: [
             Step(name: "Prepare", minutes: 5, colour: "blue"),
             Step(name: "Work", minutes: 25, colour: "orange"),
-            Step(name: "Pause", minutes: 5, colour: "green"),
+            Step(name: "Pause", minutes: 5, colour: "green", warn: true),
             Step(name: "Work", minutes: 25, colour: "orange"),
-            Step(name: "Pause", minutes: 5, colour: "green"),
+            Step(name: "Pause", minutes: 5, colour: "green", warn: true),
             Step(name: "Clean up", minutes: 5, colour: "blue"),
         ])
     }
@@ -117,6 +120,8 @@ public struct PlanRun: Codable, Equatable {
     public var speak: Bool
     public var index: Int
     public var stepEnd: Date
+    /// 0.39: the step whose one-minute warning was given (so it comes once).
+    public var warnedIndex: Int?
 
     public init(plan: TimerPlan, now: Date) {
         planID = plan.id; name = plan.name; steps = plan.steps; speak = plan.speak
@@ -152,6 +157,13 @@ public struct PlanRun: Codable, Equatable {
         return r
     }
 
+    /// 0.39: true when the step that runs wants a warning, has a minute or less left, is longer than a minute,
+    /// and was not warned yet.
+    public func warningDue(now: Date) -> Bool {
+        let left = stepEnd.timeIntervalSince(now)
+        return step.warn && step.seconds > 60 && left > 0 && left <= 60 && warnedIndex != index
+    }
+
     /// The words said when a step begins: "Work, 25 minutes".
     public static func spoken(_ step: TimerPlan.Step) -> String {
         "\(step.name), \(TimerAsk.words(step.seconds))"
@@ -164,4 +176,33 @@ public enum PlanAsk {
         let q = Match.plain(typed).trimmingCharacters(in: .whitespaces)
         return q.count >= 3 && ["plan", "skip", "stop"].contains { $0.hasPrefix(q) }
     }
+}
+
+/// 0.39: finished plans, to count them per week. Kept on this Mac (plan-log.json).
+public struct PlanDone: Codable, Equatable {
+    public var planID: String
+    public var name: String
+    public var at: Date
+    public init(planID: String, name: String, at: Date) { self.planID = planID; self.name = name; self.at = at }
+}
+
+public enum PlanLog {
+    /// How many times the plan was finished this week (weeks start on Monday, as in Sweden).
+    public static func thisWeek(_ log: [PlanDone], planID: String, now: Date, timeZone: TimeZone = .current) -> Int {
+        var cal = Calendar(identifier: .iso8601)
+        cal.timeZone = timeZone
+        guard let week = cal.dateInterval(of: .weekOfYear, for: now) else { return 0 }
+        return log.filter { $0.planID == planID && week.contains($0.at) }.count
+    }
+
+    /// "3 this week", "once this week", "" for none.
+    public static func words(_ n: Int) -> String { n == 0 ? "" : n == 1 ? "once this week" : "\(n) times this week" }
+
+    /// Keeps the log small: entries older than 60 days go.
+    public static func trimmed(_ log: [PlanDone], now: Date) -> [PlanDone] {
+        log.filter { now.timeIntervalSince($0.at) < 60 * 86_400 }
+    }
+
+    /// 0.39: the Hyper key the first plan gets once: Hyper B ("block"), unless B is taken.
+    public static let focusKeyCode = 11, hyper = 6912
 }

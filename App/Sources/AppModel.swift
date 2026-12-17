@@ -109,6 +109,42 @@ final class AppModel: ObservableObject {
     @Published var timers: [(id: String, end: Date)] = []
     /// 0.38: the timer plan that runs now (one at a time); nil = none. Kept in UserDefaults "planRun".
     @Published var planRun: PlanRun?
+    /// 0.39: finished plans (plan-log.json, this Mac only), for "3 times this week".
+    @Published var planLog: [PlanDone] = PlanKeeper.loadLog()
+    func doneThisWeek(_ planID: String) -> Int { PlanLog.thisWeek(planLog, planID: planID, now: Date()) }
+    func noteFinished(_ run: PlanRun, at: Date = Date()) {
+        planLog = PlanLog.trimmed(planLog + [PlanDone(planID: run.planID, name: run.name, at: at)], now: Date())
+        PlanKeeper.saveLog(planLog)
+    }
+    /// 0.39: a Focus block made by 0.38 gets the warning on both Pauses — once, and only if it is still the starter's steps.
+    /// Stamped now (through save), so it wins over the 0.38 copy.
+    func movePlanWarningsOnce() {
+        guard !Self.isDemo, !UserDefaults.standard.bool(forKey: "planWarnMoved"),
+              var p = library.activePlans.first(where: { $0.id == "focus-block" }) else { return }   // no plan yet: try next start
+        UserDefaults.standard.set(true, forKey: "planWarnMoved")
+        let starter = TimerPlan.starter().steps
+        guard p.steps.map(\.name) == starter.map(\.name), p.steps.map(\.minutes) == starter.map(\.minutes),
+              !p.steps.contains(where: \.warn) else { return }
+        for i in p.steps.indices where starter[i].warn { p.steps[i].warn = true }
+        save(plan: p)
+    }
+    /// 0.39: Hyper B starts Focus block — added once, only when B is free and no key starts that plan yet.
+    func addFocusKeyOnce() {
+        guard !Self.isDemo, !UserDefaults.standard.bool(forKey: "planKeyAdded"),
+              library.activePlans.contains(where: { $0.id == "focus-block" }) else { return }
+        UserDefaults.standard.set(true, forKey: "planKeyAdded")
+        let target = "amslaunch://plan/focus-block"
+        let taken = library.activeKeys.contains { $0.key == HotKey(keyCode: PlanLog.focusKeyCode, modifiers: PlanLog.hyper) }
+        guard !taken, !library.keys.contains(where: { $0.target == target }) else { return }
+        // Stamped 1970, like the first plan: never beats a key changed or removed on the other Mac.
+        let k = OwnKey(id: "key-focus-block", kind: .web, target: target, name: "Start Focus block",
+                       key: HotKey(keyCode: PlanLog.focusKeyCode, modifiers: PlanLog.hyper), letter: "B",
+                       changedAt: Date(timeIntervalSince1970: 0))
+        library.keys.append(k)
+        save()
+        onLibraryChange?()
+        cloud.changed()
+    }
     /// Paired Bluetooth devices (0.19), read when "connect" or "disconnect" is typed. nil = not read yet.
     @Published var btDevices: [BluetoothDevice]?
     var btReading = false
@@ -445,7 +481,12 @@ final class AppModel: ObservableObject {
         }
         all += Commands2.candidates()
         all += library.activeDesks.map(\.candidate) + [DeskSetup.newLine]   // 0.29
-        all += library.activePlans.map(\.candidate) + [TimerPlan.newLine]   // 0.38
+        all += library.activePlans.map { p -> Candidate in   // 0.38; 0.39: how often this week
+            var c = p.candidate
+            let n = PlanLog.words(doneThisWeek(p.id))
+            if !n.isEmpty { c.detail = "Done \(n) · " + c.detail }
+            return c
+        } + [TimerPlan.newLine]
         all += shortcuts.map(Shortcuts.candidate)
         return HiddenState.shared.filtered(all)
     }

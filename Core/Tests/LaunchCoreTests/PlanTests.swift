@@ -41,7 +41,34 @@ final class PlanTests: XCTestCase {
         var lib = Library.starter(); lib.plans = [plan]
         let back = try Library.decode(lib.encoded())
         XCTAssertEqual(back.plans, [plan])
-        XCTAssertEqual(Library.currentFormat, 5)
+        XCTAssertGreaterThanOrEqual(Library.currentFormat, 5)   // 6 since 0.39
         XCTAssertEqual(Library.merged(base: Library.starter(), with: back).activePlans.map(\.name), ["Focus block"])
+    }
+
+    /// 0.39: one-minute warning once per step; finished plans counted Monday to Sunday.
+    func testWarningAndWeeklyCount() {
+        let plan = TimerPlan.starter()
+        XCTAssertEqual(plan.steps.map(\.warn), [false, false, true, false, true, false])
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        var run = PlanRun(plan: plan, now: t0)
+        run.index = 2; run.stepEnd = t0.addingTimeInterval(300)          // Pause, 5 minutes left
+        XCTAssertFalse(run.warningDue(now: t0))
+        XCTAssertTrue(run.warningDue(now: t0.addingTimeInterval(241)))   // 59 s left
+        run.warnedIndex = 2
+        XCTAssertFalse(run.warningDue(now: t0.addingTimeInterval(250)))  // only once
+        run.index = 1                                                     // Work: no warning
+        XCTAssertFalse(run.warningDue(now: t0.addingTimeInterval(250)))
+
+        let utc = TimeZone(identifier: "Europe/Stockholm")!
+        let f = ISO8601DateFormatter()
+        func d(_ s: String) -> Date { f.date(from: s)! }
+        let log = [PlanDone(planID: "a", name: "A", at: d("2026-12-13T20:00:00Z")),   // Sunday before
+                   PlanDone(planID: "a", name: "A", at: d("2026-12-14T08:00:00Z")),   // Monday
+                   PlanDone(planID: "a", name: "A", at: d("2026-12-17T08:00:00Z")),
+                   PlanDone(planID: "b", name: "B", at: d("2026-12-17T09:00:00Z"))]
+        XCTAssertEqual(PlanLog.thisWeek(log, planID: "a", now: d("2026-12-17T12:00:00Z"), timeZone: utc), 2)
+        XCTAssertEqual(PlanLog.words(2), "2 times this week")
+        XCTAssertEqual(PlanLog.words(1), "once this week")
+        XCTAssertEqual(PlanLog.trimmed(log, now: d("2027-02-14T09:00:00Z")).count, 2)
     }
 }
