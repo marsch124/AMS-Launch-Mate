@@ -103,4 +103,13 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(TimerPlan.colourWord("amber"), "Gold")
         XCTAssertEqual(TimerPlan.colourWord("green"), "Green")
     }
+
+    /// 0.41: the words say Focus timer.
+    func testFocusTimerWords() {
+        let p = TimerPlan.starter()
+        XCTAssertEqual(p.candidate.title, "Focus: Focus block")
+        XCTAssertEqual(TimerPlan.newLine.detail, "Settings › Focus timer")
+        XCTAssertEqual(TimerPlan.renamedKeyName("Timer plans"), "Focus timer")
+        XCTAssertNil(TimerPlan.renamedKeyName("My B key"))
+    }
 }

@@ -17,7 +17,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .shortNames: return "Short names"
         case .keys: return "Keys"
         case .desks: return "Desk setups"
-        case .plans: return "Timer plans"
+        case .plans: return "Focus timer"
         case .bar: return "The bar"
         case .cloud: return "iCloud"
         case .alfred: return "Bring over from Alfred"
@@ -1474,7 +1474,7 @@ private struct RemovedPage: View {
                                   bringBack: { model.setRemoved(false, desk: k.id) }))
         } }
         for p in lib.plans { if let d = p.removedAt {
-            out.append(RemovedRow(id: "p\(p.id)", kind: "Timer plan", name: p.name, symbol: "list.number", date: d,
+            out.append(RemovedRow(id: "p\(p.id)", kind: "Focus plan", name: p.name, symbol: "list.number", date: d,
                                   bringBack: { model.setRemoved(false, plan: p.id) }))
         } }
         for n in lib.shortNames { if let d = n.removedAt {
@@ -2225,7 +2225,7 @@ private struct PlansPage: View {
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(page: .plans) {
                 Button { sheet = PlanSheet(plan: Self.blank(), isNew: true) } label: {
-                    Label("New timer plan", systemImage: "plus")
+                    Label("New plan", systemImage: "plus")
                 }
                 .buttonStyle(.borderedProminent).tint(Palette.plans).accessibilityIdentifier("newPlan")
                 .help("New — key N or ⌘N")
@@ -2237,7 +2237,7 @@ private struct PlansPage: View {
             Text("Start runs a plan in the rocket timer; click a plan to change it. Hyper B opens this page; typing plan in the bar works too. Click the rocket to skip a step or stop.")
                 .font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 4)
             if model.library.activePlans.isEmpty {
-                Text("No timer plans yet.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
+                Text("No plans yet.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
                 Spacer()
             } else {
                 List {
@@ -2316,12 +2316,12 @@ private struct PlanEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label(isNew ? "New timer plan" : "Timer plan", systemImage: "list.number")
+                Label(isNew ? "New focus plan" : "Focus plan", systemImage: "list.number")
                     .font(.title3.bold()).foregroundStyle(Palette.plans)
                 Spacer()
             }
-            ColourField("Name (the bar line is Plan: name)", "textformat", Palette.colour(named: "violet")) {
-                TextField("e.g. Focus block", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+            ColourField("Name (the bar line is Focus: name)", "textformat", Palette.colour(named: "violet")) {
+                TextField("e.g. Deep work", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("planName")
             }
             HStack(spacing: 8) {

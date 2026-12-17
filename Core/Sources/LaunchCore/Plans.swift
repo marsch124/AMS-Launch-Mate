@@ -75,12 +75,12 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
 
     public var totalMinutes: Int { steps.reduce(0) { $0 + max(1, $1.minutes) } }
 
-    /// The bar line: "Plan: Focus block".
-    public var title: String { "Plan: \(name)" }
+    /// The bar line: "Focus: Focus block" (0.41; was "Plan: …").
+    public var title: String { "Focus: \(name)" }
 
     /// "6 steps · 70 min — Prepare 5, Work 25, Pause 5, …"
     public var summary: String {
-        guard !steps.isEmpty else { return "No steps yet — edit it in Settings › Timer plans" }
+        guard !steps.isEmpty else { return "No steps yet — edit it in Settings › Focus timer" }
         let list = steps.map { "\($0.name) \(max(1, $0.minutes))" }.joined(separator: ", ")
         return "\(steps.count) step\(steps.count == 1 ? "" : "s") · \(totalMinutes) min — \(list)"
     }
@@ -89,8 +89,13 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         Candidate(id: "plan:\(id)", kind: .command, title: title, detail: summary, keyword: "plan")
     }
 
-    public static let newLine = Candidate(id: "plan:new", kind: .command, title: "New timer plan",
-                                          detail: "Settings › Timer plans", keyword: "plan")
+    public static let newLine = Candidate(id: "plan:new", kind: .command, title: "New focus plan",
+                                          detail: "Settings › Focus timer", keyword: "plan")
+
+    /// 0.41: the page is "Focus timer" now. The Hyper B key's old app-given names move to it; any other name is his and stays (nil).
+    public static func renamedKeyName(_ name: String) -> String? {
+        ["Timer plans", "Start Focus block"].contains(name) ? "Focus timer" : nil
+    }
 
     /// The first plan: his focus block.
     public static func starter() -> TimerPlan {

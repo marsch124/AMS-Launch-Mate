@@ -126,6 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         model.movePlanWarningsOnce()   // 0.39
         model.movePlanKeyToChooserOnce()   // 0.40
         model.moveFocusColoursOnce()   // 0.40.1
+        model.renameFocusKeyOnce()   // 0.41
         // 0.40: the Start button on Settings › Timer plans.
         NotificationCenter.default.addObserver(forName: Notification.Name("startPlan"), object: nil, queue: .main) { [weak self] note in
             guard let id = note.object as? String else { return }
@@ -872,6 +873,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.model.addFocusKeyOnce()
                 self.model.movePlanKeyToChooserOnce()   // 0.40: also when the 0.39 key only arrived from iCloud
                 self.model.moveFocusColoursOnce()
+                self.model.renameFocusKeyOnce()
             default: if tries > 1 { self.addFocusKeyWhenCloudRead(tries: tries - 1) }
             }
         }

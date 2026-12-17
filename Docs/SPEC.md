@@ -995,3 +995,17 @@ Environment:
 - `TimerPlan.colours` order green, blue, magenta, amber, orange, violet; `colourWord`: magenta → Pink, amber → Gold (file names unchanged). `colour(forName:)` (Match.plain, prefix): work/focus → green, pause/break/rest → blue, prep… → magenta, clean/tidy → amber, else nil. Editor name box sets the colour on every change when a rule fits.
 - Starter: Prepare magenta, Work green, Pause blue (warn), Work green, Pause blue (warn), Clean up amber. `moveFocusColoursOnce()` (flag `planColoursMoved`, at start and after the first iCloud read): focus-block with starter names and exactly the 0.38 colours (`oldStarterColours`) gets the new ones, stamped now. New plan: Work 25 green, Pause 5 blue with warn. Add step: violet, empty name.
 - Test `PlanTests.testColoursFollowTheName`.
+
+### Focus timer — the new name (0.41, build 69, 17 December 2026)
+- Asked by Martin (17 Dec): name the timers — his pick "Focus timer" (over Pomodoro: fixed 25/5 and a trademark; over Commit timer: unclear; plain "Focus" clashes with Apple's Focus).
+- Words changed (code names `TimerPlan`, page id `plans`, links `amslaunch://page/plans`, `amslaunch://plan/<id>`, keyword `plan` unchanged):
+  - Settings page title "Timer plans" → "Focus timer" (plum, ⌘7, symbol list.number).
+  - Page button "New timer plan" → "New plan"; empty page "No timer plans yet." → "No plans yet."
+  - Editor heading "New timer plan" / "Timer plan" → "New focus plan" / "Focus plan"; name label "(the bar line is Focus: name)"; placeholder "e.g. Deep work".
+  - Bar: `TimerPlan.title` "Plan: <name>" → "Focus: <name>"; `newLine` "New focus plan", detail "Settings › Focus timer"; empty-plan detail "… Settings › Focus timer".
+  - Settings › Removed kind "Timer plan" → "Focus plan".
+  - Guide part "Timer plans" → "Focus timer"; signs say "plan" / "focus timer".
+- His Hyper B key: `renameFocusKeyOnce()` (flag `planKeyRenamed41`, at start and after the first iCloud read; waits until key-focus-block exists): name "Timer plans" or "Start Focus block" → "Focus timer" via `TimerPlan.renamedKeyName`; any other name stays. Stamped now through `save(key:)`. New keys from `addFocusKeyOnce` are named "Focus timer".
+- His plan "Focus block" keeps its name (his data).
+- Test: `PlanTests.testFocusTimerWords`.
+- Older sections above keep the words of their time ("Timer plans", "Plan: <name>"); from 0.41 the words are as here.

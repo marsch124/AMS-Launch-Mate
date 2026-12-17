@@ -102,11 +102,11 @@ enum GuideData {
             GuideLine("While a timer runs, the time left shows in small dark orange numbers beside the rocket; a little star twinkles on the rocket about every 5 seconds and a tiny one above the numbers every 2 to 5 seconds, and every second in the last 10 seconds (switch: Settings › The bar › Sparkles)."),
             GuideLine("A timer that ended while the app was closed still tells you when you open it again."),
         ]),
-        GuidePart(title: "Timer plans", symbol: "list.number", colour: Palette.plans, picture: "guide-plans", lines: [
-            GuideLine(1, "Settings › Timer plans lists your plans; Hyper B opens it. Start runs a plan, a click on it opens it to change."),
+        GuidePart(title: "Focus timer", symbol: "list.number", colour: Palette.plans, picture: "guide-plans", lines: [
+            GuideLine(1, "Settings › Focus timer lists your plans; Hyper B opens it. Start runs a plan, a click on it opens it to change."),
             GuideLine(2, "Each step has a name, minutes and a colour; drag ≡ to change the order."),
             GuideLine("The colour follows the name: Work green, Pause blue, Prepare pink, Clean up gold; pick another if you like."),
-            GuideLine("Typing plan, or the plan's name, in the bar and pressing Return starts one too."),
+            GuideLine("Typing focus or plan, or the plan's name, in the bar shows a line \"Focus: name\"; Return starts it."),
             GuideLine("The rocket counts down the step that runs, in that step's colour, then the next step starts by itself."),
             GuideLine("A sound plays and a voice says the new step, such as \"Work, 25 minutes\" (a switch in the plan turns the voice off)."),
             GuideLine("Click the rocket: a tick marks the steps done, ▶ the step now; Skip and Stop are underneath."),
@@ -325,14 +325,14 @@ enum GuideData {
         GuideSign(sample: .words("Save ⌘↩", .secondary), meaning: "A grey key inside a button is that button's key: ⌘↩ inside Save saves, esc inside Cancel closes without saving."),
         GuideSign(sample: .words("⌘↩ Force quit", .secondary), meaning: "Key strip on a Quit line: ⌘↩ force quits the app after asking."),
         GuideSign(sample: .symbol("eye.slash", Palette.removed), meaning: "Settings › Removed › Hidden from the bar: lines you hid; Bring back shows one again."),
-        GuideSign(sample: .symbol("list.number", Palette.plans), meaning: "Plum: timer plans — the Settings page, and a plan's line in the bar (indigo there, like every command)."),
+        GuideSign(sample: .symbol("list.number", Palette.plans), meaning: "Plum: the focus timer — the Settings page, and a plan's line in the bar (indigo there, like every command)."),
         GuideSign(sample: .words("12:40", Palette.colour(named: "green")), meaning: "Coloured digits beside the rocket while a plan runs: the colour of the step that runs now — green Work, blue Pause, pink Prepare, gold Clean up. Dark orange = a plain timer."),
         GuideSign(sample: .symbol("checkmark", .primary), meaning: "A tick beside a step in the rocket's menu: that step of the plan is done."),
         GuideSign(sample: .symbol("play.fill", .primary), meaning: "▶ beside a step in the rocket's menu: the step that runs now, in its colour."),
-        GuideSign(sample: .symbol("play.fill", Palette.plans), meaning: "Start (plum, beside each plan in Settings › Timer plans): runs that plan in the rocket timer and closes Settings."),
-        GuideSign(sample: .symbol("plus.square.on.square", Palette.plans), meaning: "Save as new in a timer plan: what you see becomes a new plan; the plan you opened stays as it was."),
+        GuideSign(sample: .symbol("play.fill", Palette.plans), meaning: "Start (plum, beside each plan in Settings › Focus timer): runs that plan in the rocket timer and closes Settings."),
+        GuideSign(sample: .symbol("plus.square.on.square", Palette.plans), meaning: "Save as new in a plan: what you see becomes a new plan; the plan you opened stays as it was."),
         GuideSign(sample: .symbol("bell.fill", .primary), meaning: "Bell with \"1 min\" on a step (pressed in): one minute before that step ends you hear a soft sound and \"One minute left\". A crossed-out bell: no warning."),
-        GuideSign(sample: .words("2 this week", Palette.colour(named: "green")), meaning: "Green tick and a number beside a timer plan: how often you finished it this week, Monday to Sunday."),
+        GuideSign(sample: .words("2 this week", Palette.colour(named: "green")), meaning: "Green tick and a number beside a plan: how often you finished it this week, Monday to Sunday."),
         GuideSign(sample: .symbol("line.3.horizontal", .secondary), meaning: "≡ at the left of a step: drag it up or down to change the order."),
         GuideSign(sample: .rocket, meaning: "The rocket in the menu bar (yellow stars, blue window, orange flame): click it for the menu."),
         GuideSign(sample: .symbol("ipad.landscape", Palette.colour(named: "orange")), meaning: "A small iPad at the lower right of the rocket in the menu bar: the iPad is a screen of this Mac now, extended or mirrored."),
@@ -340,6 +340,19 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.41", date: "17 December 2026", sections: [
+            ("Changed", [
+                "Timer plans is now called Focus timer, your pick. Before: \"Timer plans\". The Settings page and its guide part say Focus timer.",
+                "A plan's line in the bar says \"Focus: Focus block\". Before: \"Plan: Focus block\". Typing focus finds it; plan still works too.",
+                "Buttons: \"New plan\" on the page (was \"New timer plan\"); the bar line is \"New focus plan\". An open plan is headed \"Focus plan\" (was \"Timer plan\").",
+                "Settings › Removed lists a removed plan as \"Focus plan\" (was \"Timer plan\").",
+                "Your Hyper B key is now called Focus timer (was Timer plans). It does the same: it opens the page. A name you gave it yourself stays.",
+                "The example in an empty name box is \"e.g. Deep work\" (was \"e.g. Focus block\").",
+            ]),
+            ("Not changed", [
+                "Your plans, their steps, colours, the weekly count and Hyper B itself work as before. Your plan Focus block keeps its name.",
+            ]),
+        ]),
         Release(version: "0.40.1", date: "17 December 2026", sections: [
             ("Changed", [
                 "Your colours: Work is green, Pause blue, Prepare pink and Clean up gold. Before: Work orange, Pause green, Prepare and Clean up blue. Your Focus block was recoloured for you (if you had not changed its colours yourself).",
