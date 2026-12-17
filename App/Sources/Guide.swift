@@ -72,6 +72,7 @@ enum GuideData {
             GuideLine("⌘, opens Settings on the page that fits the chosen line (snippet, link or web search); so does the small gear at the right of the key strip."),
             GuideLine("In Settings, Esc or ⌘W closes the window and ⌘F jumps to the snippet search; the small line under the version says so."),
             GuideLine("In Settings, ⌘1 to ⌘9 open the first nine pages; hold ⌘ to see each page's number."),
+            GuideLine("While you search snippets, ⌘1 to ⌘9 open that result instead; each result shows its key at the right."),
             GuideLine("In Settings, N (or ⌘N) is the page's New button: new snippet, link, web search, short name, key or desk setup."),
             GuideLine("With the field empty, ↑ brings back the last words you typed; a grey hint at the right shows them."),
             GuideLine("⌃⌫ hides the chosen app, command or Shortcut line; Settings › Removed brings it back."),
@@ -277,11 +278,11 @@ enum GuideData {
         GuideSign(sample: .words("⌘ ⌘", .secondary), meaning: "Two taps on ⌘ open and close the bar."),
         GuideSign(sample: .words("⌘1 … ⌘9", .secondary), meaning: "Hold ⌘ and press the number to take that line at once."),
         GuideSign(sample: .words("⌘,", .secondary), meaning: "Opens Settings from the open bar, on the page that fits the chosen line (the small gear at the right of the key strip does the same)."),
-        GuideSign(sample: .words("⌘W", .secondary), meaning: "Closes the Settings window, like Esc; the small grey line \"Esc close · ⌘F search · ⌘1–9 pages · N new\" under the version number reminds you."),
+        GuideSign(sample: .words("⌘W", .secondary), meaning: "Closes the Settings window, like Esc; the small grey line \"Esc close · ⌘F search · ⌘1–9 page or result · N new\" under the version number reminds you."),
         GuideSign(sample: .words("Esc", .secondary), meaning: "Closes the Settings window, like ⌘W. While you record a key or an edit page is open, Esc only cancels that."),
         GuideSign(sample: .words("⌘F", .secondary), meaning: "In Settings: jumps to Search all snippets."),
         GuideSign(sample: .words("N", .secondary), meaning: "In Settings: N or ⌘N opens the New sheet of the page you are on (not while typing in a box — then ⌘N)."),
-        GuideSign(sample: .words("⌘1", .secondary), meaning: "Beside a page name in Settings while ⌘ is held: that key opens the page (⌘1 to ⌘9)."),
+        GuideSign(sample: .words("⌘1", .secondary), meaning: "Beside a page name in Settings while ⌘ is held: that key opens the page (⌘1 to ⌘9). At the right of a snippet search result: that key opens the result."),
         GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
         GuideSign(sample: .words("off", .secondary), meaning: "Grey on a group in Settings › Snippets: the group is switched off and types nothing; Edit group switches it on."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
@@ -316,6 +317,19 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.37", date: "17 December 2026", sections: [
+            ("New", [
+                "Settings › Snippets: while you search, ⌘1 to ⌘9 open the first nine results. Before: you had to click a result with the mouse.",
+                "Each of the first nine results shows its key, ⌘1 to ⌘9, in grey at the right of its line. From the tenth on, click as before.",
+                "The key opens the same window as a click: the snippet window with Cancel and Save.",
+                "Works with the cursor still in the search box: type, then press ⌘2.",
+                "A number past the last result does nothing.",
+            ]),
+            ("Changed", [
+                "While the snippet search has words in it, ⌘1 to ⌘9 no longer switch pages, and the page numbers beside the page names stay hidden when you hold ⌘. Empty the search box and they switch pages again, as before.",
+                "The small grey keys line under the version now reads \"⌘1–9 page or result\" (was \"⌘1–9 pages\").",
+            ]),
+        ]),
         Release(version: "0.36", date: "16 December 2026", sections: [
             ("New", [
                 "A red line in the snippet window when your keyword starts with the keyword of another snippet. Example: xat exists and you type xat2 — the line says \"xat2 can never fire: “Archive this” (xat) fires first while you type.\" Before: no warning; the snippet was saved and then never worked.",

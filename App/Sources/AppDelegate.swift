@@ -1211,6 +1211,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
                 key(kVK_F18, false)
             }
+        case "snippetsearch" where AppModel.testFolder != nil:   // check link (0.37): amslaunch://snippetsearch?q=ss fills Settings › Snippets search
+            openSettings(page: "snippets")
+            let q = url.queryItems?.first { $0.name == "q" }?.value ?? ""
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("setSnippetSearch"), object: q) }
+        case "numberkey" where AppModel.testFolder != nil:   // check link (0.37): amslaunch://numberkey/2 = ⌘2 in Settings
+            NotificationCenter.default.post(name: Notification.Name("numberKey"), object: Int(part ?? "") ?? 0)
         case "newitem":   // for pictures: the New button of the Settings page on screen (as N)
             NotificationCenter.default.post(name: Notification.Name("newItem"), object: nil)
         case "newkey":   // for pictures: the editor for a new key

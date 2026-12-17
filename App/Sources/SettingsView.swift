@@ -65,8 +65,15 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     }
 }
 
+/// 0.37: true while the snippet search has words in it. Then ⌘1…⌘9 take result lines, not pages.
+final class SnippetSearchState: ObservableObject {
+    static let shared = SnippetSearchState()
+    @Published var searching = false
+}
+
 struct SettingsView: View {
     @ObservedObject var model: AppModel
+    @ObservedObject private var snippetSearch = SnippetSearchState.shared
     @State private var page: SettingsPage = .snippets
     @Environment(\.colorScheme) private var scheme
     /// 0.31: true while ⌘ is held — the first nine pages show their ⌘1…⌘9.
@@ -81,7 +88,8 @@ struct SettingsView: View {
                         HStack(spacing: 4) {
                             Text(p.title)
                             Spacer(minLength: 0)
-                            if commandHeld, let n = SettingsPage.allCases.firstIndex(of: p), n < 9 {
+                            if commandHeld, !(page == .snippets && snippetSearch.searching),
+                               let n = SettingsPage.allCases.firstIndex(of: p), n < 9 {
                                 Text("⌘\(n + 1)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                                     .accessibilityIdentifier("pageKey-\(n + 1)")
                             }
@@ -97,7 +105,7 @@ struct SettingsView: View {
                     Text("Version \(Guide.version) (\(Guide.build))")
                         .accessibilityIdentifier("versionLine")
                     // 0.23: the keys of this window stand here, short (they were a line above every page).
-                    Text("Esc close  ·  ⌘F search\n⌘1–9 pages  ·  N new")
+                    Text("Esc close  ·  ⌘F search\n⌘1–9 page or result  ·  N new")
                         .accessibilityIdentifier("keysLine")
                 }
                 .font(.caption).foregroundStyle(.secondary)
@@ -124,7 +132,7 @@ struct SettingsView: View {
         // 0.31: ⌘1…⌘9 open the first nine pages (hidden buttons carry the keys).
         .background {
             ForEach(Array(SettingsPage.allCases.prefix(9).enumerated()), id: \.offset) { i, p in
-                Button("") { page = p }
+                Button("") { numberKey(i + 1) }
                     .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
                     .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
             }
@@ -139,8 +147,20 @@ struct SettingsView: View {
             if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
             flagsMonitor = nil; commandHeld = false
         }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("numberKey"))) { note in
+            if let n = note.object as? Int { numberKey(n) }   // check link amslaunch://numberkey/<n>
+        }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("showPage"))) { note in
             if let raw = note.object as? String, let p = SettingsPage(rawValue: raw) { page = p }
+        }
+    }
+
+    /// ⌘1…⌘9. 0.37: while the snippet search shows results, the number takes that result line.
+    private func numberKey(_ n: Int) {
+        switch NumberKey.target(number: n, searching: page == .snippets && snippetSearch.searching, resultCount: 9) {
+        case .result: NotificationCenter.default.post(name: Notification.Name("pickResult"), object: n)
+        case .page(let i): if i < SettingsPage.allCases.count { page = SettingsPage.allCases[i] }
+        case .nothing: break
         }
     }
 
@@ -341,6 +361,7 @@ private struct SnippetsPage: View {
     private var current: SnippetGroup? {
         groups.first { $0.id == selected } ?? groups.first
     }
+    private var isSearching: Bool { !search.trimmingCharacters(in: .whitespaces).isEmpty }
     private var shown: [Snippet] {
         let q = search.trimmingCharacters(in: .whitespaces)
         if q.isEmpty {
@@ -389,6 +410,9 @@ private struct SnippetsPage: View {
                         .textFieldStyle(.plain).multilineTextAlignment(.leading)
                         .focused($searchFocused).focusEffectDisabled()
                         .accessibilityIdentifier("snippetSearch")
+                        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("setSnippetSearch"))) { note in
+                            search = note.object as? String ?? ""   // check link amslaunch://snippetsearch?q=
+                        }
                         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("focusSearch"))) { _ in
                             searchFocused = true
                         }
@@ -424,8 +448,8 @@ private struct SnippetsPage: View {
                     // said 2 and showed 1; "scree", whose only match was that row, looked empty). New id = starts at the top.
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(shown) { s in
-                                row(s).padding(.vertical, 4).padding(.horizontal, 4)
+                            ForEach(Array(shown.enumerated()), id: \.element.id) { i, s in
+                                row(s, number: isSearching && i < 9 ? i + 1 : nil).padding(.vertical, 4).padding(.horizontal, 4)
                                     .accessibilityIdentifier("snippetRow")
                                 Divider().opacity(0.4)
                             }
@@ -436,6 +460,16 @@ private struct SnippetsPage: View {
                 }
             }
             .padding(12)
+        }
+        // 0.37: ⌘1…⌘9 while searching open that result, as a click would.
+        .onAppear { SnippetSearchState.shared.searching = isSearching }
+        .onDisappear { SnippetSearchState.shared.searching = false }
+        .onChange(of: search) { SnippetSearchState.shared.searching = isSearching }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("pickResult"))) { note in
+            guard sheet == nil, !showOptions, let n = note.object as? Int else { return }
+            if case .result(let i) = NumberKey.target(number: n, searching: isSearching, resultCount: shown.count) {
+                sheet = .snippet(shown[i], isNew: false)
+            }
         }
         .sheet(item: $sheet) { which in
             switch which {
@@ -505,7 +539,7 @@ private struct SnippetsPage: View {
         }
     }
 
-    private func row(_ s: Snippet) -> some View {
+    private func row(_ s: Snippet, number: Int? = nil) -> some View {
         let typed = model.library.typedKeyword(of: s)
         let group = model.library.group(s.groupID)
         return Button { sheet = .snippet(s, isNew: false) } label: {
@@ -517,6 +551,11 @@ private struct SnippetsPage: View {
                     Text(s.name).font(.body).lineLimit(1)
                     if let typed, s.auto { KeyCap(text: typed) }
                     else { Text("bar only").font(.caption).foregroundStyle(.secondary) }
+                    if let number {   // 0.37: the key that opens this result
+                        Spacer(minLength: 4)
+                        Text("⌘\(number)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            .accessibilityIdentifier("resultKey-\(number)")
+                    }
                 }
                 Text(firstLine(s.text)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }

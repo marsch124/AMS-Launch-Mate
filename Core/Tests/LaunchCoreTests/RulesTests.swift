@@ -208,4 +208,11 @@ final class RulesTests: XCTestCase {
         XCTAssertNil(SettingsJump.page(forLineID: "/Applications/Safari.app"))
         XCTAssertNil(SettingsJump.page(forLineID: nil))
     }
+
+    func testNumberKeyTakesAResultWhileSearching() {
+        XCTAssertEqual(NumberKey.target(number: 1, searching: false, resultCount: 5), .page(0))
+        XCTAssertEqual(NumberKey.target(number: 3, searching: true, resultCount: 5), .result(2))
+        XCTAssertEqual(NumberKey.target(number: 6, searching: true, resultCount: 5), .nothing)
+        XCTAssertEqual(NumberKey.target(number: 0, searching: true, resultCount: 5), .nothing)
+    }
 }

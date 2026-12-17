@@ -751,3 +751,14 @@ public enum SettingsJump {
         return nil
     }
 }
+
+/// 0.37: what ⌘1…⌘9 do in Settings. While the snippet search shows results, the number takes that result line
+/// (index 0…8); otherwise it opens that page, as since 0.31. A number past the last result does nothing.
+public enum NumberKey {
+    public enum Target: Equatable { case page(Int), result(Int), nothing }
+    public static func target(number: Int, searching: Bool, resultCount: Int) -> Target {
+        guard (1...9).contains(number) else { return .nothing }
+        if !searching { return .page(number - 1) }
+        return number <= resultCount ? .result(number - 1) : .nothing
+    }
+}
