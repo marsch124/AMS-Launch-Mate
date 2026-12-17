@@ -144,7 +144,7 @@ public struct ShortName: Codable, Identifiable, Equatable {
 }
 
 public struct Library: Codable, Equatable {
-    public static let currentFormat = 7   // 4 = desk setups (0.29), 5 = timer plans (0.38), 6 = step warnings (0.39), 7 = plan icon + music (0.42)
+    public static let currentFormat = 8   // 8 = ready-made steps (0.44), 4 = desk setups (0.29), 5 = timer plans (0.38), 6 = step warnings (0.39), 7 = plan icon + music (0.42)
     public var format: Int
     public var groups: [SnippetGroup]
     public var snippets: [Snippet]
@@ -162,6 +162,8 @@ public struct Library: Codable, Equatable {
     public var desks: [DeskSetup] = []
     /// Timer plans (0.38): steps one after another in the rocket timer.
     public var plans: [TimerPlan] = []
+    /// 0.44: the ready-made steps the plan editor offers. A file without them gets his five.
+    public var stepChoices: [StepChoice] = StepChoice.starters
 
     public init(format: Int = Library.currentFormat, groups: [SnippetGroup] = [], snippets: [Snippet] = [],
                 links: [Link] = [], shortNames: [ShortName] = [], offApps: [String] = [],
@@ -172,7 +174,7 @@ public struct Library: Codable, Equatable {
         self.offAppsChangedAt = offAppsChangedAt; self.keys = keys
     }
 
-    enum CodingKeys: String, CodingKey { case format, groups, snippets, links, shortNames, offApps, searches, offAppsChangedAt, keys, desks, plans }
+    enum CodingKeys: String, CodingKey { case format, groups, snippets, links, shortNames, offApps, searches, offAppsChangedAt, keys, desks, plans, stepChoices }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         format = try c.get(.format, 1)
@@ -186,6 +188,7 @@ public struct Library: Codable, Equatable {
         keys = try c.get(.keys, [])
         desks = try c.get(.desks, [])
         plans = try c.get(.plans, [])
+        stepChoices = try c.get(.stepChoices, StepChoice.starters)
     }
 
     /// A first start: one empty group, so there is a place for the first snippet.
@@ -201,6 +204,7 @@ public struct Library: Codable, Equatable {
     public var activeKeys: [OwnKey] { keys.filter { $0.removedAt == nil } }
     public var activeDesks: [DeskSetup] { desks.filter { $0.removedAt == nil } }
     public var activePlans: [TimerPlan] { plans.filter { $0.removedAt == nil } }
+    public var activeStepChoices: [StepChoice] { stepChoices.filter { $0.removedAt == nil } }
     /// Snippets that are not removed and whose group is not removed.
     public var activeSnippets: [Snippet] {
         let live = Set(activeGroups.map(\.id))

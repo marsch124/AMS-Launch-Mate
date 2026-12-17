@@ -73,6 +73,7 @@ extension Library {
         l.keys = SyncMerge.stamp(keys, old: old.keys, now: now)
         l.desks = SyncMerge.stamp(desks, old: old.desks, now: now)
         l.plans = SyncMerge.stamp(plans, old: old.plans, now: now)
+        l.stepChoices = SyncMerge.stamp(stepChoices, old: old.stepChoices, now: now)
         if offApps != old.offApps { l.offAppsChangedAt = now }
         return l
     }
@@ -88,6 +89,7 @@ extension Library {
         r.keys = SyncMerge.merge(base.keys, other.keys)
         r.desks = SyncMerge.merge(base.desks, other.desks)
         r.plans = SyncMerge.merge(base.plans, other.plans)
+        r.stepChoices = SyncMerge.merge(base.stepChoices, other.stepChoices)
         let ta = base.offAppsChangedAt ?? .distantPast, tb = other.offAppsChangedAt ?? .distantPast
         if ta > tb { r.offApps = base.offApps }
         else if tb > ta { r.offApps = other.offApps }

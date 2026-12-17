@@ -96,9 +96,10 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(TimerPlan.starter().steps.map(\.colour), ["magenta", "green", "blue", "green", "blue", "amber"])
         XCTAssertEqual(TimerPlan.colour(forName: "Work"), "green")
         XCTAssertEqual(TimerPlan.colour(forName: "Pause"), "blue")
-        XCTAssertEqual(TimerPlan.colour(forName: "Prepare"), "magenta")
-        XCTAssertEqual(TimerPlan.colour(forName: "Clean up"), "amber")
-        XCTAssertNil(TimerPlan.colour(forName: "Walk"))
+        XCTAssertEqual(TimerPlan.colour(forName: "Prepare"), "orange")   // 0.44: his new colours
+        XCTAssertEqual(TimerPlan.colour(forName: "Clean up"), "orange")
+        XCTAssertEqual(TimerPlan.colour(forName: "Movement"), "magenta")
+        XCTAssertNil(TimerPlan.colour(forName: "Reading"))
         XCTAssertEqual(TimerPlan.colourWord("magenta"), "Pink")
         XCTAssertEqual(TimerPlan.colourWord("amber"), "Gold")
         XCTAssertEqual(TimerPlan.colourWord("green"), "Green")
@@ -156,5 +157,19 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(TimerPlan.Step(name: "Pause", minutes: 5, colour: "blue").icon, "cup.and.saucer")
         XCTAssertEqual(TimerPlan.Step(name: "Read", minutes: 5, colour: "blue").icon, "timer")
         XCTAssertEqual(TimerPlan.Step(name: "Work", minutes: 25, colour: "green", symbol: "pencil").icon, "pencil")
+    }
+
+    /// 0.44: his ready-made steps; his own list wins over the name rules; a file without them gets the five.
+    func testStepChoices() throws {
+        XCTAssertEqual(StepChoice.starters.map { "\($0.name) \($0.minutes) \($0.colour)" },
+                       ["Prepare 5 orange", "Work 25 green", "Pause 3 blue", "Movement 2 magenta", "Clean up 5 orange"])
+        let pause = StepChoice.starters[2].step()
+        XCTAssertTrue(pause.warn); XCTAssertFalse(StepChoice.starters[1].step().warn)
+        XCTAssertNotEqual(pause.id, StepChoice.starters[2].step().id)
+        var mine = StepChoice.starters; mine[1].colour = "violet"
+        XCTAssertEqual(TimerPlan.colour(forName: "work", choices: mine), "violet")
+        let old = try JSONDecoder().decode(Library.self, from: Data(#"{"format":7}"#.utf8))
+        XCTAssertEqual(old.activeStepChoices.count, 5)
+        XCTAssertEqual(StepChoice(name: "  ", minutes: 0, colour: "teal").cleaned().name, "Step")
     }
 }

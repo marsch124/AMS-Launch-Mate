@@ -2422,6 +2422,8 @@ private struct PlanEditor: View {
     @State private var stepIconFor: String?   // 0.42: the step whose icon pop-up is open
     @State private var soundChoice: String   // 0.42: "none", "spotify" or a sound id
     @State private var trying = false   // 0.42: Listen is playing the sound
+    @State private var pickingStep = false   // 0.44: the ready-made steps pop-up
+    @State private var editingChoices = false   // 0.44: the sheet that changes the ready-made steps
     let isNew: Bool
 
     init(model: AppModel, plan: TimerPlan, isNew: Bool) {
@@ -2449,19 +2451,19 @@ private struct PlanEditor: View {
                     .accessibilityIdentifier("planName")
             }
             // 0.42: the plan's own icon — shown on this page, in the bar and in the rocket's menu.
-            ColourField("Icon (on this page, in the bar and in the rocket's menu)", draft.icon, Palette.plans) {
+            ColourField("Icon (on this page, in the bar and in the rocket's menu)", draft.icon, Self.iconTint) {
                 Button { pickingIcon = true } label: {
                     Label(draft.icon == TimerPlan.plainSymbol ? "Choose an icon" : "Change icon", systemImage: draft.icon)
                 }
-                .buttonStyle(.bordered).accessibilityIdentifier("planIconButton")
+                .buttonStyle(.bordered).tint(Self.iconTint).accessibilityIdentifier("planIconButton")
                 .popover(isPresented: $pickingIcon, arrowEdge: .bottom) {
                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(34), spacing: 4), count: 6), spacing: 4) {
                         ForEach(TimerPlan.symbols, id: \.self) { s in
                             let on = draft.icon == s
                             Button { draft.symbol = s == TimerPlan.plainSymbol ? "" : s; pickingIcon = false } label: {
                                 Image(systemName: s).font(.system(size: 16)).frame(width: 34, height: 30)
-                                    .foregroundStyle(on ? Color.white : Palette.plans)
-                                    .background(RoundedRectangle(cornerRadius: 6).fill(on ? Palette.plans : Palette.plans.opacity(0.10)))
+                                    .foregroundStyle(on ? Color.white : Self.iconTint)
+                                    .background(RoundedRectangle(cornerRadius: 6).fill(on ? Self.iconTint : Self.iconTint.opacity(0.12)))
                             }
                             .buttonStyle(.plain).help(s == TimerPlan.plainSymbol ? "No icon of its own" : s)
                             .accessibilityIdentifier("planIcon-\(s)")
@@ -2519,8 +2521,9 @@ private struct PlanEditor: View {
                 Text("Steps").font(.caption.weight(.semibold)).foregroundStyle(Palette.plans)
                 Text("\(draft.steps.count) · \(draft.totalMinutes) min in all").font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button { draft.steps.append(.init(name: "", minutes: 5, colour: "violet")) } label: { Label("Add step", systemImage: "plus") }
+                Button { pickingStep = true } label: { Label("Add step", systemImage: "plus") }
                     .buttonStyle(.bordered).controlSize(.small).accessibilityIdentifier("planAddStep")
+                    .popover(isPresented: $pickingStep, arrowEdge: .bottom) { stepPicker }
             }
             ScrollView {
                 VStack(spacing: 4) {
@@ -2535,7 +2538,7 @@ private struct PlanEditor: View {
             if draft.steps.isEmpty {
                 Text("Add at least one step — a plan without steps cannot be saved.").font(.caption).foregroundStyle(.red)
             }
-            Text("Drag ≡ to change the order. The colour and icon show beside the time in the menu bar during that step; both follow the name (Work green laptop, Pause blue cup, Prepare pink list, Clean up gold box) until you pick your own. 1 min on: a soft sound and \"One minute left\" before that step ends.")
+            Text("Drag ≡ to change the order. The colour and icon show beside the time in the menu bar during that step; both follow the name (Work green laptop, Pause blue cup, Movement pink walker, Prepare orange list, Clean up orange box) until you pick your own. 1 min on: a soft sound and \"One minute left\" before that step ends.")
                 .font(.caption).foregroundStyle(.secondary)
             HStack(spacing: 12) {
                 ColourSquare("speaker.wave.2.fill", Palette.colour(named: "green"))
@@ -2552,6 +2555,50 @@ private struct PlanEditor: View {
         .padding(14)
         .frame(width: 640)
         .onPreferenceChange(StepFrames.self) { frames = $0 }
+        .sheet(isPresented: $editingChoices) { StepChoicesEditor(model: model) }
+    }
+
+    /// 0.44: the gold of the icon field — its own colour, not the page's plum.
+    static let iconTint = Palette.colour(named: "amber")
+
+    /// 0.44: "Add step" — his ready-made steps (one click adds one), an empty own step, and the way to change the list.
+    private var stepPicker: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if model.library.activeStepChoices.isEmpty {
+                Text("No ready-made steps yet").font(.caption).foregroundStyle(.secondary)
+            } else {
+                Text("Click a step to add it").font(.caption.weight(.semibold)).foregroundStyle(Palette.plans)
+            }
+            ScrollView { VStack(alignment: .leading, spacing: 6) {
+            ForEach(model.library.activeStepChoices) { c in
+                let tint = Palette.colour(named: c.colour)
+                Button { draft.steps.append(c.step()) } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: TimerPlan.stepSymbol(forName: c.name)).font(.system(size: 14)).foregroundStyle(tint)
+                            .frame(width: 26, height: 22)
+                            .background(RoundedRectangle(cornerRadius: 5).fill(tint.opacity(0.14)))
+                        Text(c.name).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
+                        Spacer(minLength: 12)
+                        Text("\(c.minutes) min").monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    .frame(width: 200).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("planPickStep-\(c.name)")
+            }
+            } }
+            .frame(maxHeight: 320).fixedSize(horizontal: false, vertical: model.library.activeStepChoices.count <= 10)
+            Divider()
+            Button { draft.steps.append(.init(name: "", minutes: 5, colour: "violet")); pickingStep = false } label: {
+                Label("Own step", systemImage: "square.and.pencil")
+            }
+            .buttonStyle(.borderless).accessibilityIdentifier("planOwnStep")
+            // The pop-up closes first; the sheet opens a moment later (both at once can drop the sheet).
+            Button { pickingStep = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { editingChoices = true } } label: {
+                Label("Change these steps…", systemImage: "slider.horizontal.3")
+            }
+            .buttonStyle(.borderless).accessibilityIdentifier("planEditChoices")
+        }
+        .padding(10)
     }
 
     @ViewBuilder private func stepRow(_ step: Binding<TimerPlan.Step>) -> some View {
@@ -2608,7 +2655,7 @@ private struct PlanEditor: View {
             // a colour picked by hand stays until the name changes again.
             TextField("Step name", text: Binding(get: { step.wrappedValue.name }, set: { new in
                 step.wrappedValue.name = new
-                if let c = TimerPlan.colour(forName: new) { step.wrappedValue.colour = c }
+                if let c = TimerPlan.colour(forName: new, choices: model.library.stepChoices) { step.wrappedValue.colour = c }
             })).textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("planStepName-\(n)")
             // Hands each typed digit over at once, so Save right after typing keeps it.
@@ -2617,20 +2664,13 @@ private struct PlanEditor: View {
                 .textFieldStyle(.roundedBorder).frame(width: 46)
                 .multilineTextAlignment(.trailing)
                 .accessibilityIdentifier("planStepMinutes-\(n)")
-            Stepper("", value: step.minutes, in: 1...600).labelsHidden()
             Text("min").font(.callout).foregroundStyle(.secondary)
             Toggle(isOn: step.warn) { Label("1 min", systemImage: step.wrappedValue.warn ? "bell.fill" : "bell.slash") }
                 .toggleStyle(.button).controlSize(.small)
                 .help("A soft sound and \"One minute left\" one minute before this step ends")
                 .disabled(step.wrappedValue.minutes <= 1)   // a 1-minute step has no "last minute" to warn about
                 .accessibilityIdentifier("planStepWarn-\(n)")
-            Picker("", selection: step.colour) {
-                ForEach(TimerPlan.colours, id: \.self) { c in
-                    Label { Text(TimerPlan.colourWord(c)) } icon: { Image(nsImage: Self.dot(c)) }.tag(c)
-                }
-            }
-            .labelsHidden().frame(width: 110).tint(Palette.colour(named: step.wrappedValue.colour))
-            .accessibilityIdentifier("planStepColour-\(n)")
+            StepColourDots(colour: step.colour).accessibilityIdentifier("planStepColour-\(n)")
             Button { draft.steps.removeAll { $0.id == id } } label: { Label("Take out", systemImage: "minus.circle") }
                 .buttonStyle(.borderless).controlSize(.small)
                 .accessibilityIdentifier("planStepRemove-\(n)")
@@ -2640,15 +2680,6 @@ private struct PlanEditor: View {
         .background(GeometryReader { g in Color.clear.preference(key: StepFrames.self, value: [id: g.frame(in: .named("steps"))]) })
         .offset(y: dragging == id ? dragOffset : 0)
         .zIndex(dragging == id ? 1 : 0)
-    }
-
-    /// A dot in the colour, not drawn as a grey template (the Mac's pop-up menus grey out plain symbols).
-    static func dot(_ colour: String) -> NSImage {
-        let base = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)
-        let cfg = NSImage.SymbolConfiguration(paletteColors: [Palette.nsColour(named: colour) ?? .systemOrange])
-        let img = base?.withSymbolConfiguration(cfg) ?? NSImage()
-        img.isTemplate = false
-        return img
     }
 
     /// 0.40: the window's plan stays as it was saved; what you see becomes a new plan (same name → "… copy").
@@ -2672,6 +2703,86 @@ private struct PlanEditor: View {
             trying = false
             NotificationCenter.default.post(name: Notification.Name("runningPlanSaved"), object: p)   // 0.43: AppDelegate applies it
         }
+        dismiss()
+    }
+}
+
+/// 0.44: the six step colours as dots to click (was a menu); the chosen one has a ring.
+private struct StepColourDots: View {
+    @Binding var colour: String
+    var body: some View {
+        HStack(spacing: 1) {
+            ForEach(TimerPlan.colours, id: \.self) { c in
+                Button { colour = c } label: {
+                    Circle().fill(Palette.colour(named: c)).frame(width: 13, height: 13)
+                        .padding(2.5)
+                        .overlay(Circle().stroke(colour == c ? Color.primary : Color.clear, lineWidth: 1.5))
+                }
+                .buttonStyle(.plain)
+                .help(TimerPlan.colourWord(c))
+                .accessibilityLabel(TimerPlan.colourWord(c))
+            }
+        }
+    }
+}
+
+/// 0.44: change the ready-made steps the plan editor offers (name, minutes, colour; add, take out). Cancel / Save.
+private struct StepChoicesEditor: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: [StepChoice]
+    @State private var original: [StepChoice]   // as the sheet opened (kept when the window redraws): only what he changed is written (a sync meanwhile is kept)
+
+    init(model: AppModel) {
+        self.model = model
+        let now = model.library.activeStepChoices
+        _original = State(initialValue: now)
+        _draft = State(initialValue: now)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label("Ready-made steps", systemImage: "list.bullet.rectangle")
+                    .font(.title3.bold()).foregroundStyle(Palette.plans)
+                Spacer()
+                Button { draft.append(StepChoice(name: "", minutes: 5, colour: "violet")) } label: { Label("Add step", systemImage: "plus") }
+                    .buttonStyle(.bordered).controlSize(.small).accessibilityIdentifier("choiceAdd")
+            }
+            Text("These come up under Add step in every focus plan, on all your Macs. Plans you made keep their own steps.")
+                .font(.caption).foregroundStyle(.secondary)
+            ScrollView { VStack(spacing: 6) {
+            ForEach($draft) { $c in
+                let n = (draft.firstIndex { $0.id == c.id } ?? 0) + 1
+                HStack(spacing: 8) {
+                    Image(systemName: TimerPlan.stepSymbol(forName: c.name)).font(.system(size: 14))
+                        .foregroundStyle(Palette.colour(named: c.colour)).frame(width: 26, height: 24)
+                        .background(RoundedRectangle(cornerRadius: 5).fill(Palette.colour(named: c.colour).opacity(0.14)))
+                    TextField("Step name", text: $c.name).textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("choiceName-\(n)")
+                    TextField("", text: Binding(get: { String(c.minutes) },
+                                                set: { if let v = Int($0.filter(\.isNumber).prefix(3)) { c.minutes = min(600, max(1, v)) } }))
+                        .textFieldStyle(.roundedBorder).frame(width: 46).multilineTextAlignment(.trailing)
+                        .accessibilityIdentifier("choiceMinutes-\(n)")
+                    Text("min").font(.callout).foregroundStyle(.secondary)
+                    StepColourDots(colour: $c.colour)
+                    Button { draft.removeAll { $0.id == c.id } } label: { Label("Take out", systemImage: "minus.circle") }
+                        .buttonStyle(.borderless).controlSize(.small).accessibilityIdentifier("choiceRemove-\(n)")
+                }
+            }
+            } }
+            .frame(maxHeight: 400).fixedSize(horizontal: false, vertical: draft.count <= 10)
+            if draft.isEmpty {
+                Text("No ready-made steps: Add step then only offers an own step.").font(.caption).foregroundStyle(.secondary)
+            }
+            SheetFooter(tint: Palette.plans, saveID: "saveChoices", onSave: save, onCancel: { dismiss() })
+        }
+        .padding(14)
+        .frame(width: 520)
+    }
+
+    private func save() {
+        model.save(stepChoices: draft.map { $0.cleaned() }, from: original)
         dismiss()
     }
 }

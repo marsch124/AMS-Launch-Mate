@@ -106,14 +106,15 @@ enum GuideData {
         ]),
         GuidePart(title: "Focus timer", symbol: "list.number", colour: Palette.plans, picture: "guide-plans", lines: [
             GuideLine(1, "Settings › Focus timer lists your plans; Hyper B opens it. The round ▶ starts a plan, a click on it opens it to change."),
-            GuideLine(2, "Each step has a name, minutes and a colour; drag ≡ to change the order."),
+            GuideLine(2, "Each step has a name, minutes and a colour (click a dot); drag ≡ to change the order."),
+            GuideLine("Add step offers your ready-made steps (Prepare 5, Work 25, Pause 3, Movement 2, Clean up 5) and an own step; \"Change these steps…\" changes the list."),
             GuideLine("Each plan can have its own icon (shown here, in the bar and in the rocket's menu) and Spotify music."),
-            GuideLine("Each step has an icon too, picked by its name (Work laptop, Pause cup, Prepare list, Clean up box); click it to choose another."),
+            GuideLine("Each step has an icon too, picked by its name (Work laptop, Pause cup, Movement walker, Prepare list, Clean up box); click it to choose another."),
             GuideLine("While a step runs, its icon sits between the rocket and the time in the menu bar, in the step's colour."),
             GuideLine("Sound while it runs: Nothing, a Spotify playlist (paste its link), or Waves, Rain, White, Pink or Brown noise with a volume slider and Listen."),
             GuideLine("The sound starts with the plan and stops when it ends or you stop it."),
             GuideLine("Quiet during breaks (on by itself): the sound or Spotify stops in Pause, Break or Rest steps and comes back with the next step."),
-            GuideLine("The colour follows the name: Work green, Pause blue, Prepare pink, Clean up gold; pick another if you like."),
+            GuideLine("The colour follows the name, as in your ready-made steps (Work green, Pause blue, Movement pink, Prepare and Clean up orange); pick another if you like."),
             GuideLine("Typing focus or plan, or the plan's name, in the bar shows a line \"Focus: name\"; Return starts it."),
             GuideLine("The rocket counts down the step that runs, in that step's colour, then the next step starts by itself."),
             GuideLine("A sound plays and a voice says the new step, such as \"Work, 25 minutes\" (a switch in the plan turns the voice off)."),
@@ -307,7 +308,7 @@ enum GuideData {
         GuideSign(sample: .words("⌘F", .secondary), meaning: "In Settings: jumps to Search all snippets."),
         GuideSign(sample: .words("N", .secondary), meaning: "In Settings: N or ⌘N opens the New sheet of the page you are on (not while typing in a box — then ⌘N)."),
         GuideSign(sample: .words("⌘1", .secondary), meaning: "At the left of a line in a Settings list: that key opens the line, like a click. Beside a page name while ⌘ is held (pages without a list): that key opens the page."),
-        GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group."),
+        GuideSign(sample: .dot(Palette.colour(named: "magenta")), meaning: "A coloured dot: a snippet group, or a colour to pick for a focus step; a ring around it = the one chosen."),
         GuideSign(sample: .words("off", .secondary), meaning: "Grey on a group in Settings › Snippets: the group is switched off and types nothing; Edit group switches it on."),
         GuideSign(sample: .words("bar only", .secondary), meaning: "A snippet that is found in the bar but never typed by a keyword."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.colour(named: "green")), meaning: "Green tick: allowed, copied, sent, done or in step with iCloud."),
@@ -352,6 +353,24 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.44", date: "17 December 2026", sections: [
+            ("New", [
+                "Ready-made steps: Add step in a focus plan now opens a list — Prepare 5 min orange, Work 25 green, Pause 3 blue, Movement 2 pink, Clean up 5 orange. One click adds that step; the list stays open so you can add several. Before: Add step always added an empty violet step.",
+                "\"Own step\" at the bottom of the list still adds an empty step to fill in yourself.",
+                "\"Change these steps…\" opens the list to change it: name, minutes and colour of each, Add step, Take out; Cancel or Save. The list is shared through iCloud with your other Macs. Plans you already made keep their own steps.",
+                "A Pause (or Break, Rest) added from the list has the one-minute warning on.",
+            ]),
+            ("Changed", [
+                "Step colour: six coloured dots to click, the chosen one with a ring. Before: a menu, where every dot looked green.",
+                "Minutes: just the box to type in. Before: the box plus small up and down arrows.",
+                "The plan's icon field is gold now. Before: plum, the same as the page.",
+                "The colour that follows a typed name: Prepare and Clean up orange (before pink and gold), new: Movement pink with a walking figure; Work green and Pause blue as before. A ready-made step you changed wins: name it and it takes your colour.",
+            ]),
+            ("Not changed", [
+                "Your Deep work plan keeps its steps and colours (Prepare pink, Clean up gold) until you change them.",
+                "File format 8: a Launch Mate older than 0.44 on another Mac stops syncing until it is updated.",
+            ]),
+        ]),
         Release(version: "0.43", date: "17 December 2026", sections: [
             ("New", [
                 "Quiet during breaks: while a step named Pause, Break or Rest runs (also \"Short break\" or \"Long pause\"), the plan's sound goes quiet — a background sound stops, Spotify pauses. When the next step begins, the sound comes back (Spotify plays on where it stopped). Before: the sound played through the breaks.",

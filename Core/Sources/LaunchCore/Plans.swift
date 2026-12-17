@@ -97,6 +97,7 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         if n.hasPrefix("pause") || n.hasPrefix("break") || n.hasPrefix("rest") { return "cup.and.saucer" }
         if n.hasPrefix("prep") { return "checklist" }
         if n.hasPrefix("clean") || n.hasPrefix("tidy") { return "archivebox" }
+        if n.hasPrefix("move") || n.hasPrefix("stretch") || n.hasPrefix("walk") { return "figure.walk" }
         return "timer"
     }
 
@@ -152,14 +153,19 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         switch name { case "magenta": return "Pink"; case "amber": return "Gold"; default: return name.capitalized }
     }
 
-    /// 0.40.1 (his colours): a step's colour from its name — Work green, Pause blue, Prepare pink, Clean up gold.
-    /// nil = no rule for that name (the colour stays as it is).
-    public static func colour(forName name: String) -> String? {
+    /// 0.40.1 (his colours), 0.44 (his new ones): a step's colour from its name.
+    /// A ready-made step with exactly that name gives its colour; else Work green, Pause blue, Movement pink,
+    /// Prepare orange, Clean up orange. nil = no rule for that name (the colour stays as it is).
+    public static func colour(forName name: String, choices: [StepChoice] = StepChoice.starters) -> String? {
         let n = Match.plain(name).trimmingCharacters(in: .whitespaces)
+        if let c = choices.first(where: { $0.removedAt == nil && Match.plain($0.name).trimmingCharacters(in: .whitespaces) == n && !n.isEmpty }) {
+            return c.colour
+        }
         if n.hasPrefix("work") || n.hasPrefix("focus") { return "green" }
         if n.hasPrefix("pause") || n.hasPrefix("break") || n.hasPrefix("rest") { return "blue" }
-        if n.hasPrefix("prep") { return "magenta" }
-        if n.hasPrefix("clean") || n.hasPrefix("tidy") { return "amber" }
+        if n.hasPrefix("move") || n.hasPrefix("stretch") || n.hasPrefix("walk") { return "magenta" }
+        if n.hasPrefix("prep") { return "orange" }
+        if n.hasPrefix("clean") || n.hasPrefix("tidy") { return "orange" }
         return nil
     }
 
@@ -250,6 +256,52 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
             return s
         }
         return p
+    }
+}
+
+/// 0.44: a ready-made step to pick in the plan editor (Prepare 5, Work 25 …). His own list, shared through iCloud.
+public struct StepChoice: Codable, Identifiable, Equatable, SyncRecord {
+    public var id: String
+    public var name: String
+    public var minutes: Int
+    public var colour: String
+    public var removedAt: Date?
+    public var changedAt: Date?
+
+    public init(id: String = UUID().uuidString, name: String, minutes: Int, colour: String) {
+        self.id = id; self.name = name; self.minutes = minutes; self.colour = colour
+    }
+    enum CodingKeys: String, CodingKey { case id, name, minutes, colour, removedAt, changedAt }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.get(.id, UUID().uuidString)
+        name = try c.get(.name, "Step")
+        minutes = try c.get(.minutes, 5)
+        colour = try c.get(.colour, "orange")
+        removedAt = try c.decodeIfPresent(Date.self, forKey: .removedAt)
+        changedAt = try c.decodeIfPresent(Date.self, forKey: .changedAt)
+    }
+
+    /// His five (17 Dec 2026). Same ids on every Mac, stamped 1970, so a change on one Mac always wins.
+    public static let starters: [StepChoice] = [
+        ("step-prepare", "Prepare", 5, "orange"), ("step-work", "Work", 25, "green"), ("step-pause", "Pause", 3, "blue"),
+        ("step-movement", "Movement", 2, "magenta"), ("step-clean-up", "Clean up", 5, "orange"),
+    ].map { var c = StepChoice(id: $0.0, name: $0.1, minutes: $0.2, colour: $0.3); c.changedAt = Date(timeIntervalSince1970: 0); return c }
+
+    /// The step it puts into a plan: a new id; a break (Pause, Break, Rest) gets the one-minute warning.
+    public func step() -> TimerPlan.Step {
+        TimerPlan.Step(name: name, minutes: min(600, max(1, minutes)), colour: TimerPlan.colours.contains(colour) ? colour : "orange",
+                       warn: TimerPlan.isBreak(name) && minutes > 1)
+    }
+
+    /// What the list editor saves: name trimmed (empty → "Step"), minutes 1…600, unknown colour → orange.
+    public func cleaned() -> StepChoice {
+        var c = self
+        c.name = c.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if c.name.isEmpty { c.name = "Step" }
+        c.minutes = min(600, max(1, c.minutes))
+        if !TimerPlan.colours.contains(c.colour) { c.colour = "orange" }
+        return c
     }
 }
 

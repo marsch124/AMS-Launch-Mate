@@ -350,6 +350,26 @@ final class AppModel: ObservableObject {
             else { lib.plans.append(plan) }
         }
     }
+    /// 0.44: the ready-made steps as the list editor left them. Only what he changed against `original` (the list
+    /// when the sheet opened) is written: taken out → removed, changed → replaced, new → added. A change another Mac
+    /// synced in meanwhile stays.
+    func save(stepChoices list: [StepChoice], from original: [StepChoice]) {
+        change { lib in
+            let keep = Set(list.map(\.id))
+            for o in original where !keep.contains(o.id) {
+                if let i = lib.stepChoices.firstIndex(where: { $0.id == o.id }) { lib.stepChoices[i].removedAt = Date() }
+            }
+            for c in list where original.first(where: { $0.id == c.id }) != c {
+                if let i = lib.stepChoices.firstIndex(where: { $0.id == c.id }) {
+                    var r = lib.stepChoices[i]; r.name = c.name; r.minutes = c.minutes; r.colour = c.colour; r.removedAt = nil
+                    lib.stepChoices[i] = r
+                } else { lib.stepChoices.append(c) }
+            }
+            // Keep the order he sees.
+            let order = Dictionary(uniqueKeysWithValues: list.enumerated().map { ($1.id, $0) })
+            lib.stepChoices.sort { (order[$0.id] ?? Int.max) < (order[$1.id] ?? Int.max) }
+        }
+    }
     func setRemoved(_ removed: Bool, plan id: String) {
         change { lib in if let i = lib.plans.firstIndex(where: { $0.id == id }) { lib.plans[i].removedAt = removed ? Date() : nil } }
     }
