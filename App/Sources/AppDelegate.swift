@@ -876,6 +876,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         bar.flash((replaced ? "Plan replaced: " : "Plan started: ") + "\(plan.name) — \(plan.steps[0].name) \(plan.steps[0].minutes) min")
         // 0.42: the plan's music. A replaced plan's music stops first, unless the new plan has music of its own.
         // A background sound (made by the app) or nothing ends any earlier plan's Spotify music.
+        BackgroundSound.onLost = { [weak self] in self?.musicProblem("Sound: the sound stopped and could not start again") }
         if !BackgroundSound.playForPlan(AppModel.isDemo ? nil : plan.soundID, volume: plan.volume) {
             musicProblem("Sound: the Mac has no sound output right now")
         }
@@ -1001,7 +1002,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateCountdown()
         // 0.42: its background sound stopped with the app — it comes back (Spotify kept playing by itself).
         // Taken from this Mac's settings, so it does not wait for iCloud to read the plans.
-        if !AppModel.isDemo { BackgroundSound.resumeForPlan() }
+        BackgroundSound.onLost = { [weak self] in self?.musicProblem("Sound: the sound stopped and could not start again") }
+        if !AppModel.isDemo, !BackgroundSound.resumeForPlan() { musicProblem("Sound: the Mac has no sound output right now") }
     }
 
     /// 0.19: timers kept in timers.json come back at start; one that ended while the app was closed (less than

@@ -2660,13 +2660,14 @@ private struct PlanEditor: View {
     private func save() {
         guard TimerPlan.musicValue(draft.music) != nil else { return }   // 0.42: the red line says why
         let p = draft.cleaned()
-        // 0.42: the plan that runs now plays its new sound and volume at once (Spotify changes count from its next start).
-        if !isNew, model.planRun?.planID == p.id, !p.isSpotify, !AppModel.isDemo {
+        guard !p.steps.isEmpty else { return }
+        model.save(plan: p)
+        // 0.42: the plan that runs now plays its new sound and volume at once (none for Spotify or Nothing;
+        // a new Spotify playlist counts from its next start).
+        if !isNew, model.planRun?.planID == p.id, !AppModel.isDemo {
             trying = false
             BackgroundSound.playForPlan(p.soundID, volume: p.volume)
         }
-        guard !p.steps.isEmpty else { return }
-        model.save(plan: p)
         dismiss()
     }
 }

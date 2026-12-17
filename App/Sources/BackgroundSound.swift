@@ -29,7 +29,13 @@ enum BackgroundSound {
         return play(p.id, volume: p.volume)
     }
     /// Try a sound in the plan window; `endTry` brings back the plan's own sound (or silence).
-    @discardableResult static func tryOut(_ id: String, volume: Int) -> Bool { play(id, volume: volume) }
+    @discardableResult static func tryOut(_ id: String, volume: Int) -> Bool {
+        if play(id, volume: volume) { return true }
+        endTry()   // did not start: the plan's own sound comes back
+        return false
+    }
+    /// Told when a sound stopped and could not start again (after a wake or another output).
+    static var onLost: (() -> Void)?
     static func endTry() { if let p = planSound { play(p.id, volume: p.volume) } else { stop() } }
 
     /// AirPods on or off, another output, or the Mac waking up stops the engine: start the same sound again.
@@ -37,11 +43,20 @@ enum BackgroundSound {
     private static func watch() {
         guard !watching else { return }
         watching = true
-        let again: (Notification) -> Void = { _ in
-            DispatchQueue.main.async { if let id = playing { play(id, volume: volumeNow) } }
+        func again() {
+            guard let id = playing else { return }
+            let v = volumeNow
+            if play(id, volume: v) { return }
+            // The output may need a moment (just woke, AirPods connecting): once more after 2 s, then say so.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                guard engine == nil, planSound != nil || id == playing else { return }
+                if !play(id, volume: v) { onLost?() }
+            }
         }
-        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main, using: again)
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main, using: again)
+        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { n in
+            if let e = n.object as? AVAudioEngine, e === engine { again() }   // only our engine that plays now
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in again() }
     }
 
     /// Plays sound `id` (from `TimerPlan.sounds`) at `volume` 5…100; a sound already playing is replaced.
