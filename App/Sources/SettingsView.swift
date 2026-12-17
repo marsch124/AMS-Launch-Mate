@@ -2670,7 +2670,7 @@ private struct PlanEditor: View {
         // a new Spotify playlist counts from its next start).
         if !isNew, model.planRun?.planID == p.id, !AppModel.isDemo {
             trying = false
-            BackgroundSound.playForPlan(p.soundID, volume: p.volume)
+            NotificationCenter.default.post(name: Notification.Name("runningPlanSaved"), object: p)   // 0.43: AppDelegate applies it
         }
         dismiss()
     }

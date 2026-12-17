@@ -139,6 +139,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         model.moveFocusColoursOnce()   // 0.40.1
         model.renameFocusKeyOnce()   // 0.41
         // 0.40: the Start button on Settings › Timer plans.
+        NotificationCenter.default.addObserver(self, selector: #selector(runningPlanSaved(_:)), name: Notification.Name("runningPlanSaved"), object: nil)   // 0.43
         NotificationCenter.default.addObserver(forName: Notification.Name("startPlan"), object: nil, queue: .main) { [weak self] note in
             guard let id = note.object as? String else { return }
             MainActor.assumeIsolated {
@@ -889,8 +890,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// 0.43: Spotify music waiting for the first step that is not a break (the plan began with one).
-    private var pendingSpotify: String?
+    /// 0.43: Spotify music waiting for the first step that is not a break (the plan began with one). Kept over a quit.
+    private var pendingSpotify: String? {
+        get { UserDefaults.standard.string(forKey: "planMusicPending") }
+        set { UserDefaults.standard.set(newValue, forKey: "planMusicPending") }
+    }
+
+    /// 0.43: the plan that runs now was saved: its sound, volume and "quiet during breaks" apply at once.
+    @objc private func runningPlanSaved(_ n: Notification) {
+        guard var run = model.planRun, let p = n.object as? TimerPlan, p.id == run.planID else { return }
+        run.quietInBreaks = p.quietInBreaks
+        model.planRun = run
+        PlanKeeper.save(run)
+        if !BackgroundSound.playForPlan(p.soundID, volume: p.volume, quiet: run.quietNow) {
+            musicProblem("Sound: the Mac has no sound output right now")
+        }
+        applyQuiet(run)
+    }
 
     /// 0.43: quiet during a break step, sound back after it — for the made sounds and for Spotify.
     private func applyQuiet(_ run: PlanRun?) {
@@ -1032,10 +1048,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 0.42: its background sound stopped with the app — it comes back (Spotify kept playing by itself).
         // Taken from this Mac's settings, so it does not wait for iCloud to read the plans.
         BackgroundSound.onLost = { [weak self] in self?.musicProblem("Sound: the sound stopped and could not start again") }
-        // 0.43: in a break it stays quiet (and Spotify paused) until the next step.
+        // 0.43: in a break it stays quiet (and Spotify paused) until the next step; else the sound and Spotify play on.
         if AppModel.isDemo {}
-        else if a.run.quietNow { BackgroundSound.playForPlan(BackgroundSound.keptSound?.id, volume: BackgroundSound.keptSound?.volume ?? 40, quiet: true); Spotify.hush() }
-        else if !AppModel.isDemo, !BackgroundSound.resumeForPlan() { musicProblem("Sound: the Mac has no sound output right now") }
+        else if a.run.quietNow {
+            if let k = BackgroundSound.keptSound { BackgroundSound.playForPlan(k.id, volume: k.volume, quiet: true) }
+            Spotify.hush()
+        } else {
+            if !BackgroundSound.resumeForPlan() { musicProblem("Sound: the Mac has no sound output right now") }
+            if let uri = pendingSpotify { pendingSpotify = nil; Spotify.play(uri) { [weak self] why in self?.musicProblem(why) } }
+            else { Spotify.unhush() }
+        }
     }
 
     /// 0.19: timers kept in timers.json come back at start; one that ended while the app was closed (less than

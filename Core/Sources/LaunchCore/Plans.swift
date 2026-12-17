@@ -264,11 +264,11 @@ public struct PlanRun: Codable, Equatable {
     public var stepEnd: Date
     /// 0.39: the step whose one-minute warning was given (so it comes once).
     public var warnedIndex: Int?
-    /// 0.43: the plan's "quiet in breaks" when it started (nil in a run saved by 0.42 = off).
+    /// 0.43: the plan's "quiet in breaks" when it started (nil in a run saved by 0.42 = on, like every plan).
     public var quietInBreaks: Bool?
 
     /// 0.43: the sound should be quiet now (a break step of a plan that wants it).
-    public var quietNow: Bool { (quietInBreaks ?? false) && TimerPlan.isBreak(step.name) }
+    public var quietNow: Bool { (quietInBreaks ?? true) && TimerPlan.isBreak(step.name) }
 
     public init(plan: TimerPlan, now: Date) {
         planID = plan.id; name = plan.name; steps = plan.steps; speak = plan.speak

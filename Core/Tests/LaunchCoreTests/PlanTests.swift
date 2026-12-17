@@ -143,7 +143,8 @@ final class PlanTests: XCTestCase {
         var run = PlanRun(plan: starter, now: Date())
         XCTAssertFalse(run.quietNow)   // Prepare
         run.index = 2; XCTAssertTrue(run.quietNow)   // Pause
-        run.quietInBreaks = nil; XCTAssertFalse(run.quietNow)   // a run saved by 0.42
+        run.quietInBreaks = nil; XCTAssertTrue(run.quietNow)   // a run saved by 0.42: on, like every plan
+        run.quietInBreaks = false; XCTAssertFalse(run.quietNow)
         let old = try! JSONDecoder().decode(TimerPlan.self, from: Data(#"{"id":"x","name":"Old","steps":[]}"#.utf8))
         XCTAssertTrue(old.quietInBreaks)
         p.symbol = "brain.head.profile"

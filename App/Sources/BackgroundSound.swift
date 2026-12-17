@@ -72,7 +72,7 @@ enum BackgroundSound {
             if play(id, volume: v) { return }
             // The output may need a moment (just woke, AirPods connecting): once more after 2 s, then say so.
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                guard engine == nil, planSound != nil || id == playing else { return }
+                guard engine == nil, !hushed, planSound != nil || id == playing else { return }
                 if !play(id, volume: v) { onLost?() }
             }
         }
