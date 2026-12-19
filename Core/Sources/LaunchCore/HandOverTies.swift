@@ -193,7 +193,7 @@ public enum ReceivedFiles {
         let time = f.string(from: date)
         if cal.isDate(date, inSameDayAs: now) { return "Today " + time }
         if let y = cal.date(byAdding: .day, value: -1, to: now), cal.isDate(date, inSameDayAs: y) { return "Yesterday " + time }
-        f.dateFormat = "d MMM HH:mm"
+        f.dateFormat = "yyyy-MM-dd HH:mm"
         return f.string(from: date)
     }
 

@@ -139,6 +139,9 @@ final class RulesTests: XCTestCase {
         let r = Placeholders.render("{date:yyyy-MM-dd} / {date +1d:yyyy-MM-dd} / {date -1M +2y:yyyy-MM} / {time +30m:HH:mm}",
                                     now: now, locale: us, calendar: cal, timeZone: utc)
         XCTAssertEqual(r.text, "2026-12-02 / 2026-12-03 / 2028-11 / 08:30")
+        let tz = TimeZone(identifier: "Europe/Stockholm")!
+        let iso = Placeholders.render("{date} {date:long} {datetime}", now: now, locale: Locale(identifier: "sv_SE"), timeZone: tz).text
+        XCTAssertTrue(iso.hasPrefix(Placeholders.render("{date:yyyy-MM-dd}", now: now, timeZone: tz).text + " "), iso)   // always 2026-12-15
         XCTAssertEqual(Placeholders.render("{date +1x}", now: now).text, "{date +1x}")   // not understood: left alone
     }
 

@@ -40,11 +40,12 @@ public enum Dates {
     private static func month(_ d: Date, _ cal: Calendar) -> Int { cal.component(.month, from: d) }
     private static func year(_ d: Date, _ cal: Calendar) -> Int { cal.component(.year, from: d) }
 
+    static func iso(_ d: Date, _ cal: Calendar) -> String { String(format: "%04d-%02d-%02d", year(d, cal), month(d, cal), day(d, cal)) }
     static func long(_ d: Date, _ cal: Calendar) -> String {
-        "\(dayNames[weekday(d, cal)]) \(day(d, cal)) \(monthNames[month(d, cal) - 1]) \(year(d, cal))"
+        "\(dayNames[weekday(d, cal)]) \(iso(d, cal))"
     }
     static func short(_ d: Date, _ cal: Calendar, withYear: Bool = false) -> String {
-        "\(dayNames[weekday(d, cal)].prefix(3)) \(day(d, cal)) \(monthNames[month(d, cal) - 1].prefix(3))" + (withYear ? " \(year(d, cal))" : "")
+        "\(dayNames[weekday(d, cal)].prefix(3)) \(iso(d, cal))"
     }
     private static func count(_ n: Int, _ word: String) -> String { "\(n) \(word)\(n == 1 ? "" : "s")" }
 

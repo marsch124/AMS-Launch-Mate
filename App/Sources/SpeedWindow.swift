@@ -271,7 +271,7 @@ struct SpeedView: View {
                                 VStack(alignment: .leading, spacing: 1) {
                                     HStack(spacing: 6) {
                                         Image(systemName: mark(level).symbol).foregroundStyle(mark(level).colour).frame(width: 16)
-                                        Text(r.at.formatted(date: .abbreviated, time: .shortened)).font(.caption)
+                                        Text(r.at.formatted(.iso8601.year().month().day().dateSeparator(.dash)) + " " + r.at.formatted(date: .omitted, time: .shortened)).font(.caption)
                                         if !r.comment.isEmpty { Image(systemName: "text.bubble").font(.caption).foregroundStyle(blue) }
                                         Spacer()
                                         Text(String(format: "↓ %.1f   ↑ %.1f Mbit/s", r.downMbit, r.upMbit)).font(.caption.monospacedDigit())
@@ -340,7 +340,7 @@ private struct CommentSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Place and comment").font(.headline).foregroundStyle(blue)
-            Text(entry.at.formatted(date: .complete, time: .standard) + String(format: " · ↓ %.1f ↑ %.1f Mbit/s", entry.downMbit, entry.upMbit))
+            Text(entry.at.formatted(.iso8601.year().month().day().dateSeparator(.dash)) + " " + entry.at.formatted(date: .omitted, time: .standard) + String(format: " · ↓ %.1f ↑ %.1f Mbit/s", entry.downMbit, entry.upMbit))
                 .font(.caption).foregroundStyle(.secondary)
             if !entry.connection.isEmpty {
                 Text([entry.connection, entry.simPlan, entry.router.isEmpty ? "" : "router \(entry.router)", entry.publicIP.isEmpty ? "" : "public \(entry.publicIP)"]

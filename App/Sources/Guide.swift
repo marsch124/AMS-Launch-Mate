@@ -354,7 +354,21 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
-        Release(version: "0.46", date: "17 December 2026", sections: [
+        Release(version: "0.47", date: "2026-12-19", sections: [
+            ("Changed", [
+                "Every date is now written as 2026-12-15 (year-month-day).",
+                "Snippets: {date} gives 2026-12-15 (before: 15 Dec 2026); {date:long} and the other styles too; {datetime} gives 2026-12-15 14:30.",
+                "Date answers in the bar: \"Tuesday 2026-12-15 · week 51\" (before: Tuesday 15 December 2026); weeks and day counts the same.",
+                "Screenshot history: 2026-12-15 14:30 (before: 15 Dec 14:30).",
+                "Speed test history and its details: 2026-12-15 14:30.",
+                "What's new: every version's date as 2026-12-15.",
+            ]),
+            ("Not changed", [
+                "A snippet with your own pattern, like {date:d MMM}, keeps your pattern.",
+                "{time} stays 14:30.",
+            ]),
+        ]),
+        Release(version: "0.46", date: "2026-12-17", sections: [
             ("New", [
                 "Recent icons: with the search box empty, the icon pop-up shows the last 16 icons you picked first, then the usual ones. Before: only the usual 30. Recent icons are kept on this Mac.",
                 "Links and keys can have an icon of their own: open a link (Settings › Links) or a key (Settings › Keys) and use \"Change icon\" — the same search over all of Apple's icons. Before: a link showed a globe, folder or app sign by its kind, a key the sign of what it opens.",
@@ -366,7 +380,7 @@ enum GuideData {
                 "File format 9: a Launch Mate older than 0.46 on another Mac stops syncing until it is updated.",
             ]),
         ]),
-        Release(version: "0.45", date: "17 December 2026", sections: [
+        Release(version: "0.45", date: "2026-12-17", sections: [
             ("New", [
                 "Many more icons: the icon pop-up of a focus plan and of each step now has a search box over all of Apple's SF Symbols on this Mac (about 7,000). Type a word such as cup, run, book or heart; Apple's own search words count too (\"coffee\" finds the cup). Before: 30 icons to choose from.",
                 "With an empty search box the pop-up shows the 30 usual icons, as before.",
@@ -376,7 +390,7 @@ enum GuideData {
                 "\"By its name\" still gives a step back the icon from its name. Icons Apple keeps for its own products (iPhone, iCloud) are not offered.",
             ]),
         ]),
-        Release(version: "0.44", date: "17 December 2026", sections: [
+        Release(version: "0.44", date: "2026-12-17", sections: [
             ("New", [
                 "Ready-made steps: Add step in a focus plan now opens a list — Prepare 5 min orange, Work 25 green, Pause 3 blue, Movement 2 pink, Clean up 5 orange. One click adds that step; the list stays open so you can add several. Before: Add step always added an empty violet step.",
                 "\"Own step\" at the bottom of the list still adds an empty step to fill in yourself.",
@@ -394,7 +408,7 @@ enum GuideData {
                 "File format 8: a Launch Mate older than 0.44 on another Mac stops syncing until it is updated.",
             ]),
         ]),
-        Release(version: "0.43", date: "17 December 2026", sections: [
+        Release(version: "0.43", date: "2026-12-17", sections: [
             ("New", [
                 "Quiet during breaks: while a step named Pause, Break or Rest runs (also \"Short break\" or \"Long pause\"), the plan's sound goes quiet — a background sound stops, Spotify pauses. When the next step begins, the sound comes back (Spotify plays on where it stopped). Before: the sound played through the breaks.",
                 "It is on for every plan, also your own. To keep the sound during breaks, open the plan and switch off \"Quiet during breaks\" under Sound while it runs (the switch shows only when the plan has a sound).",
@@ -405,7 +419,7 @@ enum GuideData {
                 "Skip and Stop work as before: Skip into a break goes quiet, Skip out of one brings the sound back; Stop ends the sound.",
             ]),
         ]),
-        Release(version: "0.42", date: "17 December 2026", sections: [
+        Release(version: "0.42", date: "2026-12-17", sections: [
             ("New", [
                 "Background sounds for each focus plan: open a plan and pick under \"Sound while it runs\": Waves, Rain, White noise, Pink noise or Brown noise. Launch Mate makes them itself — no internet, no Spotify. A slider sets how loud (5 to 100, starts at 40); Listen plays it right there, Stop ends it. The sound starts with the plan and stops when it ends or you stop it. If Launch Mate is quit while a plan runs, the sound comes back when it starts again.",
                 "Keys on every list: ⌘1 to ⌘9 on the first nine lines, then ⌥A to ⌥Z on lines 10 to 35 — in the bar and on every Settings list. Each line shows its key in grey. Before: only the bar's first nine lines and snippet search results had keys.",
@@ -430,7 +444,7 @@ enum GuideData {
                 "The shared file is format 7 (was 6): an older Launch Mate on another Mac stops writing to it until it gets 0.42, so it cannot drop the icons and music.",
             ]),
         ]),
-        Release(version: "0.41", date: "17 December 2026", sections: [
+        Release(version: "0.41", date: "2026-12-17", sections: [
             ("Changed", [
                 "Timer plans is now called Focus timer, your pick. Before: \"Timer plans\". The Settings page and its guide part say Focus timer.",
                 "A plan's line in the bar says \"Focus: Focus block\". Before: \"Plan: Focus block\". Typing focus finds it; plan still works too.",
@@ -443,7 +457,7 @@ enum GuideData {
                 "Your plans, their steps, colours, the weekly count and Hyper B itself work as before. Your plan Focus block keeps its name.",
             ]),
         ]),
-        Release(version: "0.40.1", date: "17 December 2026", sections: [
+        Release(version: "0.40.1", date: "2026-12-17", sections: [
             ("Changed", [
                 "Your colours: Work is green, Pause blue, Prepare pink and Clean up gold. Before: Work orange, Pause green, Prepare and Clean up blue. Your Focus block was recoloured for you (if you had not changed its colours yourself).",
                 "The colour menu says Pink and Gold (was Magenta and Amber). The order is now Green, Blue, Pink, Gold, Orange, Violet.",
@@ -454,7 +468,7 @@ enum GuideData {
                 "A new plan starts with Work 25 green and Pause 5 blue (with the one-minute warning); Add step starts violet until you name it.",
             ]),
         ]),
-        Release(version: "0.40", date: "17 December 2026", sections: [
+        Release(version: "0.40", date: "2026-12-17", sections: [
             ("Changed", [
                 "Hyper B now opens Settings › Timer plans, so you choose which plan to run. Before (0.39): Hyper B started Focus block at once. Your key was changed for you; it is called \"Timer plans\" in Settings › Keys.",
                 "Duplicate is gone from the plan window; Save as new does the same job in one step (below).",
@@ -465,13 +479,13 @@ enum GuideData {
                 "Save still keeps your changes in the plan you opened. New timer plan (or N) still makes a plan from scratch.",
             ]),
         ]),
-        Release(version: "0.39.1", date: "17 December 2026", sections: [
+        Release(version: "0.39.1", date: "2026-12-17", sections: [
             ("New", [
                 "Duplicate: open a timer plan and press Duplicate at the top right. A copy opens as a new plan, named \"Focus block copy\" (or copy 2, copy 3 … if that name is taken), with all its steps, colours, bells and the voice switch. Change it and press Save — or Cancel, and no copy is made. Before: a new plan always started from two steps, Work and Pause.",
                 "Changes you made but did not save in the plan you copy go into the copy, not into that plan.",
             ]),
         ]),
-        Release(version: "0.39", date: "17 December 2026", sections: [
+        Release(version: "0.39", date: "2026-12-17", sections: [
             ("New", [
                 "Hyper B starts your Focus block at once (Caps Lock + B when Caps Lock is your Hyper key, else ⌃⌥⇧⌘B). Before: you typed plan in the bar. The key is in Settings › Keys, where you can change or remove it. It is added about 20 seconds after the first start, once iCloud is read, and only if Hyper B is free.",
                 "Your Focus block from 0.38 gets the warning on both Pauses by itself, if you have not changed its steps.",
@@ -487,7 +501,7 @@ enum GuideData {
                 "The timer plan window is wider (640 points, was 560) to fit the bell button.",
             ]),
         ]),
-        Release(version: "0.38", date: "17 December 2026", sections: [
+        Release(version: "0.38", date: "2026-12-17", sections: [
             ("New", [
                 "Timer plans: steps that run one after another in the rocket timer, such as Prepare 5, Work 25, Pause 5, Work 25, Pause 5, Clean up 5. Before: the timer ran one length only.",
                 "A new Settings page, Timer plans (plum), lists your plans; New timer plan or N makes one, a click edits one, with Cancel and Save.",
@@ -508,12 +522,12 @@ enum GuideData {
                 "The shared file in iCloud is now format 5. An older Launch Mate on another Mac stops syncing until it gets 0.38 too, so it cannot drop your plans.",
             ]),
         ]),
-        Release(version: "0.37.1", date: "17 December 2026", sections: [
+        Release(version: "0.37.1", date: "2026-12-17", sections: [
             ("Changed", [
                 "Snippet search: the keys ⌘1 to ⌘9 now stand at the left of each result, before its coloured dot. Before (0.37): at the far right, away from the name.",
             ]),
         ]),
-        Release(version: "0.37", date: "17 December 2026", sections: [
+        Release(version: "0.37", date: "2026-12-17", sections: [
             ("New", [
                 "Settings › Snippets: while you search, ⌘1 to ⌘9 open the first nine results. Before: you had to click a result with the mouse.",
                 "Each of the first nine results shows its key, ⌘1 to ⌘9, in grey at the right of its line. From the tenth on, click as before.",
@@ -526,7 +540,7 @@ enum GuideData {
                 "The small grey keys line under the version now reads \"⌘1–9 page or result\" (was \"⌘1–9 pages\").",
             ]),
         ]),
-        Release(version: "0.36", date: "16 December 2026", sections: [
+        Release(version: "0.36", date: "2026-12-16", sections: [
             ("New", [
                 "A red line in the snippet window when your keyword starts with the keyword of another snippet. Example: xat exists and you type xat2 — the line says \"xat2 can never fire: “Archive this” (xat) fires first while you type.\" Before: no warning; the snippet was saved and then never worked.",
                 "The other way round is caught too: xat exists and you type xa — \"xa would fire first, so “Archive this” (xat) could never fire.\"",
@@ -537,7 +551,7 @@ enum GuideData {
                 "Snippets you already have are left alone: an older snippet with such a keyword still opens and saves as long as you do not change its keyword, its group or its switch. The red line shows there too, so you see why it never fired.",
             ]),
         ]),
-        Release(version: "0.35", date: "16 December 2026", sections: [
+        Release(version: "0.35", date: "2026-12-16", sections: [
             ("New", [
                 "When the keyword you type for a snippet is already used, the snippet window now offers up to three free keywords close to yours. Before: only the red line \"… is already used by …\", and you had to think of another word yourself.",
                 "They stand under the red line as orange buttons, after the words \"Free instead, click one:\". A click puts that keyword in the Keyword box; the red line goes and Save works.",
@@ -546,7 +560,7 @@ enum GuideData {
                 "The older snippet is not touched: it keeps its keyword.",
             ]),
         ]),
-        Release(version: "0.34", date: "16 December 2026", sections: [
+        Release(version: "0.34", date: "2026-12-16", sections: [
             ("Changed", [
                 "Every edit window in Settings now has colour, like the snippet window in 0.33. Before: grey labels. Now: each field has its own coloured square icon and a label in the same colour.",
                 "Group: Name violet, Colour pink, Typed before blue, Typed after indigo.",
@@ -559,7 +573,7 @@ enum GuideData {
                 "One icon and colour means one kind of field in every window: violet Aa = a name, orange key = a word you type, green speaker = spoken words.",
             ]),
         ]),
-        Release(version: "0.33", date: "16 December 2026", sections: [
+        Release(version: "0.33", date: "2026-12-16", sections: [
             ("New", [
                 "Save has its own key: ⌘↩. It shows in grey inside the Save button of every sheet in Settings (snippet, link, web search, short name, key, desk setup, group). It works anywhere on the sheet, also while you type in the text box, where ↩ alone makes a new line.",
                 "Cancel shows its key too: esc, in grey inside the button.",
@@ -573,7 +587,7 @@ enum GuideData {
                 "The grey line \"⌘↩ Save · Esc Cancel\" under the text box is gone (1 line fewer): the keys are inside their buttons now.",
             ]),
         ]),
-        Release(version: "0.32", date: "11 December 2026", sections: [
+        Release(version: "0.32", date: "2026-12-11", sections: [
             ("New", [
                 "In Settings, press N to make something new on the page you are on. Before: you clicked the coloured New button. Now: N opens the same sheet — New snippet on Snippets, New link on Links, New web search, New short name, New key, New desk setup.",
                 "⌘N does the same, also while the cursor is in a search box (there a plain N just types the letter).",
@@ -581,26 +595,26 @@ enum GuideData {
                 "The grey keys line under the version is now two lines: \"Esc close · ⌘F search\" and \"⌘1–9 pages · N new\".",
             ]),
         ]),
-        Release(version: "0.31", date: "11 December 2026", sections: [
+        Release(version: "0.31", date: "2026-12-11", sections: [
             ("New", [
                 "In Settings, ⌘1 to ⌘9 jump to the first nine pages: ⌘1 Snippets, ⌘2 Links, ⌘3 Web searches, ⌘4 Short names, ⌘5 Keys, ⌘6 Desk setups, ⌘7 The bar, ⌘8 iCloud, ⌘9 Bring over from Alfred.",
                 "Hold ⌘ and each of those pages shows its number beside its name.",
                 "The line under the version now reads \"Esc close · ⌘F search · ⌘1–9 pages\".",
             ]),
         ]),
-        Release(version: "0.30.2", date: "11 December 2026", sections: [
+        Release(version: "0.30.2", date: "2026-12-11", sections: [
             ("Changed", [
                 "\"Use how the windows are now\" also adds every open app that has a window. Before: it only remembered the apps you had added first. Now: arrange your windows, press it once, and all open apps join the setup in their places; Take out the ones you don't want.",
                 "Launch Mate itself and hidden apps are never added.",
                 "The button now also shows in a new, empty setup; the note under it says how many were remembered and added.",
             ]),
         ]),
-        Release(version: "0.30.1", date: "11 December 2026", sections: [
+        Release(version: "0.30.1", date: "2026-12-11", sections: [
             ("Changed", [
                 "Launch Mate itself is never part of a desk setup. Before: it was in the Add app list like any app. Now: it is not offered, and \"Use how the windows are now\" never takes its window, even when its Settings window is open.",
             ]),
         ]),
-        Release(version: "0.30", date: "11 December 2026", sections: [
+        Release(version: "0.30", date: "2026-12-11", sections: [
             ("New", [
                 "Each app in a desk setup has a new menu, Place. Choices: Where it opens, Full screen, Left half, Right half, Left third, Right two thirds, As you placed it. Before: apps opened wherever they wanted. Now: each one lands in its place.",
                 "Place works on the Mac screen. For apps set to the iPad it works on the iPad screen.",
@@ -618,13 +632,13 @@ enum GuideData {
                 "The shared iCloud file is still format 4.",
             ]),
         ]),
-        Release(version: "0.29.1", date: "11 December 2026", sections: [
+        Release(version: "0.29.1", date: "2026-12-11", sections: [
             ("Fixed", [
                 "A desk setup with \"Extended screen\" left the iPad mirroring. Before: when the iPad was mirroring, Launch Mate could not find its screen, so it never stopped the mirroring. Now: it finds the iPad's screen and makes it a second screen, on the side you chose.",
                 "If macOS turns mirroring back on by itself just after the iPad connects, Launch Mate looks again 1.5 seconds later and stops it (desk setups and ipadext).",
             ]),
         ]),
-        Release(version: "0.29", date: "11 December 2026", sections: [
+        Release(version: "0.29", date: "2026-12-11", sections: [
             ("New", [
                 "Type ipadmirror and press Return: the iPad shows the Mac's own screen. It is connected first if needed. Before: only an extra screen was possible. Now: the same picture on both.",
                 "Type ipadwin and press Return: the window of the app you were in moves to the iPad. If it is bigger than the iPad it is made smaller to fit. If the iPad is off or only mirroring, it becomes an extended screen first. Before: you dragged the window over by hand.",
@@ -644,7 +658,7 @@ enum GuideData {
                 "The shared iCloud file is now format 4. Before: format 3. Now: an older Launch Mate leaves a format 4 file alone instead of changing it.",
             ]),
         ]),
-        Release(version: "0.28", date: "11 December 2026", sections: [
+        Release(version: "0.28", date: "2026-12-11", sections: [
             ("New", [
                 "Type ipadext and press Return: the iPad near this Mac becomes an extended screen (Sidecar). Before: System Settings › Displays, or Control Centre › Screen Mirroring. Now: one line in the bar.",
                 "Type ipadoff and press Return: the iPad is an iPad again.",
@@ -652,30 +666,30 @@ enum GuideData {
                 "The bar says what happened: \"iPad mini is your second screen\", or in amber why not (for example no iPad found — it must be awake, near, with Wi-Fi and Bluetooth on).",
             ]),
         ]),
-        Release(version: "0.27.2", date: "10 December 2026", sections: [
+        Release(version: "0.27.2", date: "2026-12-10", sections: [
             ("Fixed", [
                 "Hyper keys were very slow. Before: the app first did the key's job and wrote a note to the disk, and the whole keyboard waited for that. Now: the key is let go at once and the job runs a moment later.",
             ]),
         ]),
-        Release(version: "0.27.1", date: "9 December 2026", sections: [
+        Release(version: "0.27.1", date: "2026-12-09", sections: [
             ("Changed", [
                 "The tiny star above the timer numbers sits a little lower. Before: right at the top edge of the menu bar. Now: 1.5 points lower, closer to the numbers; the numbers did not move.",
             ]),
         ]),
-        Release(version: "0.27", date: "9 December 2026", sections: [
+        Release(version: "0.27", date: "2026-12-09", sections: [
             ("New", [
                 "Stars above the numbers. Before (0.26.1): one star, on the rocket. Now: also a tiny star twinkles just above the timer numbers, at a random place, every 2 to 5 seconds (in the last 10 seconds, almost all the time, in yellow). The timer is no wider: still about 45 points.",
                 "The Sparkles switch in Settings › The bar turns both stars off.",
                 "How it works: the timer line names the new star. Signs in this app: no new sign.",
             ]),
         ]),
-        Release(version: "0.26.1", date: "9 December 2026", sections: [
+        Release(version: "0.26.1", date: "2026-12-09", sections: [
             ("Fixed", [
                 "Timer numbers vanished when a star was due, and no star showed. Before (0.25–0.26): the star made the text wider than its space, so the Mac hid all of it. Now: the star is drawn on the rocket, and the space is measured from the numbers so nothing is cut.",
                 "The star now twinkles on the rocket's top-right corner, not beside the numbers, so the timer is only as wide as its numbers (about 45 points; 0.26 needed up to 52, and the first fix even more). Last 10 seconds: a slightly bigger yellow star, about every 1.2 seconds.",
             ]),
         ]),
-        Release(version: "0.26", date: "9 December 2026", sections: [
+        Release(version: "0.26", date: "2026-12-09", sections: [
             ("Changed", [
                 "Timer colour. Before (0.25): yellow, hard to see on a light menu bar. Now: dark orange by day, a brighter orange at night.",
                 "Last 10 seconds. Before: the star came every 3 to 7 seconds until the end. Now: in the last 10 seconds it comes about every second, 1.4 times bigger and bright yellow.",
@@ -685,14 +699,14 @@ enum GuideData {
                 "How it works: the timer line now names the colour, the last 10 seconds and the switch. Signs in this app: no new sign.",
             ]),
         ]),
-        Release(version: "0.25", date: "9 December 2026", sections: [
+        Release(version: "0.25", date: "2026-12-09", sections: [
             ("Changed", [
                 "Timer numbers in the menu bar. Before: 11-point numbers in the menu bar's own colour, 56 points wide (76 with hours). Now: 9-point yellow numbers, 52 points wide (70 with hours), so they take less room and shine a bit.",
                 "Sparkles. Before: only the rocket's flame moved. Now: about every 5 seconds (at random, 3 to 7 s) a small yellow star twinkles beside the numbers for under a second, at a random height and size.",
                 "How it works: the part with timers has one new line. Signs in this app: no new sign.",
             ]),
         ]),
-        Release(version: "0.24", date: "9 December 2026", sections: [
+        Release(version: "0.24", date: "2026-12-09", sections: [
             ("New", [
                 "Spoken confirmation in your own words. Before: a snippet, link, web search or key worked silently. Now: each one has a new box \"Say when done (empty = silent)\". Write a word there, such as \"Bank\" for your Swedbank link, and the Mac says it aloud when it is done. Leave it empty and nothing is said. You choose the words, so nothing private is said in public.",
                 "One switch for all of it: Settings › The bar › \"Speak my own words when a snippet, link, search or key is done\" (on to begin with). Off = silent everywhere, your words stay kept.",
@@ -704,7 +718,7 @@ enum GuideData {
                 "How it works: the part \"Snippets\" has one new line about Say when done (one line more). Signs in this app: no new sign.",
             ]),
         ]),
-        Release(version: "0.23", date: "9 December 2026", sections: [
+        Release(version: "0.23", date: "2026-12-09", sections: [
             ("New", [
                 "An Options button on the Snippets page. Before: Off in apps…, the Backspace switch and the grey Alfred note stood loose on the page, in the top row and in a block of 3 small lines under it. Now: one button, Options, opens a small panel that holds all three: Off in apps…, the switch \"Backspace right after a snippet brings the keyword back\" (still on to begin with) and the grey Alfred note. The red warning \"Alfred is expanding snippets too — words vanish…\" stays on the page itself when it applies, because it is a real problem.",
             ]),
@@ -720,7 +734,7 @@ enum GuideData {
                 "How it works: the part \"Snippets\" says where the group switch and the Backspace switch are now and has one new line about Options (7 lines now, 6 before); the part \"Bring over from Alfred\" says to switch On in Edit group; the part \"The bar\" mentions the small line under the version. Signs in this app has one new sign, the grey word \"off\" on a group, and the ⌘W sign names the new line.",
             ]),
         ]),
-        Release(version: "0.22", date: "9 December 2026", sections: [
+        Release(version: "0.22", date: "2026-12-09", sections: [
             ("New", [
                 "Find a screenshot by the text in it. Before: typing hist listed the newest 40 screenshots and you had to look through the little pictures yourself. Now: type hist, a space and one or more words, such as hist mail or hist invoice 2026 (history mail, screenshots mail and screenshot mail work too), and the bar lists only the screenshots that have all your words written in the picture. The start word needs at least 4 letters of history (hist, histo and so on); his mail does not search screenshots.",
                 "Capital letters and accents do not matter, and a word fits inside a longer word. Before: nothing to match. Now: mail finds Mailbox and email.",
@@ -737,7 +751,7 @@ enum GuideData {
                 "Not in the demo copy.",
             ]),
         ]),
-        Release(version: "0.21", date: "9 December 2026", sections: [
+        Release(version: "0.21", date: "2026-12-09", sections: [
             ("New", [
                 "Screenshot history in the bar. Before: the screenshots AMS Hand Over Mac took could only be found in its own window or in Finder. Now: type history (any start of it from 3 letters, such as hist), or screenshots, or screenshot history, and the bar lists the newest captures, up to 40, newest first. Each line has a small picture of the screenshot, the title \"Screenshot\" and a grey detail such as \"Today 07:12 · Pictures › Hand Over history\". The preview beside the list shows the picture.",
                 "Keys on a screenshot line. ↩ copies the picture (the bar closes; paste with ⌘V). ⌘↩ opens it in AMS Hand Over Mac with its marks still changeable. ⌘Y looks at it big. ⌃↩ sends it to the iPhone. ⌥↩ copies its path.",
@@ -752,7 +766,7 @@ enum GuideData {
                 "How it works has a new part, \"Screenshot history\" (6 lines, no picture yet). Signs in this app has one new sign: the small picture of a screenshot on a history line.",
             ]),
         ]),
-        Release(version: "0.20", date: "8 December 2026", sections: [
+        Release(version: "0.20", date: "2026-12-08", sections: [
             ("New", [
                 "Esc closes Settings. Before: only ⌘W (since 0.19.1) or the red window button closed the Settings window; Esc did nothing. Now: Esc closes it too. Esc still only cancels while you are recording a key, and while an edit page is open it is still Cancel. The Speed window is not closed by Esc.",
                 "⌘F in Settings jumps to the snippet search. Before: no key; you had to click into the field \"Search all snippets\". Now: ⌘F anywhere in Settings opens the Snippets page (if another page shows) and puts the cursor in its search field.",
@@ -764,12 +778,12 @@ enum GuideData {
                 "How it works: the part \"The bar\" says that ⌘, opens the page that fits the chosen line, and has one new line about Esc, ⌘W and ⌘F in Settings (9 lines now, 8 before). Signs in this app has two new signs, Esc and ⌘F, and the ⌘, and ⌘W signs say what they do now.",
             ]),
         ]),
-        Release(version: "0.19.2", date: "8 December 2026", sections: [
+        Release(version: "0.19.2", date: "2026-12-08", sections: [
             ("Fixed", [
                 "A Hyper key that starts a Hand Over capture now keeps an open pop-up menu in the picture. Before: Hyper A (capture area), Hyper W (capture window) and Hyper T (read text) opened the amshandover://capture/… link the normal way, which brought AMS Hand Over Mac to the front — and bringing an app to the front closes any open pop-up menu, so it was gone before the screen froze. ⌃⌥Q in HandOver itself never had this. Now: these links open behind, HandOver stays in the back, the screen freezes with the pop-up still open, exactly like ⌃⌥Q. Other links (web pages, amshandover://open, other apps) open as before.",
             ]),
         ]),
-        Release(version: "0.19.1", date: "8 December 2026", sections: [
+        Release(version: "0.19.1", date: "2026-12-08", sections: [
             ("New", [
                 "A hint for closing Settings. Before: the Settings window showed only the grey version line (\"Version 0.19 (36)\") at the bottom of its left list, and nothing on the screen said which key closes the window. Now: a second small grey line, \"⌘W: close this window\", stands right under the version. It is under the version, not beside it, because both on one line need about 235 points and the list is only 200 points wide.",
                 "⌘W is now handled by the app itself. Before: closing a window with ⌘W leaned on the Mac's standard menu, which a menu-bar app never shows. Now: the app itself closes its Settings window and its Speed window on ⌘W. A page with Cancel and Save that lies on top is left alone, and so is the bar.",
@@ -779,7 +793,7 @@ enum GuideData {
                 "Signs in this app has one new sign: ⌘W, which closes the Settings window.",
             ]),
         ]),
-        Release(version: "0.19", date: "8 December 2026", sections: [
+        Release(version: "0.19", date: "2026-12-08", sections: [
             ("New", [
                 "Weeks and dates. Before: the bar knew sums, units, money and time zones, but not the calendar. Now: week gives \"Week 50 · Mon 7 Dec – Sun 13 Dec\"; w12, week 12, vecka 12, v 12 and v12 give the week with its year (\"Week 12 · Mon 16 Mar – Sun 22 Mar 2026\"), and week 12 2027 picks the year. A date (24 dec, 24/12, 2026-12-24, 24.12.2026, 24 december 2026) gives \"Thursday 24 December 2026 · week 52 · in 16 days\" (or \"today\", or \"37 days ago\"). days until 24 dec gives \"16 days\" with the two dates in grey; days to, days since and days between work too. Sums: today + 6 weeks, 24 dec + 10 days, 15 mar - 3 months. Swedish and German words work as well. A slash date needs a two-digit day and month (10/2 stays the sum 5), and a dotted date needs the year. Every old answer is unchanged.",
                 "Time zones by city. Before: only the cities on the short list. Now: every time zone the Mac knows, by its city: 15:30 in Kuala Lumpur gives \"22:30 Kuala Lumpur\", and Ho Chi Minh and Dar es Salaam work too.",
@@ -817,34 +831,34 @@ enum GuideData {
                 "Not tried by hand yet: sending to the iPhone, the received list, translating, Bluetooth, eject, force quit, hiding, the last text and the snippet undo were built and tested by rule tests only. The amber words do not show in the preview pane.",
             ]),
         ]),
-        Release(version: "0.18.1", date: "8 December 2026", sections: [
+        Release(version: "0.18.1", date: "2026-12-08", sections: [
             ("New", [
                 "⌘, opens Settings from the bar. Before: with the bar open, ⌘, did nothing; Settings could only be reached from the rocket in the menu bar (\"Settings…\") or by typing \"settings\" in the bar and pressing Return. Now: press ⌘, with the bar open and the bar closes and the Settings window opens, on the page it showed last. It works whatever is typed and whichever line is chosen.",
                 "A small gear with the words \"⌘, Settings\" now stands at the right end of the key strip under the list (the grey line \"↩ Open · ⌘↩ Show in Finder · …\"). Before: the strip had no Settings entry. Now: a click on the gear does the same as the key. The strip shows only while the list has lines, as before.",
             ]),
         ]),
-        Release(version: "0.18", date: "8 December 2026", sections: [
+        Release(version: "0.18", date: "2026-12-08", sections: [
             ("New", [
                 "Six new lines for AMS Hand Over Mac. Type capture, screenshot, quick mark or hand over: \"Capture area\", \"Open AMS Hand Over Mac\", \"Capture window\", \"Capture full screen\", \"Text capture\" and \"Repeat last area\", in that order. Before: a capture could only be started with ⌃ ⌥ Q or from Hand Over's menu bar sign. Now: Return on a capture line starts it from the bar (drag over the screen, click a window, take the whole screen, read text, or repeat the last area). \"Open AMS Hand Over Mac\" opens the app and shows its window with Settings and How it works.",
                 "The capture lines need AMS Hand Over Mac 0.20 or newer. With an older one, each of them just opens the app instead, and nothing else happens. If Hand Over is not on the Mac, none of the lines does anything. If CleanShot X is on the Mac too, its own lines (\"CleanShot: Capture area\" …) come after these six.",
             ]),
         ]),
-        Release(version: "0.17.3", date: "7 December 2026", sections: [
+        Release(version: "0.17.3", date: "2026-12-07", sections: [
             ("Fixed", [
                 "Emoji with two colons. Before: typing ::thumb in the bar showed nothing, because the emoji names start with one colon (:thumbs up:) and the second colon made the name fit nowhere. Now: two or more colons at the start count as one, so ::thumb, :thumb and thumb all find 👍 and 👎. Snippets whose keyword really starts with two colons (the Dynamic Content group) are found as before.",
             ]),
         ]),
-        Release(version: "0.17.2", date: "6 December 2026", sections: [
+        Release(version: "0.17.2", date: "2026-12-06", sections: [
             ("Fixed", [
                 "The Settings window stuck out past the right edge of the screen (on the MacBook it ended 163 points outside, cutting off \"Edit group\" and \"Off in apps…\"). Before: the window was only moved inside the screen at the moment it opened, so when a page made it wider afterwards it stayed outside. Now: it is checked again right after opening and at every size change, and always pulled back inside the visible screen.",
             ]),
         ]),
-        Release(version: "0.17.1", date: "5 December 2026", sections: [
+        Release(version: "0.17.1", date: "2026-12-05", sections: [
             ("New", [
                 "A Place for every test. Before: the file could not tell two Wi-Fi networks apart except by their addresses, because macOS hides the network's name. Now: click a test, type a Place (Hotel, Balcony, Office) or pick one you used before, and Save. The place is remembered for that router address: earlier tests on the same router without a place get it too, and every new test on it gets it by itself. It shows first in the test's line and in a new Place column of the iCloud file (the next export has it).",
             ]),
         ]),
-        Release(version: "0.17", date: "5 December 2026", sections: [
+        Release(version: "0.17", date: "2026-12-05", sections: [
             ("New", [
                 "Every speed test is kept. Before: only the last 10 tests, with just download and upload, and they were lost with \"Remove history\". Now: all tests stay on this Mac, each with the connection it used: ping, web address lookup, Wi-Fi signal and details, router, DNS server, this Mac's address, the public address, and whether it was the SIM modem or another network. For the SIM modem it also writes the SIM card's plan, the day the card started, and the modem's signal bars (read from AMS SimCard Menu, which is never changed). The 10 old tests are brought over.",
                 "Export all to iCloud. A new button in the Speed window's history box writes one file with every test: Documents/03 Home/02 IT/01 SW/AMS Launch Mate/speed-history.csv. It opens in Numbers and Excel, oldest test first. Press it again any time; the file is made fresh from everything, with your latest comments. \"Show in Finder\" appears after an export.",
@@ -859,26 +873,26 @@ enum GuideData {
                 "The connection is read about 10 seconds after a test ends, so the line first appears with only the speeds. Tests from before 0.17 have only download and upload.",
             ]),
         ]),
-        Release(version: "0.16.3", date: "5 December 2026", sections: [
+        Release(version: "0.16.3", date: "2026-12-05", sections: [
             ("New", [
                 "A switch for the sound. Before: the Ping / Basso sound at the end of a speed test could not be turned off. Now: Settings › The bar has \"Sound when the speed test ends\" (on to begin with).",
                 "A hint on the graphs. The first time you click a graph, a small line under it says \"Stays 4 seconds, then the newest value comes back.\" It shows once, then never again (pointing with the mouse without clicking shows no hint).",
             ]),
         ]),
-        Release(version: "0.16.2", date: "4 December 2026", sections: [
+        Release(version: "0.16.2", date: "2026-12-04", sections: [
             ("New", [
                 "Test marks on the graphs. Before: you could not see on a graph when the speed test ran. Now: a dotted line with the word \"start\" and another with \"end\" are drawn on all five graphs, so you see what the test did to ping, signal and lookup.",
                 "Click a graph to see the value at that second. Before: only the newest value stood at the top right. Now: move the pointer over a graph, or click and drag, and a dot with a line shows that moment, and the top right reads for example \"12 s ago: 34.5 Mbit/s\". A click or drag stays 4 seconds, then the newest value comes back.",
                 "A sound when the test is over. Before: silence. Now: a soft \"Ping\" when the numbers are ready, and a low \"Basso\" if the test did not work. It also sounds when the window is closed. There is no switch for it yet.",
             ]),
         ]),
-        Release(version: "0.16.1", date: "4 December 2026", sections: [
+        Release(version: "0.16.1", date: "2026-12-04", sections: [
             ("New", [
                 "A timer in the Speed window. Before: while a test ran, the window said \"Testing… about 20 seconds\" and nothing moved. Now: it counts the seconds (\"Testing… 12 s of about 20 s\") with a progress bar. When the test is done, the line under the numbers counts up: \"Speed test at 21:04:12 · 35 s ago\" (then minutes, then hours). Before it showed only the clock time, without seconds.",
                 "Time marks on all five graphs. Before: a graph was a bare line with no sense of time. Now: thin lines every 10 seconds (the one at 30 s is a little stronger) and under each graph \"60 s ago · 30 s ago · now\". The footnote says newest is on the right.",
             ]),
         ]),
-        Release(version: "0.16", date: "4 December 2026", sections: [
+        Release(version: "0.16", date: "2026-12-04", sections: [
             ("New", [
                 "\"What it means\": a box in the Speed window that tells you in plain words if your internet is good. Before (0.15): only numbers (ping 400 ms, upload 3 Mbit/s, signal -72 dBm) and you had to know what they mean. Now: Ping, Download, Upload, Wi-Fi signal and Web address lookup (DNS) each get a mark and a word, plus one sentence, and a last sentence \"In short: …\".",
                 "The words: Very good and Good (green tick), So-so (amber triangle), Bad (red cross in an octagon). Ping: under 30 ms very good, under 60 good, under 120 so-so, 120 or more bad (400 ms is bad: video calls stutter). Download: 100 Mbit/s or more very good, 25 good, 8 so-so, less bad. Upload: 20 very good, 5 good, 2 so-so, less bad. Wi-Fi signal: -55 dBm or stronger very good, -67 good, -75 so-so, weaker bad. Web address lookup: under 30 ms very good, under 80 good, under 200 so-so, else bad. A rough-guide line under the box says these limits.",
@@ -896,7 +910,7 @@ enum GuideData {
                 "111 rule tests (before 110; 1 new for the verdicts).",
             ]),
         ]),
-        Release(version: "0.15", date: "4 December 2026", sections: [
+        Release(version: "0.15", date: "2026-12-04", sections: [
             ("New", [
                 "The Speed window. Before (0.14 and older): Return on \"Internet speed test\" ran the test inside the bar (Testing…, then Download, Upload, Responsiveness lines); closed the bar meanwhile, an alert showed the result. Now: Return on \"Internet speed test\", or on any speed result line, closes the bar and opens a window \"Internet speed\" (480 wide, a Close button, Esc closes it).",
                 "The window shows the last test (Download, Upload, Responsiveness and the time of the test) with a full-colour blue button \"Run speed test\" (about 20 seconds). The first time the window opens, it starts a test by itself.",
@@ -908,7 +922,7 @@ enum GuideData {
                 "The window reads only while it is open; closed, nothing is measured. Typing speed in the bar still shows the last result as blue lines, and the network lines (ip, wifi, ping) are unchanged.",
             ]),
         ]),
-        Release(version: "0.14", date: "4 December 2026", sections: [
+        Release(version: "0.14", date: "2026-12-04", sections: [
             ("New", [
                 "Network lines in the bar. Before: the network had only the speed test (type speed: Download, Upload, Responsiveness, about 20 seconds). Now: type ip, wifi, net, network, ping or address and up to 5 blue lines appear: the Wi-Fi signal as a word and in dBm (Excellent, Good, Fair or Weak), the Wi-Fi line (standard, channel, speed in Mbit/s), This Mac (the address inside your home or office network), Public (the address the internet sees) and Ping (3 pings to 1.1.1.1, shown as for example 12 ms, 3 of 3 answered).",
                 "Return on a line copies it. The lines are read in the background (about 10 seconds) and kept for 30 seconds, so typing again right away is instant.",
@@ -917,13 +931,13 @@ enum GuideData {
                 "Only the Public address asks the internet: one question to api.ipify.org, nothing else is sent. The Wi-Fi network name is not shown, because macOS hides it from apps. The speed test is unchanged.",
             ]),
         ]),
-        Release(version: "0.13", date: "4 December 2026", sections: [
+        Release(version: "0.13", date: "2026-12-04", sections: [
             ("New", [
                 "The bar remembers what you pick after each typed word. Before: one habit list for everything. Now: if you type m and always pick AMS Mail Companion, that line stands first for m; for s it may be Safari. A word you never typed before uses what you picked after its first letters (ma uses m).",
                 "Newer picks count more than old ones (this week gets a bonus), so the list follows what you do now. ⌘1 is your usual choice for that word.",
             ]),
         ]),
-        Release(version: "0.12.1", date: "4 December 2026", sections: [
+        Release(version: "0.12.1", date: "2026-12-04", sections: [
             ("Changed", [
                 "The bar now follows your habits more strongly. Before: picking a line often added up to 20 points to its place (about 4 per doubling) and 5 for this week. Now: up to 40 points (7 per doubling; picked 12 times is worth about 26) and 10 for this week. What you pick most stands higher, even when another line matches the typed letters a little better. An exact short name still comes first.",
             ]),
@@ -932,17 +946,17 @@ enum GuideData {
                 "The numbers follow what you see, top to bottom, also in Coloured groups. The bar still learns what you pick most, so your usual choice stands near the top. Lines from the 10th on have no number.",
             ]),
         ]),
-        Release(version: "0.11.1", date: "4 December 2026", sections: [
+        Release(version: "0.11.1", date: "2026-12-04", sections: [
             ("New", [
                 "A second Mac command: \"Fans full speed for 10 minutes\". Type fan and it sits under the 1-minute line; Return runs both fans at full for 10 minutes, then the Mac decides again.",
             ]),
         ]),
-        Release(version: "0.11", date: "4 December 2026", sections: [
+        Release(version: "0.11", date: "2026-12-04", sections: [
             ("New", [
                 "A new Mac command: \"Fans full speed for 1 minute\". Type fan (or cool, or hot) and press Return: AMS Fan Menu runs both fans at full speed for 1 minute, then the Mac decides again. If AMS Fan Menu is not open, it is opened first. Before: only AMS Fan Menu's own panel could do this. Now: one line in the bar.",
             ]),
         ]),
-        Release(version: "0.10", date: "3 December 2026", sections: [
+        Release(version: "0.10", date: "2026-12-03", sections: [
             ("New", [
                 "Settings › Self-check (new page, graphite colour): one row each for permissions, the two ⌘ tap and snippet listener, the Hyper watcher, the keeper, your file, the iCloud file, the last run, and listener restarts in the last 24 hours — each marked Fine, Look at this or Off. A Check now button wakes a switched-off listener at once.",
                 "A log file (health.log, next to your file): every start, every normal quit, every listener the Mac switched off, every tool that hung and was stopped, and crashes. The last 12 lines show on the Self-check page; Show the log in Finder and Copy the log are buttons there. It keeps the last 400 lines.",
@@ -950,7 +964,7 @@ enum GuideData {
                 "A red warning in the bar and in the menu when a key listener had to be restarted more than 3 times within a day. I looked clears it.",
             ]),
         ]),
-        Release(version: "0.9", date: "3 December 2026", sections: [
+        Release(version: "0.9", date: "2026-12-03", sections: [
             ("New", [
                 "Typing bat, batt, bluetooth or devices now lists every connected device, with its kind: \"AirPods Pro (Headphones) — Case 70 % · L 95 % · R 92 %\", \"Magic Mouse — 45 %\". Before: only devices that told their level were shown, and only 6 lines. Now: a connected device that does not tell its level (many speakers and headsets) is still listed, last, as \"connected, no level reported\"; up to 14 lines; the same device is never shown twice.",
                 "The last reading stays on screen while a fresh one is being read, and two readings never run at the same time.",
@@ -960,28 +974,28 @@ enum GuideData {
                 "A watchdog looks at the key listeners every 5 seconds and right after the Mac wakes. Before: if the Mac switched a listener off without saying so, two ⌘ taps, snippets or the Hyper key stayed dead until a restart. Now: a switched-off listener is switched on again, a dead one is made anew, within 5 seconds. The Hyper watcher also drops any half-held key when this happens, so no key can stay stuck.",
             ]),
         ]),
-        Release(version: "0.8.3", date: "3 December 2026", sections: [
+        Release(version: "0.8.3", date: "2026-12-03", sections: [
             ("Fixed", [
                 "The Settings window now always opens fully on your screen. Before: it could open partly off the right edge (the Keys page lost its right side, \"Show the card\" was cut off). Now: each time it opens it is moved inside the screen you are working on, and made smaller if the screen is smaller than the window.",
             ]),
         ]),
-        Release(version: "0.8.2", date: "3 December 2026", sections: [
+        Release(version: "0.8.2", date: "2026-12-03", sections: [
             ("New", [
                 "Settings › Keys has a new button, Fix stuck capitals. One click and everything you type is in small letters again. Before: when the letters got stuck in capitals there was no way to fix it from the app.",
             ]),
         ]),
-        Release(version: "0.8.1", date: "3 December 2026", sections: [
+        Release(version: "0.8.1", date: "2026-12-03", sections: [
             ("Fixed", [
                 "Capital letters no longer get stuck. Before: switching on \"Caps Lock is the Hyper key\" could leave all letters in capitals, and the Caps Lock key could not switch them off. Now: whenever Caps Lock changes its job (switch on, switch off, quitting the app) the capitals are switched off by themselves.",
             ]),
         ]),
-        Release(version: "0.8.1", date: "3 December 2026", sections: [
+        Release(version: "0.8.1", date: "2026-12-03", sections: [
             ("Changed", [
                 "The ⌘1 to ⌘9 keys and the small ⌘ numbers beside the lines are gone. Before: the first nine lines each had a ⌘ number. Now: the bar learns instead — what you pick most often, and most lately, stands at the top, so ↩ takes it at once.",
                 "In the Slim list each line still names its kind (App, Link …).",
             ]),
         ]),
-        Release(version: "0.8", date: "3 December 2026", sections: [
+        Release(version: "0.8", date: "2026-12-03", sections: [
             ("New", [
                 "The list in the bar scrolls: scroll with the mouse or the trackpad, or keep pressing ↓. Before: only the first 9 lines showed and the rest could not be reached. Now: up to 40 lines (typing ams shows all your AMS apps).",
                 "↑ ↓ keep the chosen line in sight; the bar stays the same height (about nine lines) and the list moves inside it.",
@@ -990,12 +1004,12 @@ enum GuideData {
                 "",
             ]),
         ]),
-        Release(version: "0.7.1", date: "3 December 2026", sections: [
+        Release(version: "0.7.1", date: "2026-12-03", sections: [
             ("New", [
                 "Type sett (or settings) in the bar: the first line is now \"Settings — AMS Launch Mate\"; ↩ opens this app's Settings. Before: the bar only offered the Mac's System Settings pages.",
             ]),
         ]),
-        Release(version: "0.7", date: "3 December 2026", sections: [
+        Release(version: "0.7", date: "2026-12-03", sections: [
             ("New", [
                 "Group \"AMS apps\": one snippet for each of your 46 AMS apps. Type AMS in the bar and they all show; ↩ types the name. Before: no snippets for your apps.",
                 "Short words: type ams and two letters, for example amsdm becomes AMS Deck Mate, amsdc becomes AMS Dictation Companion, amswo becomes AMS Workouts. Always two letters, and no two apps share them.",
@@ -1003,7 +1017,7 @@ enum GuideData {
                 "Apps that live only on the iPhone are not seen on the Mac: add those by hand in Snippets.",
             ]),
         ]),
-        Release(version: "0.6", date: "3 December 2026", sections: [
+        Release(version: "0.6", date: "2026-12-03", sections: [
             ("New", [
                 "Launcher key: Settings › The bar has a new row \"Launcher key\". Press Change…, then the keys you want (for example ⌘ Space) and the bar opens with them. Before: only two taps on ⌘ opened the bar.",
                 "The two taps on ⌘ keep working beside it. Off removes the new key again.",
@@ -1011,7 +1025,7 @@ enum GuideData {
                 "⌘ Space belongs to Spotlight: switch Spotlight's key off first (System Settings › Keyboard › Keyboard Shortcuts › Spotlight), else the row says another app uses it.",
             ]),
         ]),
-        Release(version: "0.5", date: "2 December 2026", sections: [
+        Release(version: "0.5", date: "2026-12-02", sections: [
             ("New", [
                 "Timer: type timer 3 in the bar and press Return — a 3 minute timer starts. Before: no timer in the bar.",
                 "A number alone means minutes (timer 1.5 = 90 seconds); add s, min or h for seconds, minutes or hours (timer 45s, timer 2h).",
@@ -1022,26 +1036,26 @@ enum GuideData {
                 "A timer lives while the app runs; quit the app and the timer is gone.",
             ]),
         ]),
-        Release(version: "0.4.3", date: "2 December 2026", sections: [
+        Release(version: "0.4.3", date: "2026-12-02", sections: [
             ("Changed", [
                 "The menu bar rocket has colour now: the two stars are yellow, its round window is blue and the flame is orange. Before: all in one colour.",
                 "The rocket's body stays dark by day and light by night, like the other icons in the menu bar.",
                 "The round window is a little bigger, so its blue shows at menu bar size.",
             ]),
         ]),
-        Release(version: "0.4.2", date: "2 December 2026", sections: [
+        Release(version: "0.4.2", date: "2026-12-02", sections: [
             ("Changed", [
                 "The rocket in the menu bar has two small stars beside it: a bigger one at the upper left, a smaller one at the lower right.",
             ]),
         ]),
-        Release(version: "0.4.1", date: "2 December 2026", sections: [
+        Release(version: "0.4.1", date: "2026-12-02", sections: [
             ("Changed", [
                 "The menu bar icon is now a small rocket taking off. Before it was a magnifier with a sparkle.",
                 "The rocket follows the Mac's day and night look, like the other icons in the menu bar.",
                 "How it works › Signs in this app shows the rocket.",
             ]),
         ]),
-        Release(version: "0.4", date: "2 December 2026", sections: [
+        Release(version: "0.4", date: "2026-12-02", sections: [
             ("A key of its own", [
                 "New Settings page Keys, between Short names and The bar. Its second block, Your keys, is a list: each row has the key cap (Hyper C, ⌃⌥K, ⌥⌘F5), the name of the thing, and in grey what it is: App, Link, Folder or file, Web address or Apple Shortcut.",
                 "New key opens a window with Cancel and Save (Esc is Cancel). First choose what it opens: an App from the list of apps, one of your Links, a Folder or file (Choose… opens the Mac's file window), a Web address (typed; pages inside apps such as amspara://capture work too) or an Apple Shortcut from the Mac's own list.",
@@ -1081,7 +1095,7 @@ enum GuideData {
                 "Nothing of 0.3 was removed.",
             ]),
         ], closing: "Coming next: the Mac mini gets the app, and ⌥ Space moves over from Alfred."),
-        Release(version: "0.3", date: "2 December 2026", sections: [
+        Release(version: "0.3", date: "2026-12-02", sections: [
             ("Your things in iCloud", [
                 "New Settings page iCloud. Your snippets, groups, links, short names, web searches and the list of apps where snippets stay off now also live in one file in your Documents folder, which iCloud carries to your other Mac: Documents/03 Home/02 IT/01 SW/AMS Launch Mate/launch-mate.json.",
                 "A second Mac with Launch Mate gets the same things by itself. A change on one Mac shows on the other within moments of iCloud bringing the file. There is no button to press.",
@@ -1120,7 +1134,7 @@ enum GuideData {
                 "Nothing of 0.2 was removed.",
             ]),
         ], closing: "Coming next: the Hyper key and Apple Shortcuts."),
-        Release(version: "0.2", date: "2 December 2026", sections: [
+        Release(version: "0.2", date: "2026-12-02", sections: [
             ("New in the bar", [
                 "Web addresses: type example.com (or any address) and ↩ opens it in your browser; ⌘↩ copies it.",
                 "Web searches: a short word, a space, then words — g red cats searches Google. Ready-made: g Google, yt YouTube, w Wikipedia, m Apple Maps, d DuckDuckGo. Typing only the short word shows a hint line; ↩ on it adds the space for you.",
@@ -1143,13 +1157,13 @@ enum GuideData {
                 "How it works: three new parts — Web addresses and searches, Mac actions, Snippet picker and new snippets — each with a picture by day and night. Signs in this app: web search, Snippets only, and wider meanings for blue and red.",
             ]),
         ]),
-        Release(version: "0.1.1", date: "2 December 2026", sections: [
+        Release(version: "0.1.1", date: "2026-12-02", sections: [
             ("Opening the app", [
                 "New: opening AMS Launch Mate by its name (in Alfred, Spotlight or Finder) while it is running now shows its settings window. Before, nothing happened, because the app lives in the menu bar and has no window of its own.",
                 "While the Mac has not allowed keys and typing yet, that window opens on the Permissions page.",
             ]),
         ]),
-        Release(version: "0.1", date: "2 December 2026", sections: [
+        Release(version: "0.1", date: "2026-12-02", sections: [
             ("The bar", [
                 "Tap ⌘ twice, quickly and with no other key in between, to open the bar in any app. The same two taps close it again, and so does Esc. Settings › The bar also has a Launcher key (for example ⌘ Space) that does the same.",
                 "The bar floats over the app you were in, so that app stays in front and gets the text afterwards.",

@@ -1083,3 +1083,10 @@ Environment:
 - `IconField` (amber, like the plan icon field): "Change icon" (id iconButton) opens `SymbolPicker`; "Plain" (iconPlain) clears it. In LinkEditor after the address, in KeyEditor before "Say when done".
 - Shown: link → bar `LineIcon` (before the file-icon rule, so a folder link with its own icon shows it) and Links page; key → Keys page and Hyper card.
 
+
+### Dates always 2026-12-15 (0.47, build 75, 2026-12-19)
+- Snippets: {date}, {date:short|medium|long|full} → yyyy-MM-dd; {datetime} → yyyy-MM-dd HH:mm (en_US_POSIX). An explicit pattern ({date:d MMM}) still wins; {time} unchanged.
+- Bar date answers: Dates.long = "Weekday yyyy-MM-dd", Dates.short = "Wkd yyyy-MM-dd" (year always shown).
+- Screenshot history (ReceivedFiles.when): older than yesterday = yyyy-MM-dd HH:mm.
+- Speed window rows and comment sheet: yyyy-MM-dd + time.
+- What's new release dates written yyyy-MM-dd.

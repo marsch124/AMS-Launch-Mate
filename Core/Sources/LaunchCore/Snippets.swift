@@ -147,7 +147,11 @@ public enum Placeholders {
         f.calendar = cal
         f.timeZone = timeZone
         let styles: [String: DateFormatter.Style] = ["short": .short, "medium": .medium, "long": .long, "full": .full]
-        if form.isEmpty || styles[form] != nil {
+        if kind != "time" && (form.isEmpty || styles[form] != nil) {
+            // Always 2026-12-15 (his rule, 19 Dec 2026); a pattern like {date:d MMM} still wins.
+            f.locale = Locale(identifier: "en_US_POSIX")
+            f.dateFormat = kind == "date" ? "yyyy-MM-dd" : "yyyy-MM-dd HH:mm"
+        } else if form.isEmpty || styles[form] != nil {
             let style = styles[form] ?? .medium
             f.dateStyle = kind == "time" ? .none : style
             f.timeStyle = kind == "date" ? .none : (form.isEmpty ? .short : style)
