@@ -1028,17 +1028,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return true
     }
 
-    /// 0.48: the splash screens when a step ends (green) and the next one starts (dark yellow).
+    /// 0.48: the dark yellow splash when a step ends (names the next step).
     private var splashOn: Bool { (UserDefaults.standard.object(forKey: "stepSplash") as? Bool) ?? true }
 
     private func splash(done: TimerPlan.Step, index: Int, of count: Int, next: TimerPlan.Step?, extra: String = "") {
         guard splashOn, !AppModel.isDemo else { return }
-        let start: (() -> Void)? = next.map { n in
-            { [weak self] in
-                self?.stepSplash.show(.start, title: "\(n.name) starts", line: TimerAsk.words(n.seconds), note: n.note, symbol: n.icon)
-            }
-        }
-        stepSplash.show(.done, title: "\(done.name) is done", line: extra.isEmpty ? "Step \(index + 1) of \(count)" : extra, note: done.note, symbol: "checkmark.circle.fill", then: start)
+        // 0.48.1: ONE dark yellow splash when a step is done; the next step is named on it.
+        let line = !extra.isEmpty ? extra : next.map { "Next: \($0.name), \(TimerAsk.words($0.seconds))" } ?? "Step \(index + 1) of \(count)"
+        stepSplash.show(.done, title: "\(done.name) is done", line: line, note: done.note, symbol: "checkmark.circle.fill")
     }
 
     private func finishPlan(_ run: PlanRun, note: String? = nil) {
@@ -1050,7 +1047,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         PlanKeeper.save(nil)
         updateCountdown()
         let week = PlanLog.words(model.doneThisWeek(run.planID))
-        if note == nil, splashOn, !AppModel.isDemo, let last = run.steps.last {   // 0.48: the last step ends with the green splash too
+        if note == nil, splashOn, !AppModel.isDemo, let last = run.steps.last {   // 0.48: the last step ends with the yellow splash too
             splash(done: last, index: run.steps.count - 1, of: run.steps.count, next: nil,
                    extra: "\(run.name) is finished. Done \(week).")
             return
@@ -1555,10 +1552,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "newkey":   // for pictures: the editor for a new key
             openSettings(page: "keys")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("newKey"), object: nil) }
-        case "splash":   // check link (0.48): amslaunch://splash/done shows green, then dark yellow
-            stepSplash.show(.done, title: "Work is done", line: "Step 2 of 5", note: "Stand up and drink some water", symbol: "checkmark.circle.fill") { [weak self] in
-                self?.stepSplash.show(.start, title: "Pause starts", line: "5 minutes", note: "Away from the screen", symbol: "cup.and.saucer")
-            }
+        case "splash":   // check link (0.48.1): amslaunch://splash/done shows the dark yellow splash
+            stepSplash.show(.done, title: "Work is done", line: "Next: Pause, 5 minutes", note: "Stand up and drink some water", symbol: "checkmark.circle.fill")
         case "timer": startTimer(Int(part ?? "") ?? 15)   // check link (0.26.1): amslaunch://timer/15 starts a 15 s timer
         case "plan":   // 0.38 check link; 0.39 for keys too: plan/<id or name> | plan/start (first plan) | plan/skip | plan/stop | plan/edit
             switch part {

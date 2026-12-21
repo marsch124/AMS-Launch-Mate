@@ -1098,3 +1098,6 @@ Environment:
 - `StepSplash` (MacExtras.swift): one borderless screen-saver-level panel per screen, green (done, sound Hero ×3, closes after 8 s) then `then` shows dark yellow (start, Glass ×3, 12 s). Click/any key closes. Shown from `checkPlan` (steps began by clock: done step = the one before the first new step), `skipPlanStep`, `finishPlan` (last step; green only, line "<plan> is finished. Done …"). Not in demo copies, not for a plan that ended while the app was closed (small timer window stays). UserDefaults `stepSplash` (default on), Settings › The bar.
 - Rocket menu "Focus timer" submenu: Start <plan> per plan, All focus plans… (page plans).
 - Editor: bell menu `planStepWarn-n`, comment field `planStepNote-n`.
+
+### 0.48.1 (build 77, 2026-12-21)
+`StepSplash` is always dark yellow; `splash(...)` shows ONE splash per step end with "Next: <name>, <length>" (no `.start` splash any more). Check link splash/done.

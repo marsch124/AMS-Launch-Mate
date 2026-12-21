@@ -348,9 +348,9 @@ final class StepSplash {
     func show(_ kind: Kind, title: String, line: String, note: String, symbol: String, then: (() -> Void)? = nil) {
         close(runThen: false)
         self.then = then
-        let strong = kind == .done ? NSColor(srgbRed: 0.05, green: 0.72, blue: 0.20, alpha: 1) : NSColor(srgbRed: 0.90, green: 0.62, blue: 0.0, alpha: 1)
-        let soft = kind == .done ? NSColor(srgbRed: 0.10, green: 0.58, blue: 0.18, alpha: 1) : NSColor(srgbRed: 0.76, green: 0.50, blue: 0.0, alpha: 1)
-        let ink = kind == .done ? NSColor(srgbRed: 0.0, green: 0.22, blue: 0.05, alpha: 1) : NSColor(srgbRed: 0.18, green: 0.09, blue: 0.0, alpha: 1)
+        let strong = NSColor(srgbRed: 0.90, green: 0.62, blue: 0.0, alpha: 1)   // 0.48.1: always dark yellow
+        let soft = NSColor(srgbRed: 0.76, green: 0.50, blue: 0.0, alpha: 1)
+        let ink = NSColor(srgbRed: 0.18, green: 0.09, blue: 0.0, alpha: 1)
         var views: [NSView] = []
         for screen in NSScreen.screens {
             let f = screen.frame
