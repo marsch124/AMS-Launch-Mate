@@ -331,3 +331,97 @@ final class TimerDoneWindow {
         panel?.orderOut(nil); panel = nil
     }
 }
+
+// MARK: Step splash (0.48): the whole screen, green when a focus step is done, dark yellow when the next one starts
+
+final class StepSplash {
+    enum Kind { case done, start }
+    private var panels: [NSPanel] = []
+    private var pulse: Timer?
+    private var auto: Timer?
+    private var keys: Any?
+    private var then: (() -> Void)?
+
+    var isShowing: Bool { !panels.isEmpty }
+
+    /// `then` runs when this splash closes (by a click, a key or by itself) — used to show the "starts" splash after the "done" one.
+    func show(_ kind: Kind, title: String, line: String, note: String, symbol: String, then: (() -> Void)? = nil) {
+        close(runThen: false)
+        self.then = then
+        let strong = kind == .done ? NSColor(srgbRed: 0.05, green: 0.72, blue: 0.20, alpha: 1) : NSColor(srgbRed: 0.90, green: 0.62, blue: 0.0, alpha: 1)
+        let soft = kind == .done ? NSColor(srgbRed: 0.10, green: 0.58, blue: 0.18, alpha: 1) : NSColor(srgbRed: 0.76, green: 0.50, blue: 0.0, alpha: 1)
+        let ink = kind == .done ? NSColor(srgbRed: 0.0, green: 0.22, blue: 0.05, alpha: 1) : NSColor(srgbRed: 0.18, green: 0.09, blue: 0.0, alpha: 1)
+        var views: [NSView] = []
+        for screen in NSScreen.screens {
+            let f = screen.frame
+            let p = NSPanel(contentRect: f, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false, screen: screen)
+            p.level = .screenSaver
+            p.isOpaque = true
+            p.backgroundColor = strong
+            p.hasShadow = false
+            p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+            let h = f.height
+            func label(_ t: String, _ size: CGFloat, _ weight: NSFont.Weight, _ alpha: CGFloat = 1) -> NSTextField {
+                let l = NSTextField(wrappingLabelWithString: t)
+                l.font = .systemFont(ofSize: size, weight: weight)
+                l.textColor = ink.withAlphaComponent(alpha)
+                l.alignment = .center
+                l.preferredMaxLayoutWidth = f.width * 0.8
+                return l
+            }
+            let cfg = NSImage.SymbolConfiguration(pointSize: h * 0.2, weight: .bold)
+            let icon = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(cfg) ?? NSImage())
+            icon.contentTintColor = ink
+            var parts: [NSView] = [icon, label(title, h * 0.11, .heavy), label(line, h * 0.05, .semibold, 0.85)]
+            if !note.isEmpty { parts.append(label(note, h * 0.04, .medium, 0.8)) }
+            parts.append(label("Click anywhere or press any key", h * 0.022, .medium, 0.55))
+            let stack = NSStackView(views: parts)
+            stack.orientation = .vertical
+            stack.alignment = .centerX
+            stack.spacing = h * 0.025
+            stack.frame = NSRect(x: 0, y: 0, width: f.width, height: f.height)
+            stack.translatesAutoresizingMaskIntoConstraints = true
+            let root = NSView(frame: NSRect(origin: .zero, size: f.size))
+            root.wantsLayer = true
+            root.layer?.backgroundColor = strong.cgColor
+            stack.setFrameSize(stack.fittingSize)
+            stack.frame.origin = NSPoint(x: (f.width - stack.frame.width) / 2, y: (f.height - stack.frame.height) / 2)
+            root.addSubview(stack)
+            let closer = NSButton(frame: root.bounds)
+            closer.isTransparent = true
+            closer.target = self
+            closer.action = #selector(dismiss)
+            root.addSubview(closer)
+            p.contentView = root
+            p.orderFrontRegardless()
+            panels.append(p)
+            views.append(root)
+        }
+        var on = false, beats = 0
+        pulse = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) { _ in
+            on.toggle()
+            for v in views { v.layer?.backgroundColor = (on ? soft : strong).cgColor }
+            beats += 1
+            if beats % 5 == 1, beats <= 11 {   // loud: three times
+                (NSSound(named: kind == .done ? "Hero" : "Glass") ?? NSSound(named: "Ping"))?.play()
+            }
+        }
+        pulse?.fire()
+        auto = Timer.scheduledTimer(withTimeInterval: kind == .done ? 8 : 12, repeats: false) { [weak self] _ in self?.close() }
+        keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] _ in self?.close(); return nil }
+    }
+
+    @objc private func dismiss() { close() }
+
+    func close(runThen: Bool = true) {
+        pulse?.invalidate(); pulse = nil
+        auto?.invalidate(); auto = nil
+        if let keys { NSEvent.removeMonitor(keys) }
+        keys = nil
+        panels.forEach { $0.orderOut(nil) }
+        panels = []
+        let next = then
+        then = nil
+        if runThen { next?() }
+    }
+}

@@ -36,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var watch: Timer?
     private var guardTimer: Timer?
     private let timerDone = TimerDoneWindow()
+    private let stepSplash = StepSplash()   // 0.48
     private var countdown: Timer?
     private var shaker: Timer?
     private var timerLengths: [String: Int] = [:]
@@ -404,6 +405,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let picker = item("Pick a snippet", #selector(pickSnippetFromMenu), symbol: "text.cursor")
         picker.toolTip = PickerKey.key == nil ? "Its own key is off (Settings › The bar)" : "Or press \(PickerKey.text)"
         menu.addItem(picker)
+        // 0.48: Focus timer — pick a plan to start, or open the plans page.
+        let focus = NSMenuItem(title: "Focus timer", action: nil, keyEquivalent: "")
+        focus.image = Self.symbol("list.number")
+        let sub = NSMenu()
+        for plan in model.library.activePlans {
+            let it = NSMenuItem(title: "Start \(plan.name)", action: #selector(startPlanFromMenu(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = plan.id
+            it.image = Self.symbol(plan.icon)
+            sub.addItem(it)
+        }
+        if !model.library.activePlans.isEmpty { sub.addItem(.separator()) }
+        sub.addItem(item("All focus plans…", #selector(openPlansFromMenu), symbol: "list.bullet"))
+        focus.submenu = sub
+        menu.addItem(focus)
         menu.addItem(item("New snippet…", #selector(newSnippet), symbol: "plus"))
         menu.addItem(item("New snippet from marked text", #selector(newSnippetFromMarked), symbol: "text.badge.plus"))
         menu.addItem(item("How it works", #selector(openGuide), symbol: "book"))
@@ -424,6 +440,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func toggleBar() { bar.toggle() }
+    @objc private func startPlanFromMenu(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String, let p = model.library.activePlans.first(where: { $0.id == id }) else { return }
+        startPlan(p)
+    }
+    @objc private func openPlansFromMenu() { openSettings(page: "plans") }
     @objc private func openSettingsFromMenu() { openSettings(page: nil) }
     @objc private func openPermissions() { openSettings(page: "permissions") }
     @objc private func openSelfCheck() { openSettings(page: "selfcheck") }
@@ -950,6 +971,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             announce(next)
             updateCountdown()
             if bar.isOpen { bar.flash("Now: \(next.step.name)") }
+            splash(done: run.step, index: run.index, of: run.steps.count, next: next.step)
         } else {
             finishPlan(run)
         }
@@ -988,11 +1010,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let a = run.advanced(to: Date())
         if a.finished { finishPlan(a.run); return true }
         if a.began.isEmpty, run.warningDue(now: Date()) {   // 0.39: one minute left of a step that wants it
-            var w = run; w.warnedIndex = run.index
+            var w = run
+            let m = w.giveWarning(now: Date()) ?? 1
             model.planRun = w
             PlanKeeper.save(w)
             NSSound(named: "Tink")?.play()
-            if w.speak { Speaker.say("One minute left") }
+            if w.speak { Speaker.say(m == 1 ? "One minute left" : "\(m) minutes left") }
             return false
         }
         guard !a.began.isEmpty else { return false }
@@ -1001,7 +1024,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applyQuiet(a.run)   // 0.43
         announce(a.run)
         updateCountdown()
+        splash(done: run.steps[max(0, (a.began.first ?? 1) - 1)], index: max(0, (a.began.first ?? 1) - 1), of: run.steps.count, next: a.run.step)
         return true
+    }
+
+    /// 0.48: the splash screens when a step ends (green) and the next one starts (dark yellow).
+    private var splashOn: Bool { (UserDefaults.standard.object(forKey: "stepSplash") as? Bool) ?? true }
+
+    private func splash(done: TimerPlan.Step, index: Int, of count: Int, next: TimerPlan.Step?, extra: String = "") {
+        guard splashOn, !AppModel.isDemo else { return }
+        let start: (() -> Void)? = next.map { n in
+            { [weak self] in
+                self?.stepSplash.show(.start, title: "\(n.name) starts", line: TimerAsk.words(n.seconds), note: n.note, symbol: n.icon)
+            }
+        }
+        stepSplash.show(.done, title: "\(done.name) is done", line: extra.isEmpty ? "Step \(index + 1) of \(count)" : extra, note: done.note, symbol: "checkmark.circle.fill", then: start)
     }
 
     private func finishPlan(_ run: PlanRun, note: String? = nil) {
@@ -1013,6 +1050,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         PlanKeeper.save(nil)
         updateCountdown()
         let week = PlanLog.words(model.doneThisWeek(run.planID))
+        if note == nil, splashOn, !AppModel.isDemo, let last = run.steps.last {   // 0.48: the last step ends with the green splash too
+            splash(done: last, index: run.steps.count - 1, of: run.steps.count, next: nil,
+                   extra: "\(run.name) is finished. Done \(week).")
+            return
+        }
         timerDone.show(run.totalSeconds, note: note ?? "\(run.name) is done — " + (run.steps.count == 1 ? "its step" : run.steps.count == 2 ? "both steps" : "all \(run.steps.count) steps") + ". Done \(week).")
     }
 
@@ -1513,6 +1555,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "newkey":   // for pictures: the editor for a new key
             openSettings(page: "keys")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("newKey"), object: nil) }
+        case "splash":   // check link (0.48): amslaunch://splash/done shows green, then dark yellow
+            stepSplash.show(.done, title: "Work is done", line: "Step 2 of 5", note: "Stand up and drink some water", symbol: "checkmark.circle.fill") { [weak self] in
+                self?.stepSplash.show(.start, title: "Pause starts", line: "5 minutes", note: "Away from the screen", symbol: "cup.and.saucer")
+            }
         case "timer": startTimer(Int(part ?? "") ?? 15)   // check link (0.26.1): amslaunch://timer/15 starts a 15 s timer
         case "plan":   // 0.38 check link; 0.39 for keys too: plan/<id or name> | plan/start (first plan) | plan/skip | plan/stop | plan/edit
             switch part {

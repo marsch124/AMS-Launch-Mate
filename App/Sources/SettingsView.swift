@@ -1182,6 +1182,7 @@ private struct BarPage: View {
     @ObservedObject var model: AppModel
     @State private var atLogin = LoginItem.isOn
     @State private var speakOn = Speaker.isOn
+    @State private var stepSplash = (UserDefaults.standard.object(forKey: "stepSplash") as? Bool) ?? true
     @State private var timerSparkles = (UserDefaults.standard.object(forKey: "timerSparkles") as? Bool) ?? true
     @State private var speedSound = (UserDefaults.standard.object(forKey: "speedSound") as? Bool) ?? true
     @State private var showCleanShot = (UserDefaults.standard.object(forKey: "showCleanShot") as? Bool) ?? true
@@ -1238,6 +1239,8 @@ private struct BarPage: View {
                 .accessibilityIdentifier("openAtLogin")
                 Toggle("Speak my own words when a snippet, link, search or key is done", isOn: Binding(get: { speakOn }, set: { speakOn = $0; Speaker.isOn = $0 }))
                     .toggleStyle(.switch).accessibilityIdentifier("speakWhenDone")
+                Toggle("Full-screen splash when a focus step ends and the next one starts", isOn: Binding(get: { stepSplash }, set: { stepSplash = $0; UserDefaults.standard.set($0, forKey: "stepSplash") }))
+                    .toggleStyle(.switch).accessibilityIdentifier("stepSplash")
                 Toggle("Sparkles beside the timer in the menu bar", isOn: Binding(get: { timerSparkles }, set: { timerSparkles = $0; UserDefaults.standard.set($0, forKey: "timerSparkles") }))
                     .toggleStyle(.switch).accessibilityIdentifier("timerSparkles")
                 Toggle("Sound when the speed test ends", isOn: Binding(get: { speedSound }, set: { speedSound = $0; UserDefaults.standard.set($0, forKey: "speedSound") }))
@@ -2531,7 +2534,7 @@ private struct PlanEditor: View {
             if draft.steps.isEmpty {
                 Text("Add at least one step — a plan without steps cannot be saved.").font(.caption).foregroundStyle(.red)
             }
-            Text("Drag ≡ to change the order. The colour and icon show beside the time in the menu bar during that step; both follow the name (Work green laptop, Pause blue cup, Movement pink walker, Prepare orange list, Clean up orange box) until you pick your own. 1 min on: a soft sound and \"One minute left\" before that step ends.")
+            Text("Drag ≡ to change the order. The colour and icon show beside the time in the menu bar during that step; both follow the name (Work green laptop, Pause blue cup, Movement pink walker, Prepare orange list, Clean up orange box) until you pick your own. The bell menu: tick one or more warnings (1, 2, 3, 5, 10, 15 min before the end). The comment line shows on the splash screens.")
                 .font(.caption).foregroundStyle(.secondary)
             HStack(spacing: 12) {
                 ColourSquare("speaker.wave.2.fill", Palette.colour(named: "green"))
@@ -2597,6 +2600,7 @@ private struct PlanEditor: View {
     @ViewBuilder private func stepRow(_ step: Binding<TimerPlan.Step>) -> some View {
         let id = step.wrappedValue.id
         let n = (draft.steps.firstIndex { $0.id == id } ?? 0) + 1
+        VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 8) {
             Image(systemName: "line.3.horizontal").font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
                 .frame(width: 22, height: 26).contentShape(Rectangle())
@@ -2649,15 +2653,36 @@ private struct PlanEditor: View {
                 .multilineTextAlignment(.trailing)
                 .accessibilityIdentifier("planStepMinutes-\(n)")
             Text("min").font(.callout).foregroundStyle(.secondary)
-            Toggle(isOn: step.warn) { Label("1 min", systemImage: step.wrappedValue.warn ? "bell.fill" : "bell.slash") }
-                .toggleStyle(.button).controlSize(.small)
-                .help("A soft sound and \"One minute left\" one minute before this step ends")
-                .disabled(step.wrappedValue.minutes <= 1)   // a 1-minute step has no "last minute" to warn about
-                .accessibilityIdentifier("planStepWarn-\(n)")
+            // 0.48: several warnings per step: tick the minutes before the end (1, 2, 3, 5, 10, 15).
+            Menu {
+                ForEach(TimerPlan.Step.warnChoices.filter { $0 * 60 < step.wrappedValue.seconds }, id: \.self) { m in
+                    Toggle("\(m) min before the end", isOn: Binding(
+                        get: { step.wrappedValue.warns.contains(m) },
+                        set: { on in
+                            var w = Set(step.wrappedValue.warns); if on { w.insert(m) } else { w.remove(m) }
+                            step.wrappedValue.warns = w.sorted(by: >)
+                        }))
+                }
+                Divider()
+                Button("No warning") { step.wrappedValue.warns = [] }
+            } label: {
+                Label(step.wrappedValue.warns.isEmpty ? "No warning" : step.wrappedValue.warns.sorted().map(String.init).joined(separator: " + ") + " min",
+                      systemImage: step.wrappedValue.warns.isEmpty ? "bell.slash" : "bell.fill")
+            }
+            .menuStyle(.button).controlSize(.small).fixedSize()
+            .help("A soft sound and a voice before this step ends — tick one or more")
+            .disabled(step.wrappedValue.minutes <= 1)   // a 1-minute step has no "last minute" to warn about
+            .accessibilityIdentifier("planStepWarn-\(n)")
             StepColourDots(colour: step.colour).accessibilityIdentifier("planStepColour-\(n)")
             Button { draft.steps.removeAll { $0.id == id } } label: { Label("Take out", systemImage: "minus.circle") }
                 .buttonStyle(.borderless).controlSize(.small)
                 .accessibilityIdentifier("planStepRemove-\(n)")
+        }
+            // 0.48: an optional comment, shown on this step's splash screens.
+            TextField("Comment (optional) — shown on the splash screen", text: step.note)
+                .textFieldStyle(.roundedBorder).font(.callout)
+                .padding(.leading, 80)
+                .accessibilityIdentifier("planStepNote-\(n)")
         }
         .padding(.vertical, 2).padding(.horizontal, 4)
         .background(RoundedRectangle(cornerRadius: 6).fill(target == id ? Palette.plans.opacity(0.18) : Color.clear))

@@ -1090,3 +1090,11 @@ Environment:
 - Screenshot history (ReceivedFiles.when): older than yesterday = yyyy-MM-dd HH:mm.
 - Speed window rows and comment sheet: yyyy-MM-dd + time.
 - What's new release dates written yyyy-MM-dd.
+
+
+### Focus timer: splash, several warnings, comments (0.48, build 76, 2026-12-21)
+- `TimerPlan.Step.warns: [Int]` (minutes from `warnChoices` 1,2,3,5,10,15, sorted descending); `warn` stays as computed "contains 1" and is still written for older apps; decode: no `warns` → [1] if `warn`. `Step.note` (trimmed in `cleaned()`). Library format 10.
+- `PlanRun.warnedMarks` (with `warnedIndex`) = marks given for the step; `warningMark(now:)` = closest due mark (mark·60 < step length, left ≤ mark·60); `giveWarning` marks it and all farther ones. Voice: "One minute left" / "N minutes left".
+- `StepSplash` (MacExtras.swift): one borderless screen-saver-level panel per screen, green (done, sound Hero ×3, closes after 8 s) then `then` shows dark yellow (start, Glass ×3, 12 s). Click/any key closes. Shown from `checkPlan` (steps began by clock: done step = the one before the first new step), `skipPlanStep`, `finishPlan` (last step; green only, line "<plan> is finished. Done …"). Not in demo copies, not for a plan that ended while the app was closed (small timer window stays). UserDefaults `stepSplash` (default on), Settings › The bar.
+- Rocket menu "Focus timer" submenu: Start <plan> per plan, All focus plans… (page plans).
+- Editor: bell menu `planStepWarn-n`, comment field `planStepNote-n`.

@@ -147,7 +147,7 @@ public struct ShortName: Codable, Identifiable, Equatable {
 }
 
 public struct Library: Codable, Equatable {
-    public static let currentFormat = 9   // 9 = own icons for links and keys (0.46), 8 = ready-made steps (0.44), 4 = desk setups (0.29), 5 = timer plans (0.38), 6 = step warnings (0.39), 7 = plan icon + music (0.42)
+    public static let currentFormat = 10   // 10 = several step warnings + step comments (0.48), 9 = own icons for links and keys (0.46), 8 = ready-made steps (0.44), 4 = desk setups (0.29), 5 = timer plans (0.38), 6 = step warnings (0.39), 7 = plan icon + music (0.42)
     public var format: Int
     public var groups: [SnippetGroup]
     public var snippets: [Snippet]

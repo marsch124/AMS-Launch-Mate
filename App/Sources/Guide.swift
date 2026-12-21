@@ -122,7 +122,7 @@ enum GuideData {
             GuideLine("Click the rocket: a tick marks the steps done, ▶ the step now; Skip and Stop are underneath."),
             GuideLine("In a plan, Save keeps your changes in it; Save as new keeps the plan as it was and makes a new one (same name → … copy)."),
             GuideLine("Settings › Keys can give one plan its own key that starts it at once (web address amslaunch://plan/ and the plan's name)."),
-            GuideLine("Bell \"1 min\" on a step: a soft sound and \"One minute left\" one minute before it ends (on for both Pauses in Deep work)."),
+            GuideLine("Bell menu on a step: tick the minutes before the end that warn you (on at 1 min for both Pauses in Deep work). Green screen = a step is done; dark yellow screen = the next one starts."),
             GuideLine("Each finished plan is counted: the page, the bar line and the rocket's menu say how often this week (Monday to Sunday)."),
             GuideLine("At the end the big green window says the plan is done; a quit or restart does not stop a plan."),
         ], marks: [(1, 0.10, 0.10), (2, 0.145, 0.48)]),
@@ -343,7 +343,7 @@ enum GuideData {
         GuideSign(sample: .symbol("play.fill", .primary), meaning: "▶ beside a step in the rocket's menu: the step that runs now, in its colour."),
         GuideSign(sample: .symbol("play.fill", Palette.plans), meaning: "Round plum ▶ (Start), beside each plan in Settings › Focus timer: runs that plan in the rocket timer and closes Settings."),
         GuideSign(sample: .symbol("plus.square.on.square", Palette.plans), meaning: "Save as new in a plan: what you see becomes a new plan; the plan you opened stays as it was."),
-        GuideSign(sample: .symbol("bell.fill", .primary), meaning: "Bell with \"1 min\" on a step (pressed in): one minute before that step ends you hear a soft sound and \"One minute left\". A crossed-out bell: no warning."),
+        GuideSign(sample: .symbol("bell.fill", .primary), meaning: "Bell with minutes on a step (e.g. \"5 + 1 min\"): that long before the step ends you hear a soft sound and the voice. A crossed-out bell: no warning. Full green screen: a step is done; full dark yellow screen: the next step starts."),
         GuideSign(sample: .words("2 this week", Palette.colour(named: "green")), meaning: "Green tick and a number beside a plan: how often you finished it this week, Monday to Sunday."),
         GuideSign(sample: .symbol("line.3.horizontal", .secondary), meaning: "≡ at the left of a step: drag it up or down to change the order."),
         GuideSign(sample: .rocket, meaning: "The rocket in the menu bar (yellow stars, blue window, orange flame): click it for the menu."),
@@ -354,6 +354,19 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.48", date: "2026-12-21", sections: [
+            ("New", [
+                "Focus timer: a full-screen splash, with sound, when a step ends (green, \"Work is done\") and again when the next one starts (dark yellow, \"Pause starts\"). Click or press any key to close; they also close by themselves (green 8 s, yellow 12 s). The last step ends with the green splash and \"Deep work is finished. Done once this week.\"",
+                "Each step can have a comment (optional, in the plan editor under the step). It shows on that step's splash screens.",
+                "Several warnings per step: the bell is now a menu where you tick 1, 2, 3, 5, 10 or 15 minutes before the end, any number. Each sounds once, with the voice \"5 minutes left\" or \"One minute left\". Before: one choice, 1 min only.",
+                "The rocket menu has Focus timer: start any plan from there, or open All focus plans….",
+                "Settings › The bar: a switch to turn the splash screens off (on by default).",
+            ]),
+            ("Changed", [
+                "Before: the plan-finished window was the small green one; now a plan ends with the full-screen green splash (the small window stays for plain timers).",
+                "Files from this version are format 10: an older Launch Mate on another Mac drops the new warnings and comments of a step when it saves.",
+            ]),
+        ]),
         Release(version: "0.47", date: "2026-12-19", sections: [
             ("Changed", [
                 "Every date is now written as 2026-12-15 (year-month-day).",
@@ -492,7 +505,7 @@ enum GuideData {
                 "If a key names a plan that is gone, the bar opens with your plans instead of doing nothing.",
                 "The shared file in iCloud is now format 6, so 0.38 on another Mac stops syncing until it gets 0.39 and cannot drop the warnings.",
                 "Any plan can have a key: in Settings › Keys choose Web address and type amslaunch://plan/ followed by the plan's name (such as amslaunch://plan/Deep work).",
-                "One-minute warning: each step has a bell button \"1 min\". When it is on, a soft sound plays and a voice says \"One minute left\" one minute before that step ends. It is on for both Pauses in Focus block; every other step starts with it off.",
+                "Warnings: each step has a bell menu: tick 1, 2, 3, 5, 10 or 15 minutes before the end; each plays a soft sound and a voice once. A comment line under the step shows on the splash screens: green full screen when a step ends, dark yellow when the next starts (switch in Settings › The bar). Rocket menu › Focus timer starts a plan. It is on for both Pauses in Focus block; every other step starts with it off.",
                 "The warning comes once per step, and only for steps longer than one minute (the bell is greyed out on a 1-minute step). The plan's voice switch also silences the words (the sound stays).",
                 "Weekly count: every finished plan is counted (also when you skipped its last step; a stopped plan does not count). Settings › Timer plans shows a green tick with \"2 this week\", the bar line starts with \"Done 2 times this week\", the rocket's menu says it beside the time left, and the finished window adds \"Done 2 times this week.\"",
                 "Weeks run Monday to Sunday. The count is kept on this Mac only (each Mac counts its own), for 60 days.",

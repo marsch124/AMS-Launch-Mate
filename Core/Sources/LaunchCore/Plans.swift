@@ -11,23 +11,42 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         /// A colour name from `TimerPlan.colours` — the digits in the menu bar take it during this step.
         public var colour: String
         /// 0.39: a soft sound and "One minute left" one minute before this step ends.
-        public var warn: Bool
+        public var warns: [Int]
+        /// 0.48: kept for the one-minute warning of 0.39 (an older Launch Mate reads and writes this one).
+        public var warn: Bool {
+            get { warns.contains(1) }
+            set { warns = newValue ? Array(Set(warns + [1])).sorted(by: >) : warns.filter { $0 != 1 } }
+        }
+        /// 0.48: an optional comment, shown on the splash screens of this step.
+        public var note: String
         /// 0.42: the step's own icon from `TimerPlan.symbols`; "" = picked by its name (`icon`).
         public var symbol: String
 
-        public init(id: String = UUID().uuidString, name: String, minutes: Int, colour: String, warn: Bool = false, symbol: String = "") {
-            self.id = id; self.name = name; self.minutes = minutes; self.colour = colour; self.warn = warn; self.symbol = symbol
+        public init(id: String = UUID().uuidString, name: String, minutes: Int, colour: String, warn: Bool = false, symbol: String = "", warns: [Int]? = nil, note: String = "") {
+            self.id = id; self.name = name; self.minutes = minutes; self.colour = colour; self.symbol = symbol
+            self.warns = warns ?? (warn ? [1] : []); self.note = note
         }
-        enum CodingKeys: String, CodingKey { case id, name, minutes, colour, warn, symbol }
+        enum CodingKeys: String, CodingKey { case id, name, minutes, colour, warn, symbol, warns, note }
+        public func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(id, forKey: .id); try c.encode(name, forKey: .name); try c.encode(minutes, forKey: .minutes)
+            try c.encode(colour, forKey: .colour); try c.encode(warn, forKey: .warn); try c.encode(symbol, forKey: .symbol)
+            try c.encode(warns, forKey: .warns); try c.encode(note, forKey: .note)
+        }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             id = try c.get(.id, UUID().uuidString)
             name = try c.get(.name, "Step")
             minutes = try c.get(.minutes, 5)
             colour = try c.get(.colour, "orange")
-            warn = try c.get(.warn, false)
+            let old = try c.get(.warn, false)
+            warns = Step.cleanWarns(try c.get(.warns, old ? [1] : []))
+            note = try c.get(.note, "")
             symbol = try c.get(.symbol, "")
         }
+        /// Minutes before the end that can warn.
+        public static let warnChoices = [1, 2, 3, 5, 10, 15]
+        static func cleanWarns(_ w: [Int]) -> [Int] { Array(Set(w.filter { warnChoices.contains($0) })).sorted(by: >) }
         /// 0.42: the icon shown for this step — its own, else one from its name.
         public var icon: String { TimerPlan.isSymbolName(symbol) ? symbol : TimerPlan.stepSymbol(forName: name) }
         public var seconds: Int { max(1, minutes) * 60 }
@@ -254,6 +273,7 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         p.volume = min(100, max(5, p.volume))
         p.steps = p.steps.map { s in
             var s = s
+            s.note = s.note.trimmingCharacters(in: .whitespacesAndNewlines)
             s.name = s.name.trimmingCharacters(in: .whitespacesAndNewlines)
             if s.name.isEmpty { s.name = "Step" }
             s.minutes = min(600, max(1, s.minutes))
@@ -322,6 +342,8 @@ public struct PlanRun: Codable, Equatable {
     public var stepEnd: Date
     /// 0.39: the step whose one-minute warning was given (so it comes once).
     public var warnedIndex: Int?
+    /// 0.48: which warnings (minutes before the end) of that step were given.
+    public var warnedMarks: [Int]?
     /// 0.43: the plan's "quiet in breaks" when it started (nil in a run saved by 0.42 = on, like every plan).
     public var quietInBreaks: Bool?
 
@@ -365,9 +387,24 @@ public struct PlanRun: Codable, Equatable {
 
     /// 0.39: true when the step that runs wants a warning, has a minute or less left, is longer than a minute,
     /// and was not warned yet.
-    public func warningDue(now: Date) -> Bool {
+    public func warningDue(now: Date) -> Bool { warningMark(now: now) != nil }
+
+    /// 0.48: the warning (minutes before the end) that is due now, the closest one; nil = none.
+    public func warningMark(now: Date) -> Int? {
         let left = stepEnd.timeIntervalSince(now)
-        return step.warn && step.seconds > 60 && left > 0 && left <= 60 && warnedIndex != index
+        guard left > 0 else { return nil }
+        let done = warnedIndex == index ? (warnedMarks ?? [1]) : []
+        return step.warns.filter { $0 * 60 < step.seconds && left <= Double($0 * 60) && !done.contains($0) }.min()
+    }
+
+    /// 0.48: gives the due warning: marks it and every farther one as given; returns its minutes.
+    public mutating func giveWarning(now: Date) -> Int? {
+        guard let m = warningMark(now: now) else { return nil }
+        let left = stepEnd.timeIntervalSince(now)
+        let done = warnedIndex == index ? (warnedMarks ?? [1]) : []
+        warnedMarks = Array(Set(done).union(step.warns.filter { left <= Double($0 * 60) })).sorted()
+        warnedIndex = index
+        return m
     }
 
     /// The words said when a step begins: "Work, 25 minutes".

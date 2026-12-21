@@ -45,6 +45,24 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(Library.merged(base: Library.starter(), with: back).activePlans.map(\.name), ["Focus block"])
     }
 
+    /// 0.48: several warnings per step, each once; old files (warn true) mean 1 min; comment survives a write.
+    func testSeveralWarningsAndNote() throws {
+        var step = TimerPlan.Step(name: "Work", minutes: 25, colour: "green", warns: [5, 1], note: "Phone away")
+        let back = try JSONDecoder().decode(TimerPlan.Step.self, from: JSONEncoder().encode(step))
+        XCTAssertEqual(back.warns, [5, 1]); XCTAssertEqual(back.note, "Phone away"); XCTAssertTrue(back.warn)
+        let old = try JSONDecoder().decode(TimerPlan.Step.self, from: Data(#"{"name":"Pause","minutes":5,"colour":"blue","warn":true}"#.utf8))
+        XCTAssertEqual(old.warns, [1])
+        step.minutes = 25
+        let plan = TimerPlan(name: "P", steps: [step])
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        var run = PlanRun(plan: plan, now: t0)
+        XCTAssertNil(run.warningMark(now: t0 + 600))
+        XCTAssertEqual(run.giveWarning(now: t0 + 1201), 5)      // 4:59 left
+        XCTAssertNil(run.warningMark(now: t0 + 1250))           // 5 min given once
+        XCTAssertEqual(run.giveWarning(now: t0 + 1441), 1)      // 59 s left
+        XCTAssertNil(run.warningMark(now: t0 + 1450))
+    }
+
     /// 0.39: one-minute warning once per step; finished plans counted Monday to Sunday.
     func testWarningAndWeeklyCount() {
         let plan = TimerPlan.starter()
