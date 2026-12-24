@@ -4,6 +4,9 @@ import AppKit
 /// window and an orange flame (0.4.3). The body takes the menu bar's own text colour, so it is dark by day
 /// and light by night; the image is drawn again whenever the look changes.
 enum RocketIcon {
+    /// 0.48.2: the icon's place in the menu bar is as wide as the picture (the square was 22, with 2 empty points on each side).
+    static let barWidth: CGFloat = 18
+
     /// A four-pointed star: long thin rays with a waist, like a twinkle.
     private static func star(at c: NSPoint, radius r: CGFloat) {
         let w = r * 0.28

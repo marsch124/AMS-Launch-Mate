@@ -354,6 +354,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.48.2", date: "2026-12-24", sections: [
+            ("Changed", [
+                "The rocket in the menu bar takes less room: its place is now as wide as the picture (18 points, was 22). The rocket itself is the same size. Before: 2 empty points on each side, so the gaps beside it looked too wide. While a timer runs, the rocket with its digits is as wide as before.",
+            ]),
+        ]),
         Release(version: "0.48.1", date: "2026-12-21", sections: [
             ("Changed", [
                 "The step-end splash is now ONE full-screen dark yellow screen with sound (it names the next step, e.g. \"Next: Pause, 5 minutes\"). Before: a green screen for the step done, then a second dark yellow screen for the next step. A finished plan also ends with the yellow one.",

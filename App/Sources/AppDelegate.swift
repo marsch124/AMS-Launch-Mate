@@ -120,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // A saved place in the menu bar, right of Tidy Bar's line, so the icon always shows.
         let placeKey = "NSStatusItem Preferred Position launchMate"
         if UserDefaults.standard.object(forKey: placeKey) == nil { UserDefaults.standard.set(310, forKey: placeKey) }
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem = NSStatusBar.system.statusItem(withLength: RocketIcon.barWidth)
         statusItem.autosaveName = "launchMate"
         statusItem.button?.image = withIPad(RocketIcon.image())
         statusItem.button?.setAccessibilityLabel("AMS Launch Mate")
@@ -678,7 +678,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func updateCountdown() {
         countdown?.invalidate(); countdown = nil
         guard let next = model.planRun?.stepEnd ?? model.timers.map(\.end).min() else {
-            statusItem.length = NSStatusItem.squareLength
+            statusItem.length = RocketIcon.barWidth
             statusItem.button?.title = ""; timerText = ""
             statusItem.button?.imagePosition = .imageOnly
             shaker?.invalidate(); shaker = nil

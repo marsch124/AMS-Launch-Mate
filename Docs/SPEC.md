@@ -1101,3 +1101,6 @@ Environment:
 
 ### 0.48.1 (build 77, 2026-12-21)
 `StepSplash` is always dark yellow; `splash(...)` shows ONE splash per step end with "Next: <name>, <length>" (no `.start` splash any more). Check link splash/done.
+
+### 0.48.2 (build 78, 2026-12-24)
+The rocket's menu bar item is `RocketIcon.barWidth` = 18 points long (was `NSStatusItem.squareLength` = 22), at the start and after the last timer ends. The width while a timer runs is unchanged.
