@@ -36,5 +36,5 @@ done
 if launchctl print "$SERVICE" 2>/dev/null | grep -q "state = running"; then echo "Running under the keeper"; else echo "warning: NOT running under the keeper"; fi
 # 0.49: say which version really runs (read from the app's own log, written at each start).
 sleep 1
-tail -1 "$HOME/Library/Application Support/AMS Launch Mate/health.log" | grep -q "Started $WANT " && echo "Running: $WANT" || echo "warning: the running copy did not report version $WANT — check health.log"
+tail -3 "$HOME/Library/Application Support/AMS Launch Mate/health.log" | grep -q "Started $WANT " && echo "Running: $WANT" || echo "warning: the running copy did not report version $WANT — check health.log"
 
