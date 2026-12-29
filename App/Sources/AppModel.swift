@@ -41,6 +41,11 @@ final class AppModel: ObservableObject {
     let translator = Translator()
 
     /// For checks and pictures: a folder of its own instead of the user's real things.
+    /// 0.49.1: a Debug build (identity ending in ".check") is only ever a test copy. Started without its test folder
+    /// it would work on the real snippets beside the real app (two key listeners), so it ends at once.
+    nonisolated static func endStrayCheckCopy() {
+        if Bundle.main.bundleIdentifier?.hasSuffix(".check") == true, testFolder == nil { exit(0) }
+    }
     nonisolated static var testFolder: URL? {
         ProcessInfo.processInfo.environment["AMS_LAUNCH_FOLDER"].map { URL(fileURLWithPath: $0, isDirectory: true) }
     }

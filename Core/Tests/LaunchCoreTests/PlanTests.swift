@@ -145,7 +145,7 @@ final class PlanTests: XCTestCase {
                           music: "https://open.spotify.com/playlist/37i9dQZF1DWT5lkChsPmpy?si=x")
         p = p.cleaned()
         XCTAssertEqual(p.symbol, "")
-        XCTAssertEqual(p.icon, "list.number")
+        XCTAssertEqual(p.icon, "target")   // 0.49.1: the Focus timer's mark
         XCTAssertEqual(p.music, "spotify:playlist:37i9dQZF1DWT5lkChsPmpy")
         XCTAssertEqual(p.musicWord, "Spotify")
         XCTAssertTrue(p.isSpotify)

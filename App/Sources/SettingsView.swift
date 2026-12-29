@@ -36,7 +36,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .shortNames: return "abc"
         case .keys: return "keyboard"
         case .desks: return "menubar.dock.rectangle"
-        case .plans: return "list.number"
+        case .plans: return TimerPlan.plainSymbol   // 0.49.1: the target (was the numbered list)
         case .bar: return "magnifyingglass"
         case .cloud: return "icloud"
         case .alfred: return "square.and.arrow.down"
@@ -1560,7 +1560,7 @@ private struct RemovedPage: View {
                                   bringBack: { model.setRemoved(false, desk: k.id) }))
         } }
         for p in lib.plans { if let d = p.removedAt {
-            out.append(RemovedRow(id: "p\(p.id)", kind: "Focus plan", name: p.name, symbol: "list.number", date: d,
+            out.append(RemovedRow(id: "p\(p.id)", kind: "Focus plan", name: p.name, symbol: TimerPlan.plainSymbol, date: d,
                                   bringBack: { model.setRemoved(false, plan: p.id) }))
         } }
         for n in lib.shortNames { if let d = n.removedAt {
@@ -2381,31 +2381,46 @@ private struct PlansPage: View {
                         Button { sheet = PlanSheet(plan: p, isNew: false) } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: p.icon).font(.title3).foregroundStyle(Palette.plans).frame(width: 24)   // 0.42: its own icon
-                                Text(p.name).font(.body).lineLimit(1)
+                                Text(p.name).font(.body).lineLimit(1).layoutPriority(1)
                                 if !p.musicWord.isEmpty {   // 0.42: plays Spotify or a background sound while it runs
-                                    Label(p.musicWord, systemImage: "music.note").font(.caption)
+                                    Label(p.musicWord, systemImage: "music.note").font(.caption).lineLimit(1)
                                         .foregroundStyle(.secondary).help("Plays \(p.musicWord) while it runs")
                                         .accessibilityIdentifier("planMusic-\(p.name)")
                                 }
-                                // The steps as coloured blocks, at most 160 pt wide in all, each at least 3 pt.
-                                HStack(spacing: 2) {
-                                    ForEach(p.steps.prefix(40)) { st in
-                                        RoundedRectangle(cornerRadius: 2).fill(Palette.colour(named: st.colour))
-                                            .frame(width: max(3, CGFloat(max(1, st.minutes)) * min(1.6, 160 / CGFloat(max(1, p.totalMinutes)))), height: 10)
-                                    }
-                                }
-                                .frame(maxWidth: 170, alignment: .leading).clipped()
-                                Text("\(p.steps.count) steps · \(p.totalMinutes) min").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                                 let n = model.doneThisWeek(p.id)
                                 if n > 0 {   // 0.39
-                                    Label("\(n) this week", systemImage: "checkmark.circle.fill").font(.caption)
+                                    Label("\(n) this week", systemImage: "checkmark.circle.fill").font(.caption).lineLimit(1).fixedSize()
                                         .foregroundStyle(Palette.colour(named: "green")).accessibilityIdentifier("planWeek-\(p.name)")
                                 }
                                 Spacer(minLength: 0)
-                                if model.planRun?.planID == p.id {
-                                    Label("Running", systemImage: "play.fill").font(.caption).foregroundStyle(Palette.plans)
+                                // 0.49.1: columns at the right, the same place on every line: the steps as coloured blocks
+                                // (130 pt in all at most, each at least 3 pt), the steps and minutes, Running, Edit.
+                                HStack(spacing: 2) {
+                                    ForEach(p.steps.prefix(40)) { st in
+                                        RoundedRectangle(cornerRadius: 2).fill(Palette.colour(named: st.colour))
+                                            .frame(width: max(3, CGFloat(max(1, st.minutes)) * min(1.3, 126 / CGFloat(max(1, p.totalMinutes)))), height: 10)
+                                    }
                                 }
-                                Text("Edit").font(.caption).foregroundStyle(Palette.plans)
+                                .frame(width: 136, alignment: .leading).clipped()
+                                Text("\(p.steps.count) step\(p.steps.count == 1 ? "" : "s") · \(p.totalMinutes) min").font(.caption.monospacedDigit())
+                                    .foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                                    .frame(width: 118, alignment: .trailing)
+                                    .accessibilityIdentifier("planLength-\(p.name)")
+                                // An hourglass that pulses = this plan runs now (was the word "Running" with ▶, which is Start's mark).
+                                ZStack {   // the place stays when no plan runs, so the columns line up
+                                    if model.planRun?.planID == p.id {
+                                        Image(systemName: "hourglass").font(.system(size: 15, weight: .semibold))
+                                            .foregroundStyle(Palette.plans)
+                                            .symbolEffect(.pulse, options: .repeating)
+                                            .help("This plan runs now")
+                                            .accessibilityLabel("Running now").accessibilityIdentifier("planRunning-\(p.name)")
+                                    }
+                                }
+                                .frame(width: 22, height: 24)
+                                Image(systemName: "pencil").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.plans)
+                                    .frame(width: 24, height: 24)
+                                    .help("Change this plan")
+                                    .accessibilityLabel("Edit")
                             }
                             .contentShape(Rectangle())
                         }

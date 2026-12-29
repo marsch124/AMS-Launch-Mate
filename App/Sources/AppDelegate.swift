@@ -7,6 +7,7 @@ import LaunchCore
 @main
 struct AMSLaunchMateApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
+    init() { AppModel.endStrayCheckCopy() }
     var body: some Scene { Settings { EmptyView() } }
 }
 
@@ -385,12 +386,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 it.target = self   // shown in full colour, does nothing
                 it.indentationLevel = 1
                 it.image = Self.symbol(step.icon)   // 0.42: the step's icon
-                if i < run.index { it.state = .on }   // done: a tick
+                if i < run.index {   // done: a tick, and grey (0.49.1), so the step that runs now stands out
+                    it.state = .on
+                    it.attributedTitle = NSAttributedString(string: it.title, attributes: [
+                        .foregroundColor: NSColor.secondaryLabelColor, .font: NSFont.menuFont(ofSize: 0)])
+                }
                 if i == run.index {
-                    it.attributedTitle = NSAttributedString(string: "\(step.name) · \(step.minutes) min — now", attributes: [
-                        .foregroundColor: Palette.nsColour(named: step.colour) ?? NSColor.labelColor,
-                        .font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)])
-                    it.image = Self.symbol("play.fill")
+                    // 0.49.1: the step that runs now is a full-colour bar across the menu, white bold words.
+                    // Before: green bold words with a small ▶, one line among the others.
+                    it.title = "\(step.name) · \(step.minutes) min — now"
+                    it.view = RunningStepRow(colour: Palette.nsColour(named: step.colour) ?? NSColor.controlAccentColor,
+                                             symbol: step.icon, words: it.title)
+                    // Its own view draws no highlight: the line is shown, not chosen (arrow keys pass over it).
+                    it.action = nil; it.target = nil; it.isEnabled = false
                 }
                 menu.addItem(it)
             }
@@ -407,7 +415,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(picker)
         // 0.48: Focus timer — pick a plan to start, or open the plans page.
         let focus = NSMenuItem(title: "Focus timer", action: nil, keyEquivalent: "")
-        focus.image = Self.symbol("list.number")
+        focus.image = Self.symbol(TimerPlan.plainSymbol)   // 0.49.1: the target (was the numbered list)
         let sub = NSMenu()
         for plan in model.library.activePlans {
             let it = NSMenuItem(title: "Start \(plan.name)", action: #selector(startPlanFromMenu(_:)), keyEquivalent: "")
@@ -502,8 +510,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         bar.close()
         if let w = settingsWindow { Self.fitOnScreen(w) }
-        NSApp.activate(ignoringOtherApps: true)
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        if AppModel.isDemo, ProcessInfo.processInfo.environment["AMS_LAUNCH_BEHIND"] == "1" {
+            // 0.49.1, pictures while he works: a test copy's window stays behind everything and never takes a key.
+            settingsWindow?.orderBack(nil)
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+            settingsWindow?.makeKeyAndOrderFront(nil)
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
             if let w = self?.settingsWindow { Self.fitOnScreen(w) }
         }
@@ -1563,6 +1576,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 openSettings(page: "plans")
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("editFirstPlan"), object: nil) }
             case "start", nil: if let p = model.library.activePlans.first { startPlan(p) }
+            case "check-menurow":   // 0.49.1, test copies only: the rocket menu's running-step bar as a picture in Caches
+                guard AppModel.isDemo else { break }
+                let row = RunningStepRow(colour: Palette.nsColour(named: "green") ?? .systemGreen, symbol: "laptopcomputer", words: "Work · 15 min — now")
+                row.frame.size.width = 330
+                if let rep = row.bitmapImageRepForCachingDisplay(in: row.bounds) {
+                    row.cacheDisplay(in: row.bounds, to: rep)
+                    let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("com.schabbauer.AMSLaunchMate", isDirectory: true)
+                    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("menurow.png"))
+                }
             case .some(let c) where c.hasPrefix("check-"):   // 0.49, test copies only: plan/check-info | -takeout | -takeout2 | -note | -copy | -add
                 NotificationCenter.default.post(name: Notification.Name("planCheck"), object: String(c.dropFirst(6)))
             default:
@@ -1608,5 +1631,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try? lines.joined(separator: "\n").write(to: dir.appendingPathComponent("windows.txt"), atomically: true, encoding: .utf8)
         default: break
         }
+    }
+}
+
+/// 0.49.1: the step that runs now, in the rocket's menu — a full-colour bar across the menu with ▶, the step's
+/// icon and white bold words. Drawn by hand: a menu line of its own view gets no colours from the menu.
+final class RunningStepRow: NSView {
+    private let colour: NSColor
+    private let symbol: String
+    private let words: NSAttributedString
+
+    init(colour: NSColor, symbol: String, words: String) {
+        self.colour = colour; self.symbol = symbol
+        self.words = NSAttributedString(string: words, attributes: [
+            .font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize), .foregroundColor: NSColor.white])
+        // Wide enough for its words; the menu stretches it to its own width.
+        super.init(frame: NSRect(x: 0, y: 0, width: self.words.size().width + 92, height: 30))
+        autoresizingMask = [.width]
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+        setAccessibilityLabel("Running now: " + words)
+    }
+    required init?(coder: NSCoder) { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let bar = bounds.insetBy(dx: 6, dy: 2)
+        // Always the day colour: the night colours are light, and white words on them are hard to read.
+        var fill = colour
+        NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance { fill = colour.usingColorSpace(.sRGB) ?? colour }
+        fill.setFill()
+        NSBezierPath(roundedRect: bar, xRadius: 7, yRadius: 7).fill()
+        var x = bar.minX + 12
+        for name in ["play.fill", symbol] {
+            let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .bold).applying(.init(paletteColors: [.white]))
+            if let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(config) {
+                let size = image.size
+                image.draw(in: NSRect(x: x + (20 - size.width) / 2, y: bar.midY - size.height / 2, width: size.width, height: size.height))
+            }
+            x += 26
+        }
+        let size = words.size()
+        words.draw(at: NSPoint(x: x + 2, y: bar.midY - size.height / 2))
     }
 }

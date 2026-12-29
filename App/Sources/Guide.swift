@@ -104,7 +104,7 @@ enum GuideData {
             GuideLine("While a timer runs, the time left shows in small dark orange numbers beside the rocket; a little star twinkles on the rocket about every 5 seconds and a tiny one above the numbers every 2 to 5 seconds, and every second in the last 10 seconds (switch: Settings › The bar › Sparkles)."),
             GuideLine("A timer that ended while the app was closed still tells you when you open it again."),
         ]),
-        GuidePart(title: "Focus timer", symbol: "list.number", colour: Palette.plans, picture: "guide-plans", lines: [
+        GuidePart(title: "Focus timer", symbol: "target", colour: Palette.plans, picture: "guide-plans", lines: [
             GuideLine(1, "Settings › Focus timer lists your plans; Hyper B opens it. The round ▶ starts a plan, a click on it opens it to change."),
             GuideLine(2, "Each step has a name, minutes and a colour (click a dot); drag ≡ to change the order."),
             GuideLine("Add step offers your ready-made steps (Prepare 5, Work 25, Pause 3, Movement 2, Clean up 5) and an own step; \"Change these steps…\" changes the list."),
@@ -337,7 +337,7 @@ enum GuideData {
         GuideSign(sample: .words("Save ⌘↩", .secondary), meaning: "A grey key inside a button is that button's key: ⌘↩ inside Save saves, esc inside Cancel closes without saving."),
         GuideSign(sample: .words("⌘↩ Force quit", .secondary), meaning: "Key strip on a Quit line: ⌘↩ force quits the app after asking."),
         GuideSign(sample: .symbol("eye.slash", Palette.removed), meaning: "Settings › Removed › Hidden from the bar: lines you hid; Bring back shows one again."),
-        GuideSign(sample: .symbol("list.number", Palette.plans), meaning: "Plum: the focus timer — the Settings page, and a plan's line in the bar (indigo there, like every command)."),
+        GuideSign(sample: .symbol("target", Palette.plans), meaning: "Plum: the focus timer — the Settings page, and a plan's line in the bar (indigo there, like every command)."),
         GuideSign(sample: .words("12:40", Palette.colour(named: "green")), meaning: "Coloured digits beside the rocket while a plan runs: the colour of the step that runs now — green Work, blue Pause, pink Prepare, gold Clean up. Dark orange = a plain timer."),
         GuideSign(sample: .symbol("checkmark", .primary), meaning: "A tick beside a step in the rocket's menu: that step of the plan is done."),
         GuideSign(sample: .symbol("play.fill", .primary), meaning: "▶ beside a step in the rocket's menu: the step that runs now, in its colour."),
@@ -354,6 +354,15 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.49.1", date: "2026-12-29", sections: [
+            ("Changed", [
+                "Rocket menu while a plan runs: the step that runs now is a full-colour bar across the menu, in the step's colour, with ▶, the step's icon and white bold words (\"Work · 15 min — now\"). The steps already done are grey with their tick. Before: the running step was one line of green bold words among black ones.",
+                "Focus timer has a new icon, a target (rings). Before: a small numbered list, which looked like a list and not like a timer. It shows in the rocket's menu, in the Settings list, at the top of the page, in Settings › Removed, and on every plan that has no icon of its own.",
+                "Settings › Focus timer: the coloured blocks and \"6 steps · 70 min\" now stand in columns at the right, the same place on every line, with the minutes right-aligned. Before: they followed the plan's name, so every line had them somewhere else, and a long name cut them off (\"8 steps · 90…\").",
+                "Running is now an icon: a plum hourglass that pulses on the plan that runs now. Before: a small ▶ and the word \"Running\" (▶ is the Start button's mark). Hold the pointer on it to read \"This plan runs now\".",
+                "Edit is now a pencil at the end of each line. Before: the word \"Edit\". A click anywhere on the line still opens the plan.",
+            ]),
+        ]),
         Release(version: "0.49", date: "2026-12-29", sections: [
             ("New", [
                 "Focus plan: a coloured bar above the steps shows the whole plan. Each step is as wide as its minutes, in its colour (Work 30 min wide and green, Pause 5 min narrow and blue). Hold the pointer on a part to read its name and minutes.",

@@ -97,10 +97,11 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         !s.isEmpty && s.count <= 160 && s.allSatisfy { ($0.isASCII && ($0.isLowercase || $0.isNumber)) || $0 == "." }
             && !s.hasPrefix(".") && !s.hasSuffix(".")
     }
-    public static let plainSymbol = "list.number"
+    /// 0.49.1: the Focus timer's own mark, a target (was "list.number", which read as a list, not a timer).
+    public static let plainSymbol = "target"
     /// 0.42: the icons a plan can have, in the order the editor shows them (the first = no icon of its own).
     public static let symbols = [
-        "list.number", "brain.head.profile", "laptopcomputer", "doc.text", "pencil", "book",
+        "target", "brain.head.profile", "laptopcomputer", "doc.text", "pencil", "book",
         "envelope", "phone", "person.2", "briefcase", "chart.bar", "eurosign.circle",
         "lightbulb", "paintbrush", "music.note", "camera", "figure.run", "dumbbell",
         "leaf", "cup.and.saucer", "fork.knife", "house", "cart", "moon.zzz",
