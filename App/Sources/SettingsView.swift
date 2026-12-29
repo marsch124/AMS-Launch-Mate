@@ -340,9 +340,12 @@ struct PlanRowMarks: View {
                             Circle().stroke(Palette.plans.opacity(0.22), lineWidth: 4)
                             Circle().trim(from: done >= 1 ? 0 : cap, to: done >= 1 ? 1 : max(cap + 0.001, done - cap))
                                 .stroke(Palette.plans, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
+                            if run.isPaused {   // 0.50: two small bars in the ring = paused
+                                Image(systemName: "pause.fill").font(.system(size: 7, weight: .black)).foregroundStyle(Palette.plans)
+                            }
                         }
                         .frame(width: 20, height: 20)
-                        .help("This plan runs now: \(PlanRun.minutesLeftWords(left))")
+                        .help(run.isPaused ? "This plan is paused: \(PlanRun.minutesLeftWords(left))" : "This plan runs now: \(PlanRun.minutesLeftWords(left))")
                         .accessibilityHidden(true)   // the words beside it say it
                     }
                 }
@@ -2377,6 +2380,8 @@ private struct PlanSheet: Identifiable {
 private struct PlansPage: View {
     @ObservedObject var model: AppModel
     @State private var sheet: PlanSheet?
+    /// 0.50: the plan whose line the pointer is on — that line lights up, to show a click opens the plan.
+    @State private var hovered: String?
 
     private static func blank() -> TimerPlan {
         TimerPlan(name: "", steps: [.init(name: "Work", minutes: 25, colour: "green"), .init(name: "Pause", minutes: 5, colour: "blue", warn: true)])
@@ -2395,7 +2400,7 @@ private struct PlansPage: View {
                     if let p = model.library.activePlans.first { sheet = PlanSheet(plan: p, isNew: false) }
                 }
             }
-            Text("▶ starts a plan in the rocket timer, with its sound if it has one; click a plan to change it. Hyper B opens this page; typing focus in the bar works too. Click the rocket to skip a step or stop.")
+            Text("▶ starts a plan in the rocket timer, with its sound if it has one; click a plan to change it. Hyper B opens this page; typing focus in the bar works too. Click the rocket to pause, add 5 minutes, skip a step or stop.")
                 .font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.bottom, 4)
             if model.library.activePlans.isEmpty {
                 Text("No plans yet.").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 12)
@@ -2406,12 +2411,15 @@ private struct PlansPage: View {
                       HStack(spacing: 8) {
                         RowKey(index: i)   // 0.42: the key starts this plan, as Start does
                         // 0.40: choose a plan here and start it (Hyper B opens this page).
-                        Button { NotificationCenter.default.post(name: Notification.Name("startPlan"), object: p.id) } label: {
-                            Image(systemName: "play.fill")
+                        // 0.50: on the plan that runs now the round button is Stop (Settings stays open).
+                        let runsNow = model.planRun?.planID == p.id
+                        Button { NotificationCenter.default.post(name: Notification.Name(runsNow ? "stopPlan" : "startPlan"), object: p.id) } label: {
+                            Image(systemName: runsNow ? "stop.fill" : "play.fill").offset(x: runsNow ? -1.5 : 0)   // the square sits in the middle
                         }
                         .buttonStyle(StartButtonStyle())
-                        .help("Starts this plan in the rocket timer and closes Settings")
-                        .accessibilityIdentifier("planStart-\(p.name)")
+                        .help(runsNow ? "Stops this plan" : "Starts this plan in the rocket timer and closes Settings")
+                        .accessibilityLabel(runsNow ? "Stop" : "Start")
+                        .accessibilityIdentifier(runsNow ? "planStop-\(p.name)" : "planStart-\(p.name)")
                         Button { sheet = PlanSheet(plan: p, isNew: false) } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: p.icon).font(.title3).foregroundStyle(Palette.plans).frame(width: 24)   // 0.42: its own icon
@@ -2429,22 +2437,27 @@ private struct PlansPage: View {
                                 Spacer(minLength: 0)
                                 // 0.49.1: columns at the right, the same place on every line: the steps as coloured blocks
                                 // (130 pt in all at most, each at least 3 pt), the steps and minutes, Running, Edit.
+                                // 0.50: the plan that runs shows the steps it runs with (5 more minutes count), the done ones pale.
+                                let run = model.planRun?.planID == p.id ? model.planRun : nil
+                                let shown = run?.steps ?? p.steps
+                                let total = max(1, shown.reduce(0) { $0 + max(1, $1.minutes) })
                                 HStack(spacing: 2) {
-                                    ForEach(p.steps.prefix(40)) { st in
+                                    ForEach(Array(shown.prefix(40).enumerated()), id: \.offset) { n, st in
                                         RoundedRectangle(cornerRadius: 2).fill(Palette.colour(named: st.colour))
-                                            .frame(width: max(3, CGFloat(max(1, st.minutes)) * min(1.3, 126 / CGFloat(max(1, p.totalMinutes)))), height: 10)
+                                            .opacity(run.map { n < $0.index } == true ? 0.28 : 1)
+                                            .frame(width: max(3, CGFloat(max(1, st.minutes)) * min(1.3, 126 / CGFloat(total))), height: 10)
                                     }
                                 }
                                 .frame(width: 136, alignment: .leading).clipped()
                                 // 0.49.2: while this plan runs, the line says what is left of it, in the page's colour.
-                                let run = model.planRun?.planID == p.id ? model.planRun : nil
                                 if let run {
                                     TimelineView(.periodic(from: .now, by: 5)) { _ in
-                                        let words = PlanRun.minutesLeftWords(run.secondsLeft(now: Date()))
+                                        let left = PlanRun.minutesLeftWords(run.secondsLeft(now: Date()))
+                                        let words = run.isPaused ? "Paused · " + left : left   // 0.50
                                         Text(words).font(.caption.monospacedDigit().weight(.semibold))
                                             .foregroundStyle(Palette.plans).lineLimit(1).minimumScaleFactor(0.8)
                                             .frame(width: 118, alignment: .trailing)
-                                            .accessibilityLabel("Running now, \(words)")
+                                            .accessibilityLabel(run.isPaused ? words : "Running now, \(words)")
                                             .accessibilityIdentifier("planLeft-\(p.name)")
                                     }
                                 } else {
@@ -2455,9 +2468,15 @@ private struct PlansPage: View {
                                 }
                                 PlanRowMarks(run: run)
                             }
+                            .padding(.vertical, 3).padding(.leading, 4)
+                            // 0.50: the line lights up under the pointer: a click anywhere on it opens the plan.
+                            .background(RoundedRectangle(cornerRadius: 7).fill(Palette.plans.opacity(hovered == p.id ? 0.10 : 0)))
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .onHover { inside in
+                            if inside { hovered = p.id } else if hovered == p.id { hovered = nil }
+                        }
                         .accessibilityIdentifier("plan-\(p.name)")
                       }
                       .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
@@ -2467,10 +2486,17 @@ private struct PlansPage: View {
                 .padding(.horizontal, 4)
             }
         }
-        .onRowKey { i in   // 0.42: ⌘n / ⌥x starts plan n, like its Start button
+        .onRowKey { i in   // 0.42: ⌘n / ⌥x does what the line's round button does: Start, or (0.50) Stop on the plan that runs
             let all = model.library.activePlans
-            if sheet == nil, all.indices.contains(i) { NotificationCenter.default.post(name: Notification.Name("startPlan"), object: all[i].id) }
+            if sheet == nil, all.indices.contains(i) {
+                let runsNow = model.planRun?.planID == all[i].id
+                NotificationCenter.default.post(name: Notification.Name(runsNow ? "stopPlan" : "startPlan"), object: all[i].id)
+            }
         }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("planCheckHover"))) { _ in   // test copies: check link plan/check-hover
+            if AppModel.isDemo { hovered = model.library.activePlans.dropFirst().first?.id }
+        }
+        .onChange(of: sheet == nil) { _, _ in hovered = nil }   // no line stays lit behind or after the plan window
         .sheet(item: $sheet) { PlanEditor(model: model, plan: $0.plan, isNew: $0.isNew) }
     }
 }

@@ -30,9 +30,13 @@ enum Spotify {
         guard isInstalled else { tell("Music: Spotify is not on this Mac", report); return }
         wanted = uri
         hushed = false
+        wantQuiet = false
         startedByPlan = true   // from now on the music is the plan's: Stop pauses it, also while Spotify is still starting
+        starting = true
+        playAsk += 1
+        let mine = playAsk   // a newer play keeps its own "starting"
         queue.async {
-            guard stillWanted(uri) else { return }   // stopped before its turn came
+            guard stillWanted(uri) else { DispatchQueue.main.async { if playAsk == mine { starting = false } }; return }   // stopped before its turn came
             if !isRunning {
                 if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
                     let cfg = NSWorkspace.OpenConfiguration(); cfg.activates = false
@@ -43,15 +47,17 @@ enum Spotify {
             }
             var error: String?
             for attempt in 0..<3 {   // a Spotify that just opened may need a few seconds more
-                guard stillWanted(uri) else { return }
+                guard stillWanted(uri) else { DispatchQueue.main.async { if playAsk == mine { starting = false } }; return }
                 error = run("tell application id \"\(bundleID)\" to play track \"\(uri)\"")
                 if error == nil || isRefusal(error!) { break }
                 if attempt < 2 { Thread.sleep(forTimeInterval: 3) }
             }
             let failed = error
             DispatchQueue.main.async {
+                if playAsk == mine { starting = false }
                 if wanted != uri {   // stopped while it was starting: take the music away again
-                    if failed == nil, isRunning { queue.async { _ = run("tell application id \"\(bundleID)\" to pause") } }
+                    // 0.50: not when another plan's playlist is wanted by now — this pause would land behind its play.
+                    if failed == nil, isRunning, wanted == nil { queue.async { _ = run("tell application id \"\(bundleID)\" to pause") } }
                     return
                 }
                 if failed == nil, hushed, isRunning {   // a break began while Spotify was starting
@@ -76,8 +82,34 @@ enum Spotify {
         guard isRunning else { return }
         queue.async { _ = run("tell application id \"\(bundleID)\" to pause") }
     }
+    /// 0.50: Pause the plan: its music pauses only if it plays right now — music he paused himself stays paused
+    /// when the plan goes on. (A break keeps `hush()`, as before.) While Spotify is still starting the plan's
+    /// playlist, the pause is noted and `play` takes the music away when it arrives.
+    static func hushIfPlaying() {
+        guard startedByPlan, !hushed else { return }
+        wantQuiet = true
+        if starting { hushed = true; return }
+        guard isRunning else { return }
+        queue.async {
+            let wasPlaying = run("tell application id \"\(bundleID)\"\nif player state is playing then\npause\nelse\nerror \"not playing\"\nend if\nend tell") == nil
+            DispatchQueue.main.async {
+                guard wasPlaying, startedByPlan else { return }
+                if wantQuiet { hushed = true }   // still paused (or paused again): the music is the plan's to bring back
+                else if isRunning { queue.async { _ = run("tell application id \"\(bundleID)\" to play") } }   // Go on came first
+            }
+        }
+    }
+    /// 0.50: true between Pause and Go on / Stop (main thread only) — the answer to a pause that was asked decides by it.
+    private static var wantQuiet = false
+    /// 0.50: true while `play` is still opening Spotify and starting the playlist.
+    private static var starting = false
+    private static var playAsk = 0
+    /// 0.50: the plan's music was paused by the plan, and Spotify has been closed since: Go on starts the playlist anew.
+    static var hushedButGone: Bool { startedByPlan && hushed && !isRunning && !starting }
+
     /// 0.43: the break is over: the plan's music plays on where it stopped.
     static func unhush() {
+        wantQuiet = false
         guard hushed else { return }
         hushed = false
         guard startedByPlan, isRunning else { return }
@@ -85,6 +117,7 @@ enum Spotify {
     }
 
     static func pauseIfStartedByPlan() {
+        wantQuiet = false
         hushed = false
         wanted = nil
         guard startedByPlan else { return }
@@ -94,7 +127,7 @@ enum Spotify {
     }
 
     /// The plan ended long ago (app closed): the music may be his own by now — never pause, just forget.
-    static func forget() { wanted = nil; startedByPlan = false; hushed = false }
+    static func forget() { wantQuiet = false; wanted = nil; startedByPlan = false; hushed = false }
 
     private static func stillWanted(_ uri: String) -> Bool { DispatchQueue.main.sync { wanted == uri } }
     private static func isRefusal(_ error: String) -> Bool {

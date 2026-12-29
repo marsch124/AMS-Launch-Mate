@@ -395,6 +395,76 @@ public struct PlanRun: Codable, Equatable {
     public var warnedMarks: [Int]?
     /// 0.43: the plan's "quiet in breaks" when it started (nil in a run saved by 0.42 = on, like every plan).
     public var quietInBreaks: Bool?
+    /// 0.50: paused — the seconds that were left of the step when Pause was pressed; nil = it runs.
+    /// While paused `stepEnd` is not used; Go on sets it anew.
+    public var pausedLeft: Int?
+    public var isPaused: Bool { pausedLeft != nil }
+
+    /// 0.50: the longest a step can get by "5 more minutes" (the same limit as in the plan window).
+    public static let longestStep = 600
+
+    /// 0.50: Pause. The clock stops; what is left of the step is kept (at least a second).
+    public func paused(now: Date) -> PlanRun {
+        guard pausedLeft == nil, !steps.isEmpty else { return self }
+        var r = self
+        r.pausedLeft = max(1, stepLeft(now: now))
+        return r
+    }
+
+    /// 0.50: Go on. The step runs again with what was left of it.
+    public func resumed(now: Date) -> PlanRun {
+        guard let left = pausedLeft else { return self }
+        var r = self
+        r.stepEnd = now.addingTimeInterval(TimeInterval(left))
+        r.pausedLeft = nil
+        return r
+    }
+
+    /// 0.50: the seconds left of the step that runs (kept still while paused); never more than the step is long.
+    public func stepLeft(now: Date) -> Int {
+        guard !steps.isEmpty else { return 0 }
+        if let pausedLeft { return pausedLeft }
+        return min(step.seconds, max(0, Int(stepEnd.timeIntervalSince(now).rounded(.up))))
+    }
+
+    /// 0.50: "5 more minutes": the step that runs gets longer (in this run only, the saved plan is untouched),
+    /// up to `longestStep` minutes. Its warnings come again before the new end — but a warning whose time is
+    /// still ahead of what is left now ("10 minutes left" with 5:30 left) counts as given. nil = at the limit already.
+    public func extended(by minutes: Int, now: Date) -> PlanRun? {
+        guard !steps.isEmpty, minutes > 0 else { return nil }
+        let i = min(index, steps.count - 1)
+        let add = min(minutes, PlanRun.longestStep - max(1, steps[i].minutes))
+        guard add > 0 else { return nil }
+        var r = self
+        r.steps[i].minutes = max(1, steps[i].minutes) + add
+        if let p = pausedLeft { r.pausedLeft = p + add * 60 } else { r.stepEnd = stepEnd.addingTimeInterval(TimeInterval(add * 60)) }
+        let left = stepLeft(now: now) + add * 60
+        r.warnedIndex = i
+        r.warnedMarks = r.steps[i].warns.filter { $0 * 60 >= left }.sorted()
+        return r
+    }
+
+    /// 0.50: when each step starts by the clock: nil for the steps done and the one that runs, and for every
+    /// step while the plan is paused (nobody knows when it goes on).
+    public func startTimes(now: Date) -> [Date?] {
+        guard pausedLeft == nil, !steps.isEmpty else { return steps.map { _ in nil } }
+        var at = max(stepEnd, now)
+        return steps.enumerated().map { i, s in
+            guard i > index else { return nil }
+            defer { at = at.addingTimeInterval(TimeInterval(s.seconds)) }
+            return at
+        }
+    }
+
+    /// 0.50: when the whole plan ends by the clock; nil while it is paused.
+    public func endTime(now: Date) -> Date? {
+        pausedLeft == nil && !steps.isEmpty ? now.addingTimeInterval(TimeInterval(secondsLeft(now: now))) : nil
+    }
+
+    /// 0.50: how far the whole plan is, 0…1 (for the mark on the plan's bar).
+    public func share(now: Date) -> Double {
+        min(1, max(0, 1 - Double(secondsLeft(now: now)) / Double(max(1, totalSeconds))))
+    }
 
     /// 0.43: the sound should be quiet now (a break step of a plan that wants it).
     public var quietNow: Bool { (quietInBreaks ?? true) && TimerPlan.isBreak(step.name) }
@@ -412,7 +482,7 @@ public struct PlanRun: Codable, Equatable {
     public func secondsLeft(now: Date) -> Int {
         guard !steps.isEmpty else { return 0 }
         // Never more than the step is long: a clock a few seconds behind a Skip must not add a minute.
-        let rest = min(step.seconds, max(0, Int(stepEnd.timeIntervalSince(now).rounded(.up))))
+        let rest = stepLeft(now: now)
         return min(totalSeconds, rest + steps.dropFirst(min(index, steps.count - 1) + 1).reduce(0) { $0 + $1.seconds })
     }
     /// 0.49.2: "40 min left" (a started minute counts whole, never below 1); from 3 hours on "3 h 05 left".
@@ -428,6 +498,7 @@ public struct PlanRun: Codable, Equatable {
     /// Uses the wall clock, so a Mac that slept or an app that was closed catches up.
     public func advanced(to now: Date) -> (run: PlanRun, began: [Int], finished: Bool) {
         var r = self, began: [Int] = []
+        guard pausedLeft == nil else { return (self, [], false) }   // 0.50: a paused plan stands still
         while r.stepEnd <= now {
             if r.index + 1 >= r.steps.count { return (r, began, true) }
             r.index += 1
@@ -443,6 +514,7 @@ public struct PlanRun: Codable, Equatable {
         var r = self
         r.index += 1
         r.stepEnd = now.addingTimeInterval(TimeInterval(steps[r.index].seconds))
+        r.pausedLeft = nil   // 0.50: Skip on a paused plan: the next step runs
         return r
     }
 
@@ -453,7 +525,7 @@ public struct PlanRun: Codable, Equatable {
     /// 0.48: the warning (minutes before the end) that is due now, the closest one; nil = none.
     public func warningMark(now: Date) -> Int? {
         let left = stepEnd.timeIntervalSince(now)
-        guard left > 0 else { return nil }
+        guard left > 0, pausedLeft == nil else { return nil }   // 0.50: no warnings while paused
         let done = warnedIndex == index ? (warnedMarks ?? [1]) : []
         return step.warns.filter { $0 * 60 < step.seconds && left <= Double($0 * 60) && !done.contains($0) }.min()
     }

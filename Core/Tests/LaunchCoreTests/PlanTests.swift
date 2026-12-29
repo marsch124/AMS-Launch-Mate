@@ -232,6 +232,61 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(PlanRun.minutesLeftWords(185 * 60), "3 h 05 left")
     }
 
+    /// 0.50: Pause and Go on, 5 more minutes, clock times of the coming steps.
+    func testPauseMoreMinutesClockTimes050() {
+        let plan = TimerPlan.starter()   // 5, 25, 5, 25, 5, 5 = 70 min
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        let run = PlanRun(plan: plan, now: t0)
+        XCTAssertFalse(run.isPaused)
+        // Pause after 2 minutes: 3 minutes of the step are kept, however long the pause is.
+        let p = run.paused(now: t0.addingTimeInterval(120))
+        XCTAssertEqual(p.pausedLeft, 180)
+        XCTAssertEqual(p.stepLeft(now: t0.addingTimeInterval(9_000)), 180)
+        XCTAssertEqual(p.secondsLeft(now: t0.addingTimeInterval(9_000)), 180 + 65 * 60)
+        let stood = p.advanced(to: t0.addingTimeInterval(9_000))
+        XCTAssertEqual(stood.run.index, 0); XCTAssertTrue(stood.began.isEmpty); XCTAssertFalse(stood.finished)
+        XCTAssertNil(p.warningMark(now: t0.addingTimeInterval(9_000)))
+        XCTAssertNil(p.endTime(now: t0)); XCTAssertEqual(p.startTimes(now: t0).compactMap { $0 }.count, 0)
+        XCTAssertEqual(p.paused(now: t0.addingTimeInterval(500)).pausedLeft, 180, "Pause twice changes nothing")
+        // Go on an hour later: the step ends 3 minutes after that.
+        let on = p.resumed(now: t0.addingTimeInterval(3_720))
+        XCTAssertFalse(on.isPaused)
+        XCTAssertEqual(on.stepEnd, t0.addingTimeInterval(3_900))
+        XCTAssertEqual(run.resumed(now: t0), run, "Go on without a pause changes nothing")
+        // Pause in the last second keeps a second; Skip on a paused plan runs the next step.
+        XCTAssertEqual(run.paused(now: t0.addingTimeInterval(9_999)).pausedLeft, 1)
+        let skipped = p.skipped(now: t0.addingTimeInterval(200))!
+        XCTAssertFalse(skipped.isPaused); XCTAssertEqual(skipped.index, 1)
+        // 5 more minutes: the step is 10 minutes, the plan 75, the end 5 minutes later; the saved plan is not touched.
+        let more = run.extended(by: 5, now: t0)!
+        XCTAssertEqual(more.steps[0].minutes, 10); XCTAssertEqual(more.totalSeconds, 75 * 60)
+        XCTAssertEqual(more.stepEnd, run.stepEnd.addingTimeInterval(300))
+        XCTAssertEqual(plan.steps[0].minutes, 5)
+        XCTAssertEqual(p.extended(by: 5, now: t0)!.pausedLeft, 480, "paused: what is left grows, the clock stays stopped")
+        var long = run; long.steps[0].minutes = 598
+        XCTAssertEqual(long.extended(by: 5, now: t0)!.steps[0].minutes, 600, "never past 600 minutes")
+        long.steps[0].minutes = 600
+        XCTAssertNil(long.extended(by: 5, now: t0))
+        var warned = run; warned.steps[0].minutes = 20; warned.steps[0].warns = [10, 1]
+        warned.stepEnd = t0.addingTimeInterval(1200); warned.warnedIndex = 0; warned.warnedMarks = [1, 10]
+        // 30 s left + 5 min = 5:30: "1 minute left" comes again, "10 minutes left" does not (its time is not ahead).
+        let again = warned.extended(by: 5, now: t0.addingTimeInterval(1170))!
+        XCTAssertEqual(again.warnedMarks, [10])
+        XCTAssertNil(again.warningMark(now: t0.addingTimeInterval(1171)))
+        XCTAssertEqual(again.warningMark(now: t0.addingTimeInterval(1445)), 1)
+        // Clock times: the coming steps start when the ones before them end.
+        let times = run.startTimes(now: t0.addingTimeInterval(60))
+        XCTAssertEqual(times.map { $0.map { Int($0.timeIntervalSince(t0)) } }, [nil, 300, 1800, 2100, 3600, 3900])
+        XCTAssertEqual(run.endTime(now: t0.addingTimeInterval(60)), t0.addingTimeInterval(4200))
+        XCTAssertEqual(run.advanced(to: t0.addingTimeInterval(2100)).run.share(now: t0.addingTimeInterval(2100)), 0.5, accuracy: 0.001)
+        // A run saved by 0.49 (no pause field) still reads, and a paused one survives saving.
+        let e = JSONEncoder(), d = JSONDecoder()
+        var old = try! JSONSerialization.jsonObject(with: e.encode(run)) as! [String: Any]
+        old.removeValue(forKey: "pausedLeft")
+        XCTAssertFalse(try! d.decode(PlanRun.self, from: JSONSerialization.data(withJSONObject: old)).isPaused)
+        XCTAssertEqual(try! d.decode(PlanRun.self, from: e.encode(p)).pausedLeft, 180)
+    }
+
     /// 0.49: the editor's start marks, the plan bar, Copy this step and Undo after the bin.
     func testEditorRules049() {
         let steps: [TimerPlan.Step] = [

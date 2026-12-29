@@ -661,9 +661,9 @@ final class AppModel: ObservableObject {
         }
         // 0.38: the running plan — shown for "timer", "plan", "skip" and "stop".
         if let run = planRun, PlanAsk.asked(typed) || TimerAsk.asked(typed) {   // not on the empty bar: a stray Return must not skip
-            let left = Int(run.stepEnd.timeIntervalSinceNow.rounded(.up))
+            let left = run.stepLeft(now: Date())   // 0.50: stands still while paused
             lines.append(Candidate(id: "plan:skip", kind: .answer,
-                                   title: "\(run.name): \(run.stepLine) — \(TimerAsk.words(max(1, left))) left",
+                                   title: "\(run.name): \(run.stepLine) — \(run.isPaused ? "paused, " : "")\(TimerAsk.words(max(1, left))) left",
                                    detail: run.index + 1 < run.steps.count ? "↩ skips to \(run.steps[run.index + 1].name)" : "↩ ends the plan"))
             lines.append(Candidate(id: "plan:stop", kind: .answer, title: "Stop the plan \(run.name)", detail: "↩ stops it"))
         }

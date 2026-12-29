@@ -142,6 +142,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         model.renameFocusKeyOnce()   // 0.41
         // 0.40: the Start button on Settings › Timer plans.
         NotificationCenter.default.addObserver(self, selector: #selector(runningPlanSaved(_:)), name: Notification.Name("runningPlanSaved"), object: nil)   // 0.43
+        // 0.50: the Stop button on the plan that runs (Settings › Focus timer); Settings stays open.
+        NotificationCenter.default.addObserver(forName: Notification.Name("stopPlan"), object: nil, queue: .main) { [weak self] note in
+            MainActor.assumeIsolated {
+                guard let self, let id = note.object as? String, self.model.planRun?.planID == id else { return }
+                self.stopPlan()
+            }
+        }
         NotificationCenter.default.addObserver(forName: Notification.Name("startPlan"), object: nil, queue: .main) { [weak self] note in
             guard let id = note.object as? String else { return }
             MainActor.assumeIsolated {
@@ -374,13 +381,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(.separator())
         }
         if let run = model.planRun {   // 0.38: the running plan, its steps, Skip and Stop
-            let left = max(1, Int(run.stepEnd.timeIntervalSinceNow.rounded(.up)))
+            let now = Date()
+            let left = max(1, run.stepLeft(now: now))
             let week = model.doneThisWeek(run.planID)   // 0.39
-            let head = NSMenuItem(title: "\(run.name) — \(TimerAsk.words(left)) left" + (week > 0 ? " · done \(PlanLog.words(week))" : ""),
-                                  action: nil, keyEquivalent: "")
+            let clock = DateFormatter(); clock.dateFormat = "HH:mm"
+            // 0.50: the head also says when the whole plan ends; a paused plan says so (nobody knows its end).
+            var words = run.isPaused ? "\(run.name) — paused" : "\(run.name) — \(TimerAsk.words(left)) left"
+            if let end = run.endTime(now: now) { words += " · ends \(clock.string(from: end))" }
+            if week > 0 { words += " · done \(PlanLog.words(week))" }
+            let head = NSMenuItem(title: words, action: nil, keyEquivalent: "")
             head.isEnabled = false
             head.image = Self.symbol(model.library.plans.first { $0.id == run.planID }?.icon ?? "timer")   // 0.42: the plan's icon
             menu.addItem(head)
+            // 0.50: the plan as one coloured bar (as in the plan window), the done steps pale, a mark where it is now.
+            let strip = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+            strip.view = PlanBarRow(steps: run.steps, index: run.index, share: run.share(now: now))
+            strip.isEnabled = false
+            menu.addItem(strip)
+            let starts = run.startTimes(now: now)
             for (i, step) in run.steps.enumerated() {
                 let it = NSMenuItem(title: "\(step.name) · \(step.minutes) min", action: #selector(planStepShown), keyEquivalent: "")
                 it.target = self   // shown in full colour, does nothing
@@ -394,14 +412,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if i == run.index {
                     // 0.49.1: the step that runs now is a full-colour bar across the menu, white bold words.
                     // Before: green bold words with a small ▶, one line among the others.
-                    it.title = "\(step.name) · \(step.minutes) min — now"
+                    // 0.50: paused, it shows the pause mark and what is left of it.
+                    it.title = run.isPaused ? "\(step.name) · paused, \(TimerAsk.words(left)) left" : "\(step.name) · \(step.minutes) min — now"
                     it.view = RunningStepRow(colour: Palette.nsColour(named: step.colour) ?? NSColor.controlAccentColor,
-                                             symbol: step.icon, words: it.title)
+                                             symbol: step.icon, words: it.title, paused: run.isPaused)
                     // Its own view draws no highlight: the line is shown, not chosen (arrow keys pass over it).
                     it.action = nil; it.target = nil; it.isEnabled = false
                 }
+                if i > run.index, i < starts.count, let at = starts[i] {   // 0.50: when it starts by the clock
+                    let t = NSMutableAttributedString(string: it.title, attributes: [.font: NSFont.menuFont(ofSize: 0)])
+                    t.append(NSAttributedString(string: " · \(clock.string(from: at))", attributes: [
+                        .font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.menuFont(ofSize: 0).pointSize, weight: .regular),
+                        .foregroundColor: NSColor.secondaryLabelColor]))
+                    it.attributedTitle = t
+                    it.setAccessibilityLabel("\(it.title), starts at \(clock.string(from: at))")
+                }
                 menu.addItem(it)
             }
+            // 0.50: Pause / Go on, and 5 more minutes for the step that runs.
+            menu.addItem(run.isPaused ? item("Go on", #selector(togglePlanPause), symbol: "play")
+                                      : item("Pause the plan", #selector(togglePlanPause), symbol: "pause"))
+            let more = item("5 more minutes for \(run.step.name)", #selector(morePlanMinutes(_:)), symbol: "plus.circle")
+            more.tag = run.index
+            if run.extended(by: 5, now: now) == nil {   // at 600 minutes a step cannot grow
+                more.action = nil
+                more.toolTip = "A step can be \(PlanRun.longestStep) minutes at most"
+            }
+            menu.addItem(more)
             let next = run.index + 1 < run.steps.count ? "Skip to \(run.steps[run.index + 1].name)" : "Skip — end the plan"
             menu.addItem(item(next, #selector(skipPlanStep), symbol: "forward.end"))
             menu.addItem(item("Stop the plan", #selector(stopPlanFromMenu), symbol: "stop"))
@@ -690,7 +727,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The menu bar shows the time left of the next timer, beside the rocket (0.5.1).
     private func updateCountdown() {
         countdown?.invalidate(); countdown = nil
-        guard let next = model.planRun?.stepEnd ?? model.timers.map(\.end).min() else {
+        // 0.50: a paused plan stands still, so a plain timer that runs beside it is the one to show.
+        let timerEnd = model.timers.map(\.end).min()
+        let planPaused = model.planRun?.isPaused == true
+        let showsPause = planPaused && timerEnd == nil
+        guard let next = (planPaused ? timerEnd : nil) ?? model.planRun?.stepEnd ?? timerEnd else {
             statusItem.length = RocketIcon.barWidth
             statusItem.button?.title = ""; timerText = ""
             statusItem.button?.imagePosition = .imageOnly
@@ -699,12 +740,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         // Small digits that are all equally wide, and a fixed width, so the menu bar never shifts (0.5.1).
-        let long = next.timeIntervalSinceNow >= 3600
+        let long = showsPause ? (model.planRun?.pausedLeft ?? 0) >= 3600 : next.timeIntervalSinceNow >= 3600
         statusItem.button?.font = .monospacedDigitSystemFont(ofSize: 9, weight: .medium)
         statusItem.length = (long ? 70 : 52) + (model.planRun != nil ? 13 : 0)   // 0.25: smaller digits + room for a sparkle; 0.42 + the step's icon
         statusItem.button?.imagePosition = .imageOnly   // 0.27: rocket, digits and stars are one picture
         statusItem.button?.title = ""
-        if shaker == nil {   // the flame slowly stretches and shrinks while a timer runs (one breath = 2.4 s)
+        if showsPause {   // 0.50: nothing moves while the plan is paused (drawn once, below)
+            shaker?.invalidate(); shaker = nil
+        } else if shaker == nil {   // the flame slowly stretches and shrinks while a timer runs (one breath = 2.4 s)
             let begin = Date()
             shaker = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
                 let wave = sin(Date().timeIntervalSince(begin) / 2.4 * 2 * .pi)
@@ -716,12 +759,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             aboveAt = Date().addingTimeInterval(Double.random(in: 1...3))
         }
         func tick() {
-            let left = max(0, Int(next.timeIntervalSinceNow.rounded(.up)))
+            // 0.50: a paused plan shows what is left of its step, standing still.
+            let left = showsPause ? (self.model.planRun?.pausedLeft ?? 0) : max(0, Int(next.timeIntervalSinceNow.rounded(.up)))
             let t = left >= 3600 ? String(format: "%d:%02d:%02d", left / 3600, left % 3600 / 60, left % 60) : String(format: "%d:%02d", left / 60, left % 60)
             timerText = t
             drawTimerText()
         }
         tick()
+        if showsPause { statusItem.button?.image = timerPicture(rocketWithStar(withIPad(RocketIcon.image(flame: 0.95)))) }
         countdown = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             // Wall clock, so a timer still ends on time after the Mac slept.
             if let self, self.checkPlan() { return }
@@ -756,6 +801,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let on = !AppModel.isDemo && SidecarIO.isOn
         guard on != iPadOn else { return }
         iPadOn = on
+        if model.planRun?.isPaused == true { updateCountdown() }   // 0.50: nothing redraws a paused plan's picture otherwise
         statusItem.button?.setAccessibilityLabel(on ? "AMS Launch Mate — iPad is a screen" : "AMS Launch Mate")
         if model.timers.isEmpty && model.planRun == nil { statusItem.button?.image = withIPad(RocketIcon.image()) }
     }
@@ -814,7 +860,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 0.38: while a plan runs, the digits take the colour of its step (Work orange, Pause green …).
         if let run = model.planRun, run.step.colour != "orange", let c = Palette.nsColour(named: run.step.colour) { orange = c }
         let sparkles = (UserDefaults.standard.object(forKey: "timerSparkles") as? Bool) ?? true
-        let lastTen = ((model.planRun?.stepEnd ?? model.timers.map(\.end).min())?.timeIntervalSinceNow ?? 99) <= 10
+        // 0.50: a paused plan never blinks; a plain timer beside it does.
+        let paused = model.planRun?.isPaused == true
+        let lastTen = (((paused ? nil : model.planRun?.stepEnd) ?? model.timers.map(\.end).min())?.timeIntervalSinceNow ?? 99) <= 10
         let digits: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .semibold),
             .foregroundColor: orange, .baselineOffset: 1]
@@ -853,7 +901,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let text = timerTitle, textSize = text.size()
         // 0.42: while a plan runs, the step's icon (in the step's colour) sits between the rocket and the digits.
         var stepIcon: NSImage?
-        if let run = model.planRun, let base = NSImage(systemSymbolName: run.step.icon, accessibilityDescription: run.step.name) {
+        // 0.50: paused, the pause mark stands there instead.
+        if let run = model.planRun, let base = NSImage(systemSymbolName: run.isPaused ? "pause.fill" : run.step.icon,
+                                                       accessibilityDescription: run.isPaused ? "Paused" : run.step.name) {
             let colour = Palette.nsColour(named: run.step.colour) ?? .labelColor
             stepIcon = base.withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold)
                 .applying(NSImage.SymbolConfiguration(paletteColors: [colour])))
@@ -903,6 +953,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func startPlan(_ raw: TimerPlan) {
         let plan = raw.cleaned()   // plans from iCloud may be untidy
         guard !plan.steps.isEmpty else { bar.flash("This plan has no steps yet"); return }
+        if model.planRun?.isPaused == true { Spotify.forget() }   // 0.50: after a pause the music may be his own
         let replaced = model.planRun != nil
         model.planRun = PlanRun(plan: plan, now: Date())
         PlanKeeper.save(model.planRun)
@@ -936,23 +987,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         run.quietInBreaks = p.quietInBreaks
         model.planRun = run
         PlanKeeper.save(run)
-        if !BackgroundSound.playForPlan(p.soundID, volume: p.volume, quiet: run.quietNow) {
+        if !BackgroundSound.playForPlan(p.soundID, volume: p.volume, quiet: run.quietNow || run.isPaused) {
             musicProblem("Sound: the Mac has no sound output right now")
         }
         applyQuiet(run)
     }
 
     /// 0.43: quiet during a break step, sound back after it — for the made sounds and for Spotify.
-    private func applyQuiet(_ run: PlanRun?) {
+    private func applyQuiet(_ run: PlanRun?, pausing: Bool = false) {
         guard let run, !AppModel.isDemo else { return }
-        if run.quietNow {
+        if run.quietNow || run.isPaused {   // 0.50: a paused plan is quiet too
             BackgroundSound.hush()
-            Spotify.hush()
+            // Pause leaves music alone that he paused himself, and asks Spotify only at the moment of Pause (not
+            // again when the paused plan is saved or restored); a break pauses the plan's music as before.
+            if run.isPaused && !run.quietNow { if pausing { Spotify.hushIfPlaying() } } else { Spotify.hush() }
         } else {
             if !BackgroundSound.unhush() { musicProblem("Sound: the Mac has no sound output right now") }
             if let uri = pendingSpotify {
                 pendingSpotify = nil
                 Spotify.play(uri) { [weak self] why in self?.musicProblem(why) }
+            } else if Spotify.hushedButGone, let p = model.library.plans.first(where: { $0.id == run.planID }), p.isSpotify {
+                // 0.50: Spotify was closed while the plan's music was paused (a pause or a break): the playlist
+                // starts anew — else the plan would go on in silence without a word.
+                Spotify.play(p.music) { [weak self] why in self?.musicProblem(why) }
             } else {
                 Spotify.unhush()
             }
@@ -1006,10 +1063,101 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func stopPlanFromMenu() { stopPlan() }
+
+    /// 0.50, test copies only: a menu cannot be opened for a picture without taking his keys, so the plan's part
+    /// of the rocket menu is drawn into Caches/…/menu.png from the real menu lines: their words, icons, ticks and
+    /// order are the menu's own, the two coloured rows are the real views; the plain lines are drawn here, so
+    /// the Mac's own spacing differs a little.
+    private func menuSketch() {
+        let m = NSMenu(); menuNeedsUpdate(m)
+        guard let stripAt = m.items.firstIndex(where: { $0.view is PlanBarRow }), stripAt > 0 else { return }
+        let items = Array(m.items[(stripAt - 1)...].prefix { !$0.isSeparatorItem })
+        let font = NSFont.menuFont(ofSize: 0)
+        func words(_ it: NSMenuItem) -> NSAttributedString {
+            let base = NSMutableAttributedString(attributedString: it.attributedTitle ?? NSAttributedString(string: it.title))
+            base.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: base.length)) { v, r, _ in
+                if v == nil { base.addAttribute(.foregroundColor, value: it.isEnabled && (it.action != nil || it.view != nil) ? NSColor.labelColor : NSColor.secondaryLabelColor, range: r) }
+            }
+            base.enumerateAttribute(.font, in: NSRange(location: 0, length: base.length)) { v, r, _ in
+                if v == nil { base.addAttribute(.font, value: font, range: r) }
+            }
+            return base
+        }
+        let width = max(300, items.map { ($0.view?.frame.width ?? words($0).size().width + 70 + CGFloat($0.indentationLevel) * 14) }.max() ?? 300) + 12
+        let heights = items.map { $0.view?.frame.height ?? 24 }
+        let height = heights.reduce(0, +) + 12
+        let image = NSImage(size: NSSize(width: width, height: height), flipped: true) { _ in
+            NSColor.windowBackgroundColor.setFill()
+            NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: width, height: height), xRadius: 9, yRadius: 9).fill()
+            var y: CGFloat = 6
+            for (it, h) in zip(items, heights) {
+                if let v = it.view {
+                    v.frame = NSRect(x: 0, y: 0, width: width, height: h)
+                    if let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+                        v.cacheDisplay(in: v.bounds, to: rep)
+                        rep.draw(in: NSRect(x: 0, y: y, width: width, height: h), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+                    }
+                } else {
+                    let x = 24 + CGFloat(it.indentationLevel) * 14
+                    if it.state == .on, let tick = Self.symbol("checkmark") {
+                        tick.draw(in: NSRect(x: 8, y: y + (h - 12) / 2, width: 12, height: 12), from: .zero, operation: .sourceOver, fraction: 0.6, respectFlipped: true, hints: nil)
+                    }
+                    if let icon = it.image {
+                        let s = icon.size, k = min(1, 16 / max(s.width, s.height))
+                        icon.draw(in: NSRect(x: x + (18 - s.width * k) / 2, y: y + (h - s.height * k) / 2, width: s.width * k, height: s.height * k),
+                                  from: .zero, operation: .sourceOver, fraction: it.isEnabled && it.action != nil ? 1 : 0.6, respectFlipped: true, hints: nil)
+                    }
+                    let w = words(it)
+                    w.draw(at: NSPoint(x: x + 24, y: y + (h - w.size().height) / 2))
+                }
+                y += h
+            }
+            return true
+        }
+        let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("com.schabbauer.AMSLaunchMate", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(width * 2), pixelsHigh: Int(height * 2), bitsPerSample: 8, samplesPerPixel: 4,
+                                   hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        rep.size = NSSize(width: width, height: height)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSApp.effectiveAppearance.performAsCurrentDrawingAppearance { image.draw(in: NSRect(x: 0, y: 0, width: width, height: height)) }
+        NSGraphicsContext.restoreGraphicsState()
+        try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("menu.png"))
+    }
+
+    /// 0.50: Pause stops the clock of the running plan and makes its sound quiet; Go on runs the step again
+    /// with what was left of it. A paused plan stays paused over a quit or restart.
+    @objc private func togglePlanPause() {
+        _ = checkPlan()   // the clock does not tick while the menu is open: move the plan to where it is now first
+        guard let run = model.planRun else { return }
+        let now = Date()
+        let next = run.isPaused ? run.resumed(now: now) : run.paused(now: now)
+        model.planRun = next
+        PlanKeeper.save(next)
+        applyQuiet(next, pausing: next.isPaused)
+        updateCountdown()
+        NSSound(named: next.isPaused ? "Pop" : "Glass")?.play()
+        if bar.isOpen { bar.flash(next.isPaused ? "Plan paused" : "Plan goes on: \(next.step.name)") }
+    }
+
+    /// 0.50: the step that runs gets 5 more minutes (in this run only; the saved plan keeps its length).
+    @objc private func morePlanMinutes(_ sender: Any?) {
+        _ = checkPlan()   // as in togglePlanPause
+        guard let run = model.planRun else { return }
+        // The menu line named a step; if that step ended while the menu was open, nothing is added to another one.
+        if let asked = (sender as? NSMenuItem)?.tag, asked != run.index { NSSound.beep(); return }
+        guard let next = run.extended(by: 5, now: Date()) else { NSSound.beep(); return }
+        model.planRun = next
+        PlanKeeper.save(next)
+        updateCountdown()
+        if bar.isOpen { bar.flash("\(next.step.name): 5 more minutes") }
+    }
     @objc private func planStepShown() {}
 
     private func stopPlan() {
-        Spotify.pauseIfStartedByPlan()   // 0.42
+        // 0.50: a paused plan's music is paused already; what plays now may be his own, so it is left alone.
+        if model.planRun?.isPaused == true { Spotify.forget() } else { Spotify.pauseIfStartedByPlan() }   // 0.42
         pendingSpotify = nil   // 0.43
         BackgroundSound.playForPlan(nil, volume: 0)
         model.planRun = nil
@@ -1053,7 +1201,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func finishPlan(_ run: PlanRun, note: String? = nil) {
         model.noteFinished(run)   // 0.39: counted, also when the last step was skipped
-        Spotify.pauseIfStartedByPlan()   // 0.42
+        if run.isPaused { Spotify.forget() } else { Spotify.pauseIfStartedByPlan() }   // 0.42; 0.50: see stopPlan
         pendingSpotify = nil   // 0.43
         BackgroundSound.playForPlan(nil, volume: 0)
         model.planRun = nil
@@ -1103,9 +1251,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         BackgroundSound.onLost = { [weak self] in self?.musicProblem("Sound: the sound stopped and could not start again") }
         // 0.43: in a break it stays quiet (and Spotify paused) until the next step; else the sound and Spotify play on.
         if AppModel.isDemo {}
-        else if a.run.quietNow {
+        else if a.run.quietNow || a.run.isPaused {   // 0.50: a paused plan comes back paused and quiet
             if let k = BackgroundSound.keptSound { BackgroundSound.playForPlan(k.id, volume: k.volume, quiet: true) }
-            Spotify.hush()
+            if a.run.quietNow { Spotify.hush() }   // 0.50: a plan paused by hand keeps Spotify as it was at Pause
         } else {
             if !BackgroundSound.resumeForPlan() { musicProblem("Sound: the Mac has no sound output right now") }
             if let uri = pendingSpotify { pendingSpotify = nil; Spotify.play(uri) { [weak self] why in self?.musicProblem(why) } }
@@ -1572,10 +1720,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             switch part {
             case "skip": skipPlanStep()
             case "stop": stopPlan()
+            case "pause": togglePlanPause()   // 0.50: Pause, or Go on when it is paused
+            case "more": morePlanMinutes(nil)    // 0.50: 5 more minutes for the step that runs
             case "edit":
                 openSettings(page: "plans")
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("editFirstPlan"), object: nil) }
             case "start", nil: if let p = model.library.activePlans.first { startPlan(p) }
+            case "check-menu": if AppModel.isDemo { menuSketch() }   // 0.50, test copies: the plan's part of the rocket menu as a picture
+            case "check-hover": if AppModel.isDemo { NotificationCenter.default.post(name: Notification.Name("planCheckHover"), object: nil) }   // 0.50, test copies
             case "check-menurow":   // 0.49.1, test copies only: the rocket menu's running-step bar as a picture in Caches
                 guard AppModel.isDemo else { break }
                 let row = RunningStepRow(colour: Palette.nsColour(named: "green") ?? .systemGreen, symbol: "laptopcomputer", words: "Work · 15 min — now")
@@ -1640,9 +1792,10 @@ final class RunningStepRow: NSView {
     private let colour: NSColor
     private let symbol: String
     private let words: NSAttributedString
+    private let paused: Bool
 
-    init(colour: NSColor, symbol: String, words: String) {
-        self.colour = colour; self.symbol = symbol
+    init(colour: NSColor, symbol: String, words: String, paused: Bool = false) {
+        self.colour = colour; self.symbol = symbol; self.paused = paused
         self.words = NSAttributedString(string: words, attributes: [
             .font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize), .foregroundColor: NSColor.white])
         // Wide enough for its words; the menu stretches it to its own width.
@@ -1650,7 +1803,7 @@ final class RunningStepRow: NSView {
         autoresizingMask = [.width]
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
-        setAccessibilityLabel("Running now: " + words)
+        setAccessibilityLabel((paused ? "Paused: " : "Running now: ") + words)
     }
     required init?(coder: NSCoder) { nil }
 
@@ -1662,7 +1815,7 @@ final class RunningStepRow: NSView {
         fill.setFill()
         NSBezierPath(roundedRect: bar, xRadius: 7, yRadius: 7).fill()
         var x = bar.minX + 12
-        for name in ["play.fill", symbol] {
+        for name in [paused ? "pause.fill" : "play.fill", symbol] {
             let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .bold).applying(.init(paletteColors: [.white]))
             if let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(config) {
                 let size = image.size
@@ -1672,5 +1825,42 @@ final class RunningStepRow: NSView {
         }
         let size = words.size()
         words.draw(at: NSPoint(x: x + 2, y: bar.midY - size.height / 2))
+    }
+}
+
+
+/// 0.50: the running plan as one coloured bar in the rocket's menu, right under its head line — each step as wide
+/// as its minutes (`TimerPlan.barParts`, as in the plan window), the steps already done pale, and a mark where
+/// the plan is now.
+final class PlanBarRow: NSView {
+    private let steps: [TimerPlan.Step]
+    private let index: Int
+    private let share: Double
+
+    init(steps: [TimerPlan.Step], index: Int, share: Double) {
+        self.steps = steps; self.index = index; self.share = min(1, max(0, share))
+        super.init(frame: NSRect(x: 0, y: 0, width: 260, height: 20))
+        autoresizingMask = [.width]
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+        setAccessibilityLabel("Step \(min(index, max(0, steps.count - 1)) + 1) of \(steps.count), \(Int((self.share * 100).rounded())) percent of the plan done")
+    }
+    required init?(coder: NSCoder) { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let bar = NSRect(x: 14, y: bounds.midY - 4, width: max(10, bounds.width - 28), height: 8)
+        let parts = TimerPlan.barParts(steps, width: Double(bar.width), gap: 2, least: 3)
+        var x = bar.minX
+        for (i, w) in parts.enumerated() {
+            let colour = Palette.nsColour(named: steps[i].colour) ?? NSColor.controlAccentColor
+            colour.withAlphaComponent(i < index ? 0.3 : 1).setFill()
+            NSBezierPath(roundedRect: NSRect(x: x, y: bar.minY, width: CGFloat(w), height: bar.height), xRadius: 2.5, yRadius: 2.5).fill()
+            x += CGFloat(w) + 2
+        }
+        // The mark: a thin upright line in the text colour, a little taller than the bar.
+        let at = bar.minX + CGFloat(share) * bar.width
+        let mark = NSRect(x: min(bar.maxX - 3, max(bar.minX, at - 1.5)), y: bar.minY - 4, width: 3, height: bar.height + 8)
+        NSColor.labelColor.setFill()
+        NSBezierPath(roundedRect: mark, xRadius: 1.5, yRadius: 1.5).fill()
     }
 }

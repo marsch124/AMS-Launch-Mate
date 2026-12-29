@@ -354,6 +354,22 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.50", date: "2026-12-29", sections: [
+            ("New", [
+                "Pause the plan: a new line in the rocket's menu while a plan runs. The clock stops, the plan's sound and its Spotify music go quiet, and the digits in the menu bar stand still with a pause mark beside them. The line then reads \"Go on\": the step runs again with exactly what was left of it. A paused plan stays paused over a quit or a restart. Before: only Skip and Stop.",
+                "5 more minutes: the line \"5 more minutes for Work\" in the rocket's menu makes the step that runs now 5 minutes longer, as often as you like, up to 600 minutes. Only this run changes; the saved plan keeps its length. The step's warnings come again before its new end.",
+                "The rocket's menu shows the plan as one coloured bar under its first line, the same bar as in the plan window: each step as wide as its minutes, the steps already done pale, and an upright mark where the plan is now.",
+                "Each coming step says when it starts by the clock: \"Pause · 5 min · 19:44\". The first line says when the whole plan ends: \"Focus block — 4 minutes 53 seconds left · ends 19:54\". While the plan is paused the clock times are left out, because nobody knows when it goes on.",
+                "Settings › Focus timer: on the plan that runs now the round button is Stop (a white square) instead of Start. It stops the plan and Settings stays open. ⌘1 … ⌘9 do what the line's round button does, so on the running plan they stop it. Before: Start on a running plan began it again from its first step.",
+            ]),
+            ("Changed", [
+                "Settings › Focus timer: the coloured blocks of the plan that runs show which step it is in. The steps already done are pale, and a step made longer with \"5 more minutes\" is wider.",
+                "A paused plan reads \"Paused · 40 min left\" on its line, with two small bars inside its ring.",
+                "A line lights up in soft plum under the pointer, to show that a click anywhere on it opens the plan.",
+                "The page's first lines now say: \"Click the rocket to pause, add 5 minutes, skip a step or stop.\"",
+                "Typing plan in the bar: the line of a paused plan says \"paused\" and its time stands still.",
+            ]),
+        ]),
         Release(version: "0.49.2", date: "2026-12-29", sections: [
             ("Changed", [
                 "Settings › Focus timer, the plan that runs now: a plum ring that fills as the plan goes (a dot at the start, closed at the end). Before: a thin hourglass that pulsed. You picked this look from three pictures.",
