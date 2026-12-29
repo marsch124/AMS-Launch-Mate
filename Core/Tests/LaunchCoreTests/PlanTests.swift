@@ -211,6 +211,27 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(back.symbol, "banknote")
     }
 
+    /// 0.49.2: what is left of a running plan (the ring and "40 min left" on the Focus timer page).
+    func testWhatIsLeft0492() {
+        let plan = TimerPlan.starter()   // 5, 25, 5, 25, 5, 5 = 70 min
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        let run = PlanRun(plan: plan, now: t0)
+        XCTAssertEqual(run.secondsLeft(now: t0), 4200)
+        XCTAssertEqual(run.secondsLeft(now: t0.addingTimeInterval(90)), 4110)
+        let skipped = run.skipped(now: t0.addingTimeInterval(60))!   // step 2 starts whole: 25 + 5 + 25 + 5 + 5
+        XCTAssertEqual(skipped.secondsLeft(now: t0.addingTimeInterval(60)), 3900)
+        XCTAssertEqual(skipped.secondsLeft(now: t0.addingTimeInterval(45)), 3900, "a clock 15 s behind the Skip adds nothing")
+        XCTAssertEqual(run.secondsLeft(now: t0.addingTimeInterval(100_000)), 3900, "the step is over but not advanced yet: the later steps still count")
+        var last = run; last.index = 5; last.stepEnd = t0
+        XCTAssertEqual(last.secondsLeft(now: t0.addingTimeInterval(10)), 0)
+        last.index = 99   // an index past the end never crashes
+        XCTAssertEqual(last.secondsLeft(now: t0), 0)
+        XCTAssertEqual(PlanRun.minutesLeftWords(4200), "70 min left")
+        XCTAssertEqual(PlanRun.minutesLeftWords(61), "2 min left")
+        XCTAssertEqual(PlanRun.minutesLeftWords(0), "1 min left")
+        XCTAssertEqual(PlanRun.minutesLeftWords(185 * 60), "3 h 05 left")
+    }
+
     /// 0.49: the editor's start marks, the plan bar, Copy this step and Undo after the bin.
     func testEditorRules049() {
         let steps: [TimerPlan.Step] = [

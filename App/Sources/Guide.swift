@@ -354,6 +354,13 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.49.2", date: "2026-12-29", sections: [
+            ("Changed", [
+                "Settings › Focus timer, the plan that runs now: a plum ring that fills as the plan goes (a dot at the start, closed at the end). Before: a thin hourglass that pulsed. You picked this look from three pictures.",
+                "While a plan runs, its line says how much of the whole plan is left, in plum: \"40 min left\" (from 3 hours on \"3 h 05 left\"). Before: it kept saying \"6 steps · 70 min\". The other plans still show their steps and minutes, and the line shows them again when the plan ends.",
+                "Edit is now a round plum button with a pencil on paper, 28 points across, at the end of each line. Before: a thin bare pencil. A click anywhere on the line still opens the plan.",
+            ]),
+        ]),
         Release(version: "0.49.1", date: "2026-12-29", sections: [
             ("Changed", [
                 "Rocket menu while a plan runs: the step that runs now is a full-colour bar across the menu, in the step's colour, with ▶, the step's icon and white bold words (\"Work · 15 min — now\"). The steps already done are grey with their tick. Before: the running step was one line of green bold words among black ones.",

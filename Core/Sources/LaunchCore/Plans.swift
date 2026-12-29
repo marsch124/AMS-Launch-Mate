@@ -408,6 +408,18 @@ public struct PlanRun: Codable, Equatable {
 
     public var step: TimerPlan.Step { steps[min(index, steps.count - 1)] }
     public var totalSeconds: Int { steps.reduce(0) { $0 + $1.seconds } }
+    /// 0.49.2: what is left of the whole plan at `now`: the rest of the step that runs and every step after it.
+    public func secondsLeft(now: Date) -> Int {
+        guard !steps.isEmpty else { return 0 }
+        // Never more than the step is long: a clock a few seconds behind a Skip must not add a minute.
+        let rest = min(step.seconds, max(0, Int(stepEnd.timeIntervalSince(now).rounded(.up))))
+        return min(totalSeconds, rest + steps.dropFirst(min(index, steps.count - 1) + 1).reduce(0) { $0 + $1.seconds })
+    }
+    /// 0.49.2: "40 min left" (a started minute counts whole, never below 1); from 3 hours on "3 h 05 left".
+    public static func minutesLeftWords(_ seconds: Int) -> String {
+        let m = max(1, (seconds + 59) / 60)
+        return m < 180 ? "\(m) min left" : "\(m / 60) h \(m % 60 < 10 ? "0" : "")\(m % 60) left"
+    }
 
     /// "Work · step 2 of 6"
     public var stepLine: String { "\(step.name) · step \(index + 1) of \(steps.count)" }

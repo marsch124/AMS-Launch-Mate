@@ -321,6 +321,40 @@ private struct SheetFooter: View {
     }
 }
 
+/// 0.49.2: the two marks at the right end of a Focus timer line. A ring that fills as the plan goes = this plan
+/// runs now (his pick of three pictures, 29 Dec 2026); a pencil on paper in a round plum button = Edit.
+struct PlanRowMarks: View {
+    let run: PlanRun?   // nil = this plan does not run
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ZStack {   // the place stays when the plan does not run, so the columns line up
+                if let run {
+                    TimelineView(.periodic(from: .now, by: 5)) { _ in
+                        let left = run.secondsLeft(now: Date())
+                        let done = min(1, max(0, 1 - Double(left) / Double(max(1, run.totalSeconds))))
+                        // The round ends reach 2 pt past the arc (3.2 % of the ring each): the arc is drawn that much
+                        // shorter at both ends, so what is seen is the true share; a dot at the very start.
+                        let cap = 0.032
+                        ZStack {
+                            Circle().stroke(Palette.plans.opacity(0.22), lineWidth: 4)
+                            Circle().trim(from: done >= 1 ? 0 : cap, to: done >= 1 ? 1 : max(cap + 0.001, done - cap))
+                                .stroke(Palette.plans, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
+                        }
+                        .frame(width: 20, height: 20)
+                        .help("This plan runs now: \(PlanRun.minutesLeftWords(left))")
+                        .accessibilityHidden(true)   // the words beside it say it
+                    }
+                }
+            }
+            .frame(width: 28, height: 28)
+            Image(systemName: "square.and.pencil").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.plans)
+                .frame(width: 28, height: 28).background(Circle().fill(Palette.plans.opacity(0.16)))
+                .help("Change this plan").accessibilityLabel("Edit")
+        }
+    }
+}
+
 /// 0.49: the bin at the end of a list line — takes that line out of the list (was the words "Take out").
 /// One mark, one meaning: the bin is only ever this; "Remove" with the minus moves a whole thing to the Removed page.
 struct TakeOutButton: View {
@@ -2402,31 +2436,31 @@ private struct PlansPage: View {
                                     }
                                 }
                                 .frame(width: 136, alignment: .leading).clipped()
-                                Text("\(p.steps.count) step\(p.steps.count == 1 ? "" : "s") · \(p.totalMinutes) min").font(.caption.monospacedDigit())
-                                    .foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
-                                    .frame(width: 118, alignment: .trailing)
-                                    .accessibilityIdentifier("planLength-\(p.name)")
-                                // An hourglass that pulses = this plan runs now (was the word "Running" with ▶, which is Start's mark).
-                                ZStack {   // the place stays when no plan runs, so the columns line up
-                                    if model.planRun?.planID == p.id {
-                                        Image(systemName: "hourglass").font(.system(size: 15, weight: .semibold))
-                                            .foregroundStyle(Palette.plans)
-                                            .symbolEffect(.pulse, options: .repeating)
-                                            .help("This plan runs now")
-                                            .accessibilityLabel("Running now").accessibilityIdentifier("planRunning-\(p.name)")
+                                // 0.49.2: while this plan runs, the line says what is left of it, in the page's colour.
+                                let run = model.planRun?.planID == p.id ? model.planRun : nil
+                                if let run {
+                                    TimelineView(.periodic(from: .now, by: 5)) { _ in
+                                        let words = PlanRun.minutesLeftWords(run.secondsLeft(now: Date()))
+                                        Text(words).font(.caption.monospacedDigit().weight(.semibold))
+                                            .foregroundStyle(Palette.plans).lineLimit(1).minimumScaleFactor(0.8)
+                                            .frame(width: 118, alignment: .trailing)
+                                            .accessibilityLabel("Running now, \(words)")
+                                            .accessibilityIdentifier("planLeft-\(p.name)")
                                     }
+                                } else {
+                                    Text("\(p.steps.count) step\(p.steps.count == 1 ? "" : "s") · \(p.totalMinutes) min").font(.caption.monospacedDigit())
+                                        .foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                                        .frame(width: 118, alignment: .trailing)
+                                        .accessibilityIdentifier("planLength-\(p.name)")
                                 }
-                                .frame(width: 22, height: 24)
-                                Image(systemName: "pencil").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.plans)
-                                    .frame(width: 24, height: 24)
-                                    .help("Change this plan")
-                                    .accessibilityLabel("Edit")
+                                PlanRowMarks(run: run)
                             }
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("plan-\(p.name)")
                       }
+                      .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                     }
                 }
                 .listStyle(.plain)
