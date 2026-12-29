@@ -354,6 +354,25 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.49", date: "2026-12-29", sections: [
+            ("New", [
+                "Focus plan: a coloured bar above the steps shows the whole plan. Each step is as wide as its minutes, in its colour (Work 30 min wide and green, Pause 5 min narrow and blue). Hold the pointer on a part to read its name and minutes.",
+                "Each step says when it starts, counted from the start of the plan: \"at the start\", \"after 35 min\" (from 3 hours on \"after 3 h 05\"). The Steps line also says when the plan would end: \"8 steps · 90 min in all · ends 19:05 if you start now\".",
+                "Undo after taking a step out: a line \"Pause taken out\" with an Undo button stays for 6 seconds and puts the step back where it was. Two or more taken out within that time (\"2 steps taken out\") all come back with one Undo.",
+                "Right-click a step's ≡ or its number: Copy this step (a copy right below, with its minutes, colour, icon, warnings and comment), Add a step below, Take out.",
+                "An Info button at the top right of a plan lists what everything on the page does, in 11 short lines.",
+            ]),
+            ("Changed", [
+                "The words \"Take out\" with a minus at the end of a step are now a bin icon alone. The same in the list of ready-made steps and for the apps of a desk setup. Hold the pointer on it to read \"Take this step out of the list\". Remove at the bottom left keeps its minus: it moves the whole plan to the Removed page.",
+                "The comment box under a step shows only when the step has a comment or you click its speech bubble. Before: every step had an empty box, so 8 steps were 16 lines and the list scrolled. Now: 8 steps are 8 lines. A filled speech bubble in the step's colour = this step has a comment.",
+                "Each step line has a soft tint of its own colour and a full-colour edge at the left; the step's icon is white on its full colour. Before: plain lines with a pale icon.",
+                "A new step shows at once: the list jumps to it, and for an own step the cursor is in its name. Before: it was added at the bottom, out of sight.",
+                "Shorter labels: \"Name\" (was \"Name (the bar line is Focus: name)\"), \"Icon\" (was \"Icon (on this page, in the bar and in the rocket's menu)\"), \"Quiet during breaks\" (the rest of that line is gone). The long grey text under the steps, which was cut off with \"…\", is gone too. All of it is behind the Info button.",
+                "The page is 740 points wide (was 640), and the list is as tall as its steps up to 400 points (was 380), then it scrolls.",
+                "The bell menus are all the same width, so names, start marks and minutes stand in straight columns. A step with three or more warnings says \"3 warnings\" (before: \"1 + 2 + 5 min\"); hold the pointer on it to read which.",
+                "A plan that would end after midnight says so: \"ends 00:40 tomorrow\".",
+            ]),
+        ]),
         Release(version: "0.48.2", date: "2026-12-24", sections: [
             ("Changed", [
                 "The rocket in the menu bar takes less room: its place is now as wide as the picture (18 points, was 22). The rocket itself is the same size. Before: 2 empty points on each side, so the gaps beside it looked too wide. While a timer runs, the rocket with its digits is as wide as before.",

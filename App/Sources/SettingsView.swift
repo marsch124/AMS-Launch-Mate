@@ -321,6 +321,22 @@ private struct SheetFooter: View {
     }
 }
 
+/// 0.49: the bin at the end of a list line — takes that line out of the list (was the words "Take out").
+/// One mark, one meaning: the bin is only ever this; "Remove" with the minus moves a whole thing to the Removed page.
+struct TakeOutButton: View {
+    let what: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "trash").font(.system(size: 14, weight: .medium))
+                .frame(width: 24, height: 24).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .help("Take this \(what) out of the list")
+        .accessibilityLabel("Take this \(what) out")
+    }
+}
+
 /// A white symbol on a 38 pt square in a colour: the mark of one field.
 struct ColourSquare: View {
     let symbol: String
@@ -2204,10 +2220,7 @@ private struct DeskEditor: View {
                     }
                     .frame(width: 170)
                     .accessibilityIdentifier("deskPlace-\(app.name)")
-                    Button { draft.apps.removeAll { $0.path == app.path } } label: {
-                        Label("Take out", systemImage: "minus.circle")
-                    }
-                    .buttonStyle(.borderless).controlSize(.small)
+                    TakeOutButton(what: "app") { draft.apps.removeAll { $0.path == app.path } }
                 }
             }
             do {
@@ -2429,6 +2442,15 @@ private struct PlanEditor: View {
     @State private var trying = false   // 0.42: Listen is playing the sound
     @State private var pickingStep = false   // 0.44: the ready-made steps pop-up
     @State private var editingChoices = false   // 0.44: the sheet that changes the ready-made steps
+    // 0.49
+    @State private var noteOpen: Set<String>   // steps whose comment box shows (those with words, and those he opened)
+    @State private var takenOut: [(step: TimerPlan.Step, index: Int)] = []   // what the bin took out in the last 6 s, oldest first, for Undo
+    @State private var undoToken = 0
+    @State private var showInfo = false
+    @State private var listHeight: CGFloat
+    @State private var jumpTo: String?   // a step the list scrolls to (new, copied, brought back)
+    @FocusState private var focus: Field?
+    enum Field: Hashable { case name(String), note(String) }
     let isNew: Bool
 
     init(model: AppModel, plan: TimerPlan, isNew: Bool) {
@@ -2436,6 +2458,8 @@ private struct PlanEditor: View {
         self.isNew = isNew
         _draft = State(initialValue: plan)
         _soundChoice = State(initialValue: plan.soundID ?? (plan.music.isEmpty ? "none" : "spotify"))
+        _noteOpen = State(initialValue: Set(plan.steps.filter { !$0.note.isEmpty }.map(\.id)))
+        _listHeight = State(initialValue: CGFloat(plan.steps.count) * 36)
     }
 
     private var target: String? {
@@ -2450,13 +2474,20 @@ private struct PlanEditor: View {
                 Label(isNew ? "New focus plan" : "Focus plan", systemImage: draft.icon)
                     .font(.title3.bold()).foregroundStyle(Palette.plans)
                 Spacer()
+                // 0.49: every explanation of this page in one place (the labels are short now).
+                Button { showInfo = true } label: { Label("Info", systemImage: "info.circle") }
+                    .buttonStyle(.bordered).controlSize(.small).tint(Palette.plans)
+                    .help("What everything on this page does")
+                    .focusable(false)   // the cursor starts in the page, not on this button
+                    .accessibilityIdentifier("planInfo")
+                    .popover(isPresented: $showInfo, arrowEdge: .bottom) { infoPanel }
             }
-            ColourField("Name (the bar line is Focus: name)", "textformat", Palette.colour(named: "violet")) {
+            ColourField("Name", "textformat", Palette.colour(named: "violet")) {
                 TextField("e.g. Deep work", text: $draft.name).textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("planName")
             }
             // 0.42: the plan's own icon — shown on this page, in the bar and in the rocket's menu.
-            ColourField("Icon (on this page, in the bar and in the rocket's menu)", draft.icon, Self.iconTint) {
+            ColourField("Icon", draft.icon, Self.iconTint) {
                 Button { pickingIcon = true } label: {
                     Label(draft.icon == TimerPlan.plainSymbol ? "Choose an icon" : "Change icon", systemImage: draft.icon)
                 }
@@ -2505,37 +2536,82 @@ private struct PlanEditor: View {
             }
             .onDisappear { if trying { BackgroundSound.endTry(); trying = false } }
             if soundChoice != "none" {   // 0.43
-                Toggle("Quiet during breaks — steps named Pause, Break or Rest; the sound comes back after", isOn: $draft.quietInBreaks)
-                    .padding(.leading, 50).accessibilityIdentifier("planQuietInBreaks")
+                Toggle("Quiet during breaks", isOn: $draft.quietInBreaks)
+                    .padding(.leading, 46).accessibilityIdentifier("planQuietInBreaks")
+                    .help("No sound in steps named Pause, Break or Rest; it comes back after")
             }
             if TimerPlan.musicValue(draft.music) == nil {
                 Text("This is not a Spotify link. Copy it in Spotify: ⋯ beside the playlist › Share › Copy link to playlist.")
                     .font(.caption).foregroundStyle(.red).accessibilityIdentifier("planMusicWrong")
             }
-            HStack(spacing: 8) {
+            HStack(alignment: .top, spacing: 8) {
                 ColourSquare("list.number", Palette.plans)
-                Text("Steps").font(.caption.weight(.semibold)).foregroundStyle(Palette.plans)
-                Text("\(draft.steps.count) · \(draft.totalMinutes) min in all").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button { pickingStep = true } label: { Label("Add step", systemImage: "plus") }
-                    .buttonStyle(.bordered).controlSize(.small).accessibilityIdentifier("planAddStep")
-                    .popover(isPresented: $pickingStep, arrowEdge: .bottom) { stepPicker }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text("Steps").font(.caption.weight(.semibold)).foregroundStyle(Palette.plans)
+                        // 0.49: also when it would end; the clock moves on while the sheet is open.
+                        TimelineView(.periodic(from: .now, by: 20)) { t in
+                            Text(stepsLine(now: t.date)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        .accessibilityIdentifier("planTotals")
+                        Spacer()
+                        Button { pickingStep = true } label: { Label("Add step", systemImage: "plus") }
+                            .buttonStyle(.bordered).controlSize(.small).accessibilityIdentifier("planAddStep")
+                            .popover(isPresented: $pickingStep, arrowEdge: .bottom) { stepPicker }
+                    }
+                    // 0.49: the whole plan as one bar, each step as wide as its minutes, in its colour.
+                    PlanStrip(steps: draft.steps).frame(height: 12)
+                }
             }
-            ScrollView {
-                VStack(spacing: 4) {
-                    ForEach($draft.steps) { $step in
-                        stepRow($step)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 4) {
+                        ForEach($draft.steps) { $step in
+                            stepRow($step).id(step.id)
+                        }
+                    }
+                    .coordinateSpace(name: "steps")
+                    .background(GeometryReader { g in Color.clear.preference(key: StepsHeight.self, value: g.size.height) })
+                }
+                // As tall as its steps, up to 400 points; then it scrolls.
+                .frame(height: min(max(listHeight, 1), 400))
+                .onPreferenceChange(StepsHeight.self) { listHeight = $0 }
+                // A comment box with the cursor in it stays, also when its words are deleted.
+                .onChange(of: focus) { if case .note(let id)? = focus { noteOpen.insert(id) } }
+                .onChange(of: jumpTo) {
+                    guard let id = jumpTo else { return }
+                    // After the new line has its place in the list.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id, anchor: .bottom) }
+                        jumpTo = nil
                     }
                 }
-                .coordinateSpace(name: "steps")
             }
-            .frame(maxHeight: 380)
-            .fixedSize(horizontal: false, vertical: draft.steps.count <= 9)
             if draft.steps.isEmpty {
                 Text("Add at least one step — a plan without steps cannot be saved.").font(.caption).foregroundStyle(.red)
             }
-            Text("Drag ≡ to change the order. The colour and icon show beside the time in the menu bar during that step; both follow the name (Work green laptop, Pause blue cup, Movement pink walker, Prepare orange list, Clean up orange box) until you pick your own. The bell menu: tick one or more warnings (1, 2, 3, 5, 10, 15 min before the end). The comment line shows on the splash screens.")
-                .font(.caption).foregroundStyle(.secondary)
+            // 0.49: the bin has no words, so a slip gets 6 seconds to take it back.
+            if let last = takenOut.last {
+                HStack(spacing: 8) {
+                    Image(systemName: "trash").foregroundStyle(.secondary)
+                    Text(takenOut.count == 1
+                         ? "\(last.step.name.trimmingCharacters(in: .whitespaces).isEmpty ? "Step" : last.step.name) taken out"
+                         : "\(takenOut.count) steps taken out")
+                        .font(.callout).lineLimit(1).truncationMode(.middle)
+                    Button {
+                        // Newest first, so each step lands on the place it left.
+                        for t in takenOut.reversed() { draft.steps = TimerPlan.putBack(t.step, at: t.index, in: draft.steps) }
+                        jumpTo = last.step.id
+                        takenOut = []
+                    } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                        .buttonStyle(.borderedProminent).controlSize(.small).tint(Palette.plans)
+                        .accessibilityIdentifier("planUndo")
+                    Spacer()
+                }
+                .padding(.leading, 46)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("planUndoLine")
+            }
             HStack(spacing: 12) {
                 ColourSquare("speaker.wave.2.fill", Palette.colour(named: "green"))
                 Toggle("Say each new step out loud (\"Work, 25 minutes\")", isOn: $draft.speak).accessibilityIdentifier("planSpeak")
@@ -2549,9 +2625,102 @@ private struct PlanEditor: View {
                         saveID: "savePlan", saveDisabled: TimerPlan.musicValue(draft.music) == nil, onSave: save, onCancel: { dismiss() })
         }
         .padding(14)
-        .frame(width: 640)
+        .frame(width: 740)
         .onPreferenceChange(StepFrames.self) { frames = $0 }
         .sheet(isPresented: $editingChoices) { StepChoicesEditor(model: model) }
+        // Check links of a test copy only (plan/check-info | check-takeout | check-note | check-copy | check-add).
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("planCheck"))) { n in
+            guard AppModel.isDemo, let what = n.object as? String else { return }
+            switch what {
+            case "info": showInfo = true
+            case "takeout": if draft.steps.count > 1 { takeOut(draft.steps[1].id) }
+            case "note": if let s = draft.steps.first { noteOpen.insert(s.id) }
+            case "copy": if draft.steps.count > 1 { copyStep(draft.steps[1].id) }
+            case "takeout2": if draft.steps.count > 3 { takeOut(draft.steps[1].id); takeOut(draft.steps[2].id) }
+            case "add": addOwnStep(at: draft.steps.count)
+            default: break
+            }
+        }
+    }
+
+    /// 0.49: "8 steps · 90 min in all · ends 19:05 if you start now".
+    private func stepsLine(now: Date) -> String {
+        let n = draft.steps.count
+        guard n > 0 else { return "No steps yet" }
+        let endDate = now.addingTimeInterval(Double(draft.totalMinutes) * 60)
+        let f = DateFormatter(); f.dateFormat = "HH:mm"
+        var end = f.string(from: endDate)
+        let cal = Calendar.current
+        if cal.isDate(endDate, inSameDayAs: now) {
+        } else if let tomorrow = cal.date(byAdding: .day, value: 1, to: now), cal.isDate(endDate, inSameDayAs: tomorrow) {
+            end += " tomorrow"
+        } else {
+            f.dateFormat = "yyyy-MM-dd HH:mm"; end = f.string(from: endDate)
+        }
+        return "\(n) step\(n == 1 ? "" : "s") · \(draft.totalMinutes) min in all · ends \(end) if you start now"
+    }
+
+    /// 0.49: the bin — the step leaves the list; the Undo line stays 6 seconds after the last bin press
+    /// and brings back every step taken out in that time.
+    private func takeOut(_ id: String) {
+        guard let i = draft.steps.firstIndex(where: { $0.id == id }) else { return }
+        takenOut.append((draft.steps[i], i))
+        if focus == .name(id) || focus == .note(id) { focus = nil }
+        draft.steps.remove(at: i)
+        undoToken += 1
+        let mine = undoToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { if undoToken == mine { takenOut = [] } }
+    }
+
+    /// 0.49: a copy right below (looked up by id: a menu may be older than the list's order).
+    private func copyStep(_ id: String) {
+        guard let i = draft.steps.firstIndex(where: { $0.id == id }) else { return }
+        draft.steps = TimerPlan.copied(draft.steps, at: i)
+        let copy = draft.steps[i + 1]
+        if !copy.note.isEmpty { noteOpen.insert(copy.id) }
+        jumpTo = copy.id
+    }
+
+    /// 0.49: an empty own step at that place; the list jumps to it and the cursor sits in its name.
+    private func addOwnStep(at index: Int) {
+        let step = TimerPlan.Step(name: "", minutes: 5, colour: "violet")
+        draft.steps.insert(step, at: min(max(0, index), draft.steps.count))
+        jumpTo = step.id
+        // A moment later: the pop-up or menu that asked for it has to close first, or it takes the cursor back.
+        // Not when he has put the cursor somewhere else meanwhile.
+        let before = focus
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { if focus == nil || focus == before { focus = .name(step.id) } }
+    }
+
+    /// 0.49: what the Info button shows — the words that stood in the labels and under the list before.
+    private static let infoLines: [(symbol: String, words: String)] = [
+        ("textformat", "Name: the bar line is \"Focus: name\"."),
+        ("star", "Icon: shown on this page, in the bar and in the rocket's menu."),
+        ("speaker.slash", "Quiet during breaks: no sound in steps named Pause, Break or Rest; it comes back after."),
+        ("rectangle.split.3x1.fill", "The coloured bar: the whole plan, each step as wide as its minutes."),
+        ("line.3.horizontal", "Drag ≡ to change the order."),
+        ("paintpalette", "A step's colour and icon show beside the time in the menu bar. Both follow the name (Work green laptop, Pause blue cup, Movement pink walker, Prepare orange list, Clean up orange box) until you pick your own."),
+        ("clock", "\"after 35 min\": when the step starts, counted from the start of the plan."),
+        ("bell", "Bell: tick one or more warnings, 1 to 15 minutes before the step ends."),
+        ("text.bubble", "Speech bubble: a comment for the step, shown on the splash screens."),
+        ("trash", "Bin: takes the step out. Undo stays for 6 seconds."),
+        ("cursorarrow.click.2", "Right-click a step's ≡ or its number: Copy this step, Add a step below, Take out."),
+    ]
+
+    private var infoPanel: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("On this page").font(.headline).foregroundStyle(Palette.plans)
+            ForEach(Self.infoLines, id: \.words) { l in
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: l.symbol).foregroundStyle(Palette.plans).frame(width: 22)
+                    Text(l.words).font(.callout).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(12)
+        .frame(width: 420, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("planInfoPanel")
     }
 
     /// 0.44: the gold of the icon field — its own colour, not the page's plum.
@@ -2568,7 +2737,7 @@ private struct PlanEditor: View {
             ScrollView { VStack(alignment: .leading, spacing: 6) {
             ForEach(model.library.activeStepChoices) { c in
                 let tint = Palette.colour(named: c.colour)
-                Button { draft.steps.append(c.step()) } label: {
+                Button { let step = c.step(); draft.steps.append(step); jumpTo = step.id } label: {
                     HStack(spacing: 8) {
                         Image(systemName: TimerPlan.stepSymbol(forName: c.name)).font(.system(size: 14)).foregroundStyle(tint)
                             .frame(width: 26, height: 22)
@@ -2584,7 +2753,7 @@ private struct PlanEditor: View {
             } }
             .frame(maxHeight: 320).fixedSize(horizontal: false, vertical: model.library.activeStepChoices.count <= 10)
             Divider()
-            Button { draft.steps.append(.init(name: "", minutes: 5, colour: "violet")); pickingStep = false } label: {
+            Button { pickingStep = false; addOwnStep(at: draft.steps.count) } label: {
                 Label("Own step", systemImage: "square.and.pencil")
             }
             .buttonStyle(.borderless).accessibilityIdentifier("planOwnStep")
@@ -2599,12 +2768,17 @@ private struct PlanEditor: View {
 
     @ViewBuilder private func stepRow(_ step: Binding<TimerPlan.Step>) -> some View {
         let id = step.wrappedValue.id
-        let n = (draft.steps.firstIndex { $0.id == id } ?? 0) + 1
-        VStack(alignment: .leading, spacing: 2) {
+        let index = draft.steps.firstIndex { $0.id == id } ?? 0
+        let n = index + 1
+        let tint = Palette.colour(named: step.wrappedValue.colour)
+        let hasNote = !step.wrappedValue.note.isEmpty
+        let showNote = hasNote || noteOpen.contains(id)
+        let starts = TimerPlan.starts(draft.steps)
+        VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 8) {
             Image(systemName: "line.3.horizontal").font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
                 .frame(width: 22, height: 26).contentShape(Rectangle())
-                .help("Drag to change the order")
+                .help("Drag to change the order · right-click to copy the step or add one below")
                 .gesture(DragGesture(coordinateSpace: .named("steps"))
                     .onChanged { v in
                         if dragging != id { dragging = id; dragStartY = frames[id]?.midY ?? 0 }
@@ -2619,11 +2793,11 @@ private struct PlanEditor: View {
                     })
                 .accessibilityIdentifier("planStepHandle-\(n)")
             Text("\(n)").font(.callout.monospacedDigit()).foregroundStyle(.secondary).frame(width: 16)
-            // 0.42: the step's icon, in its colour; picked by its name unless chosen here.
+            // 0.42: the step's icon; picked by its name unless chosen here. 0.49: white on the step's full colour.
             Button { stepIconFor = id } label: {
-                Image(systemName: step.wrappedValue.icon).font(.system(size: 14))
-                    .foregroundStyle(Palette.colour(named: step.wrappedValue.colour)).frame(width: 26, height: 24)
-                    .background(RoundedRectangle(cornerRadius: 5).fill(Palette.colour(named: step.wrappedValue.colour).opacity(0.14)))
+                Image(systemName: step.wrappedValue.icon).font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white).frame(width: 26, height: 24)
+                    .background(RoundedRectangle(cornerRadius: 5).fill(tint))
             }
             .buttonStyle(.plain).help("This step's icon — click to change it")
             .accessibilityIdentifier("planStepIcon-\(n)")
@@ -2633,7 +2807,7 @@ private struct PlanEditor: View {
                         Label("By its name", systemImage: TimerPlan.stepSymbol(forName: step.wrappedValue.name))
                     }
                     .buttonStyle(.bordered).controlSize(.small).accessibilityIdentifier("planStepIconByName")
-                    SymbolPicker(chosen: step.wrappedValue.symbol, tint: Palette.colour(named: step.wrappedValue.colour)) { s in
+                    SymbolPicker(chosen: step.wrappedValue.symbol, tint: tint) { s in
                         step.wrappedValue.symbol = s; stepIconFor = nil
                     }
                 }
@@ -2645,7 +2819,14 @@ private struct PlanEditor: View {
                 step.wrappedValue.name = new
                 if let c = TimerPlan.colour(forName: new, choices: model.library.stepChoices) { step.wrappedValue.colour = c }
             })).textFieldStyle(.roundedBorder)
+                .focused($focus, equals: .name(id))
                 .accessibilityIdentifier("planStepName-\(n)")
+            // 0.49: when this step starts, counted from the plan's start.
+            Text(TimerPlan.startWords(index < starts.count ? starts[index] : 0))
+                .font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
+                .frame(width: 80, alignment: .trailing)
+                .help("When this step starts, counted from the start of the plan")
+                .accessibilityIdentifier("planStepStart-\(n)")
             // Hands each typed digit over at once, so Save right after typing keeps it.
             TextField("", text: Binding(get: { String(step.wrappedValue.minutes) },
                                         set: { if let n = Int($0.filter(\.isNumber).prefix(3)) { step.wrappedValue.minutes = min(600, max(1, n)) } }))
@@ -2666,27 +2847,61 @@ private struct PlanEditor: View {
                 Divider()
                 Button("No warning") { step.wrappedValue.warns = [] }
             } label: {
-                Label(step.wrappedValue.warns.isEmpty ? "No warning" : step.wrappedValue.warns.sorted().map(String.init).joined(separator: " + ") + " min",
+                // Three or more would not fit the 116 points: "3 warnings" (the hover help lists them).
+                Label(step.wrappedValue.warns.isEmpty ? "No warning"
+                      : step.wrappedValue.warns.count > 2 ? "\(step.wrappedValue.warns.count) warnings"
+                      : step.wrappedValue.warns.sorted().map(String.init).joined(separator: " + ") + " min",
                       systemImage: step.wrappedValue.warns.isEmpty ? "bell.slash" : "bell.fill")
             }
-            .menuStyle(.button).controlSize(.small).fixedSize()
-            .help("A soft sound and a voice before this step ends — tick one or more")
+            // 0.49: one width for every line, so the names, start marks and minutes stand in columns.
+            .menuStyle(.button).controlSize(.small).fixedSize().frame(width: 116, alignment: .leading)
+            .help(step.wrappedValue.warns.isEmpty ? "A soft sound and a voice before this step ends — tick one or more"
+                  : "Warns " + step.wrappedValue.warns.sorted().map(String.init).joined(separator: ", ") + " min before this step ends — tick one or more")
             .disabled(step.wrappedValue.minutes <= 1)   // a 1-minute step has no "last minute" to warn about
             .accessibilityIdentifier("planStepWarn-\(n)")
             StepColourDots(colour: step.colour).accessibilityIdentifier("planStepColour-\(n)")
-            Button { draft.steps.removeAll { $0.id == id } } label: { Label("Take out", systemImage: "minus.circle") }
-                .buttonStyle(.borderless).controlSize(.small)
+            // 0.49: the comment box shows only when it has words or he opens it here.
+            Button {
+                if showNote && !hasNote { noteOpen.remove(id); if focus == .note(id) { focus = nil } }
+                else { noteOpen.insert(id); DispatchQueue.main.async { focus = .note(id) } }
+            } label: {
+                Image(systemName: hasNote ? "text.bubble.fill" : "text.bubble").font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(hasNote ? AnyShapeStyle(tint) : AnyShapeStyle(.secondary))
+                    .frame(width: 24, height: 24).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(hasNote ? "This step has a comment — shown on the splash screen" : "Write a comment for this step — shown on the splash screen")
+            .accessibilityLabel("Comment").accessibilityIdentifier("planStepNoteButton-\(n)")
+            TakeOutButton(what: "step") { takeOut(id) }
                 .accessibilityIdentifier("planStepRemove-\(n)")
         }
             // 0.48: an optional comment, shown on this step's splash screens.
-            TextField("Comment (optional) — shown on the splash screen", text: step.note)
-                .textFieldStyle(.roundedBorder).font(.callout)
-                .padding(.leading, 80)
-                .accessibilityIdentifier("planStepNote-\(n)")
+            if showNote {
+                TextField("Comment — shown on the splash screen", text: step.note)
+                    .textFieldStyle(.roundedBorder).font(.callout)
+                    .focused($focus, equals: .note(id))
+                    .padding(.leading, 88)
+                    .accessibilityIdentifier("planStepNote-\(n)")
+            }
         }
-        .padding(.vertical, 2).padding(.horizontal, 4)
-        .background(RoundedRectangle(cornerRadius: 6).fill(target == id ? Palette.plans.opacity(0.18) : Color.clear))
+        .padding(.vertical, 3).padding(.leading, 10).padding(.trailing, 6)
+        // 0.49: the line in a soft tint of its own colour, a full-colour edge at the left; plum frame = where a drag lands.
+        .background(
+            RoundedRectangle(cornerRadius: 6).fill(tint.opacity(0.13))
+                .overlay(alignment: .leading) { Rectangle().fill(tint).frame(width: 4) }
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(target == id ? Palette.plans : Color.clear, lineWidth: 2))
+        )
         .background(GeometryReader { g in Color.clear.preference(key: StepFrames.self, value: [id: g.frame(in: .named("steps"))]) })
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button { copyStep(id) } label: { Label("Copy this step", systemImage: "plus.square.on.square") }
+            Button { addOwnStep(at: (draft.steps.firstIndex { $0.id == id } ?? draft.steps.count - 1) + 1) } label: {
+                Label("Add a step below", systemImage: "plus")
+            }
+            Divider()
+            Button { takeOut(id) } label: { Label("Take out", systemImage: "trash") }
+        }
         .offset(y: dragging == id ? dragOffset : 0)
         .zIndex(dragging == id ? 1 : 0)
     }
@@ -2775,8 +2990,8 @@ private struct StepChoicesEditor: View {
                         .accessibilityIdentifier("choiceMinutes-\(n)")
                     Text("min").font(.callout).foregroundStyle(.secondary)
                     StepColourDots(colour: $c.colour)
-                    Button { draft.removeAll { $0.id == c.id } } label: { Label("Take out", systemImage: "minus.circle") }
-                        .buttonStyle(.borderless).controlSize(.small).accessibilityIdentifier("choiceRemove-\(n)")
+                    TakeOutButton(what: "step") { draft.removeAll { $0.id == c.id } }
+                        .accessibilityIdentifier("choiceRemove-\(n)")
                 }
             }
             } }
@@ -2793,6 +3008,32 @@ private struct StepChoicesEditor: View {
     private func save() {
         model.save(stepChoices: draft.map { $0.cleaned() }, from: original)
         dismiss()
+    }
+}
+
+/// 0.49: the height of the step list's content, so the list is as tall as its steps (up to a limit).
+private struct StepsHeight: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// 0.49: the whole plan as one bar — each step as wide as its minutes (`TimerPlan.barParts`), in its colour.
+private struct PlanStrip: View {
+    let steps: [TimerPlan.Step]
+    var body: some View {
+        GeometryReader { g in
+            let parts = TimerPlan.barParts(steps, width: g.size.width)
+            HStack(spacing: 2) {
+                ForEach(Array(steps.enumerated()), id: \.element.id) { i, s in
+                    RoundedRectangle(cornerRadius: 3).fill(Palette.colour(named: s.colour))
+                        .frame(width: i < parts.count ? parts[i] : 0)
+                        .help("\(i + 1) · \(s.name.isEmpty ? "Step" : s.name) · \(max(1, s.minutes)) min")
+                }
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("The plan as one bar: each step as wide as its minutes")
+        .accessibilityIdentifier("planStrip")
     }
 }
 

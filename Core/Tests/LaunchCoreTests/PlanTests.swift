@@ -210,4 +210,30 @@ final class PlanTests: XCTestCase {
         let back = try JSONDecoder().decode(OwnKey.self, from: JSONEncoder().encode(k))
         XCTAssertEqual(back.symbol, "banknote")
     }
+
+    /// 0.49: the editor's start marks, the plan bar, Copy this step and Undo after the bin.
+    func testEditorRules049() {
+        let steps: [TimerPlan.Step] = [
+            .init(name: "Prepare", minutes: 5, colour: "orange"), .init(name: "Work", minutes: 30, colour: "green"),
+            .init(name: "Pause", minutes: 1, colour: "blue", note: "Water"), .init(name: "Work", minutes: 60, colour: "green"),
+        ]
+        XCTAssertEqual(TimerPlan.starts(steps), [0, 5, 35, 36])
+        XCTAssertEqual(TimerPlan.startWords(0), "at the start")
+        XCTAssertEqual(TimerPlan.startWords(35), "after 35 min")
+        XCTAssertEqual(TimerPlan.startWords(185), "after 3 h 05")
+        let parts = TimerPlan.barParts(steps, width: 300)
+        XCTAssertEqual(parts.reduce(0, +) + 2 * 3, 300, accuracy: 0.001)
+        XCTAssertEqual(parts[2], 6, accuracy: 0.001)   // the 1-minute step stays visible
+        XCTAssertEqual(parts[3] / parts[1], 2, accuracy: 0.001)   // 60 min is twice as wide as 30
+        XCTAssertEqual(TimerPlan.barParts(steps, width: 20), [3.5, 3.5, 3.5, 3.5])   // no room: equal parts
+        XCTAssertEqual(TimerPlan.barParts([], width: 300), [])
+        let more = TimerPlan.copied(steps, at: 2)
+        XCTAssertEqual(more.map(\.name), ["Prepare", "Work", "Pause", "Pause", "Work"])
+        XCTAssertEqual(more[3].note, "Water"); XCTAssertNotEqual(more[3].id, more[2].id)
+        XCTAssertEqual(TimerPlan.copied(steps, at: 9), steps)
+        var fewer = steps; let gone = fewer.remove(at: 1)
+        XCTAssertEqual(TimerPlan.putBack(gone, at: 1, in: fewer), steps)
+        XCTAssertEqual(TimerPlan.putBack(gone, at: 1, in: steps), steps)   // already there: nothing twice
+        XCTAssertEqual(TimerPlan.putBack(gone, at: 9, in: []).count, 1)
+    }
 }

@@ -263,6 +263,54 @@ public struct TimerPlan: Codable, Identifiable, Equatable, SyncRecord {
         return s
     }
 
+    /// 0.49: minutes from the plan's start until each step begins: [0, 5, 30, …].
+    public static func starts(_ steps: [Step]) -> [Int] {
+        var sum = 0
+        return steps.map { s in defer { sum += max(1, s.minutes) }; return sum }
+    }
+
+    /// 0.49: a step's start mark in the editor: "at the start", "after 35 min", from 3 hours on "after 3 h 05".
+    public static func startWords(_ minutes: Int) -> String {
+        if minutes <= 0 { return "at the start" }
+        if minutes < 180 { return "after \(minutes) min" }
+        return "after \(minutes / 60) h \(String(format: "%02d", minutes % 60))"
+    }
+
+    /// 0.49: the plan as one bar — each step's width in points, in proportion to its minutes, but never under `least`
+    /// (a 1-minute step beside a 60-minute one stays visible). The widths and the gaps together fill `width`.
+    public static func barParts(_ steps: [Step], width: Double, gap: Double = 2, least: Double = 6) -> [Double] {
+        let n = steps.count
+        guard n > 0 else { return [] }
+        let room = max(0, width - gap * Double(n - 1))
+        guard room > least * Double(n) else { return Array(repeating: room / Double(n), count: n) }
+        let mins = steps.map { Double(max(1, $0.minutes)) }
+        var fixed = Set<Int>()
+        while true {
+            let free = room - least * Double(fixed.count)
+            let total = mins.indices.filter { !fixed.contains($0) }.reduce(0.0) { $0 + mins[$1] }
+            let small = mins.indices.filter { !fixed.contains($0) && mins[$0] / total * free < least }
+            if small.isEmpty { return mins.indices.map { fixed.contains($0) ? least : mins[$0] / total * free } }
+            fixed.formUnion(small)
+        }
+    }
+
+    /// 0.49: a copy of the step at `index`, right below it (a new id, everything else the same).
+    public static func copied(_ steps: [Step], at index: Int) -> [Step] {
+        guard steps.indices.contains(index) else { return steps }
+        var s = steps
+        var c = s[index]; c.id = UUID().uuidString
+        s.insert(c, at: index + 1)
+        return s
+    }
+
+    /// 0.49: Undo after the bin — the step goes back where it was (at the end when the list got shorter meanwhile).
+    public static func putBack(_ step: Step, at index: Int, in steps: [Step]) -> [Step] {
+        guard !steps.contains(where: { $0.id == step.id }) else { return steps }
+        var s = steps
+        s.insert(step, at: min(max(0, index), s.count))
+        return s
+    }
+
     /// What the editor saves: names trimmed (empty → "Step"), minutes 1…600, unknown colours → orange.
     public func cleaned() -> TimerPlan {
         var p = self

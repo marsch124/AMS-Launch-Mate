@@ -1563,6 +1563,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 openSettings(page: "plans")
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("editFirstPlan"), object: nil) }
             case "start", nil: if let p = model.library.activePlans.first { startPlan(p) }
+            case .some(let c) where c.hasPrefix("check-"):   // 0.49, test copies only: plan/check-info | -takeout | -takeout2 | -note | -copy | -add
+                NotificationCenter.default.post(name: Notification.Name("planCheck"), object: String(c.dropFirst(6)))
             default:
                 let wanted = url.path.hasPrefix("/") ? String(url.path.dropFirst()) : url.path   // already decoded, slashes kept
                 if let p = model.library.activePlans.first(where: { $0.id == wanted || Match.plain($0.name) == Match.plain(wanted) }) { startPlan(p) }
