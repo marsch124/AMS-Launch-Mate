@@ -1150,3 +1150,10 @@ His seven picks from a tick form (29 Dec 2026), all built.
 - Test copies: `amslaunch://plan/check-menu` writes the plan's part of the rocket menu as Caches/com.schabbauer.AMSLaunchMate/menu.png, drawn from the real menu's items (`menuSketch`; a menu cannot be opened for a picture without taking the keys); `plan/check-hover` lights line 2.
 - Test `testPauseMoreMinutesClockTimes050`.
 - Owed after 2026-12-31 (How it works is paused): the Focus timer part's lines and picture; signs: two bars = paused, white square in the round button = Stop, the upright mark on the plan bar, pale blocks = done.
+
+## 0.50.1 (83), 1 January 2027 — search in every long list
+- `App/Sources/SearchPick.swift` (copied unchanged from AMS-Claude-Rules). `SearchPickButton`: `keyLink` and `keyShortcut` (Key editor; label "Choose a link…/Shortcut…" until chosen; a link that was removed stays listed as "A removed link"), `snippetGroup`, `speedPickPlace` (speed test comment). While a list is open, esc closes only the list and ↩ / ⌘↩ do not save the sheet; key recording stops.
+- Focus plan editor, Add step pop-up: above 10 ready-made steps a field `planStepSearch` (same matching and order as SearchPick; ↩ adds the first hit). The rows keep their icons, colours and minutes.
+- The app lists (AppChooser) and icon picker had search already. The menu bar's Focus timer submenu stays a system menu.
+- Tests: `Tests/Pick` (scheme "AMS Launch Mate Tests", no window), Core `PickLinesTests`, `Tests/Screen` (scheme "AMS Launch Mate Screens"; opens windows, run only when the Mac is free).
+- Fix round (same version): SearchPick 1.1. The Focus plan editor too waits (esc, ↩, ⌘↩) while the Add step pop-up is open.

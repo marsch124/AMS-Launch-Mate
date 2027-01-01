@@ -337,6 +337,9 @@ private struct CommentSheet: View {
     var cancel: () -> Void
     @State private var text = ""
     @State private var place = ""
+    /// A list is open: Escape, Enter and ⌘↩ are its own.
+    @State private var picking = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Place and comment").font(.headline).foregroundStyle(blue)
@@ -350,7 +353,8 @@ private struct CommentSheet: View {
                 Text("Place").font(.callout)
                 TextField("e.g. Hotel, Balcony, Office", text: $place).textFieldStyle(.roundedBorder).accessibilityIdentifier("speedPlace")
                 if !knownPlaces.isEmpty {
-                    Menu("Pick") { ForEach(knownPlaces, id: \.self) { p in Button(p) { place = p } } }.fixedSize()
+                    SearchPickButton(items: knownPlaces.map { PickItem(id: $0, name: $0) }, chosen: [place], label: "Pick", tint: blue,
+                                     key: "speedPickPlace", isOpen: $picking) { place = $0 }.fixedSize()
                 }
             }
             if !entry.router.isEmpty {
@@ -362,8 +366,8 @@ private struct CommentSheet: View {
                 .accessibilityIdentifier("speedComment")
             HStack {
                 Spacer()
-                Button("Cancel", action: cancel).keyboardShortcut(.cancelAction)
-                Button("Save") { save(place, text) }.buttonStyle(.borderedProminent).tint(blue).keyboardShortcut(.return, modifiers: .command)
+                Button("Cancel") { if picking { picking = false } else { cancel() } }.keyboardShortcut(.cancelAction)
+                Button("Save") { if !picking { save(place, text) } }.buttonStyle(.borderedProminent).tint(blue).keyboardShortcut(.return, modifiers: .command)
             }
         }
         .padding(14).frame(width: 420)

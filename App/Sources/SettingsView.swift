@@ -274,6 +274,8 @@ private struct SheetFooter: View {
     var saveID = "save"
     /// 0.42: Save and Save as new greyed out (the sheet says why, e.g. a wrong Spotify link).
     var saveDisabled = false
+    /// A pick list is open on the sheet: esc closes the list and ↩ picks there, before they reach the sheet.
+    var picking: Binding<Bool>? = nil
     var onSave: () -> Void
     var onCancel: () -> Void
     var body: some View {
@@ -289,7 +291,7 @@ private struct SheetFooter: View {
                     .buttonStyle(.bordered).tint(tint).disabled(saveDisabled)
                     .accessibilityIdentifier("\(saveID)-second")
             }
-            Button(action: onCancel) {
+            Button { if picking?.wrappedValue == true { picking?.wrappedValue = false } else { onCancel() } } label: {
                 HStack(spacing: 6) {
                     Label("Cancel", systemImage: "xmark")
                     Text("esc").font(.caption).foregroundStyle(.secondary)
@@ -300,7 +302,7 @@ private struct SheetFooter: View {
                 .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier("\(saveID)-cancel")
             // ⌘↩ saves from anywhere on the sheet, also inside a text box where ↩ is a new line.
-            Button(action: onSave) {
+            Button { if picking?.wrappedValue != true { onSave() } } label: {
                 HStack(spacing: 6) {
                     Label(saveTitle, systemImage: "checkmark")
                     Text("⌘↩").font(.caption).foregroundStyle(.white.opacity(0.7))
@@ -314,7 +316,7 @@ private struct SheetFooter: View {
                 .disabled(saveDisabled)
                 .background {
                     // Plain ↩ in a one-line field still saves, as before.
-                    Button("", action: onSave).keyboardShortcut(.defaultAction)
+                    Button("") { if picking?.wrappedValue != true { onSave() } }.keyboardShortcut(.defaultAction)
                         .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
                 }
         }
@@ -729,6 +731,8 @@ private struct SnippetEditor: View {
         return model.library.typedKeyword(of: cleaned) != model.library.typedKeyword(of: original) || cleaned.auto != original.auto
     }
     private var fields: [String] { Placeholders.fields(in: draft.text) }
+    /// A list is open: Escape, Enter and ⌘↩ are its own.
+    @State private var picking = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -745,10 +749,8 @@ private struct SnippetEditor: View {
                     Text(typedLine).font(.caption).foregroundStyle(.secondary)
                 }
                 ColourField("Group", "folder.fill", groupColour) {
-                    Picker("Group", selection: $draft.groupID) {
-                        ForEach(model.library.activeGroups) { Text($0.name).tag($0.id) }
-                    }
-                    .labelsHidden().accessibilityIdentifier("snippetGroup")
+                    SearchPickButton(items: model.library.activeGroups.map { PickItem(id: $0.id, name: $0.name, symbol: "folder.fill") },
+                                     chosen: [draft.groupID], tint: groupColour, key: "snippetGroup", isOpen: $picking) { draft.groupID = $0 }
                     Toggle("Expands while typing", isOn: $draft.auto)
                         .toggleStyle(.switch).controlSize(.small).tint(Palette.colour(named: "green"))
                         .accessibilityIdentifier("snippetAuto")
@@ -765,7 +767,7 @@ private struct SnippetEditor: View {
                     .frame(minHeight: 130)
                     .overlay(RoundedRectangle(cornerRadius: 5).stroke(Palette.snippets.opacity(0.6)))
                     .onKeyPress(.return, phases: .down) { press in
-                        if press.modifiers.contains(.command) { save(); return .handled }
+                        if press.modifiers.contains(.command) { if !picking { save() }; return .handled }
                         return .ignored
                     }
                     .accessibilityIdentifier("snippetText")
@@ -795,7 +797,7 @@ private struct SnippetEditor: View {
             }
             SheetFooter(tint: Palette.snippets, removeTitle: isNew ? nil : "Remove",
                         onRemove: { model.setRemoved(true, snippet: draft.id); dismiss() },
-                        saveID: "saveSnippet", onSave: save, onCancel: { dismiss() })
+                        saveID: "saveSnippet", picking: $picking, onSave: save, onCancel: { dismiss() })
         }
         .padding(14)
         .frame(width: 520)
@@ -1990,6 +1992,8 @@ private struct KeyEditor: View {
         OwnKeys.clash(of: draft, in: model.library, picker: PickerKey.key)
     }
     private var canSave: Bool { !target.isEmpty && draft.key != nil && clash == nil }
+    /// A list is open: Escape, Enter and ⌘↩ are its own.
+    @State private var picking = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -2005,9 +2009,9 @@ private struct KeyEditor: View {
             case .app:
                 AppChooser(apps: model.apps, selection: $choice, tint: Palette.keys)
             case .link:
-                chooser(model.library.activeLinks.map { ($0.id, $0.name) }, symbol: "link", empty: "No links yet (Links page).")
+                chooser(model.library.activeLinks.map { ($0.id, $0.name) }, what: "link", symbol: "link", empty: "No links yet (Links page).", key: "keyLink")
             case .shortcut:
-                chooser(model.shortcuts.map { ($0, $0) }, symbol: OwnKey.Kind.shortcut.symbol, empty: "No Apple Shortcuts found on this Mac.")
+                chooser(model.shortcuts.map { ($0, $0) }, what: "Shortcut", symbol: OwnKey.Kind.shortcut.symbol, empty: "No Apple Shortcuts found on this Mac.", key: "keyShortcut")
             case .place:
                 HStack(spacing: 8) {
                     Button(action: choosePlace) { Label("Choose…", systemImage: "folder").frame(minWidth: 84) }
@@ -2046,28 +2050,23 @@ private struct KeyEditor: View {
             }
             SheetFooter(tint: Palette.keys, removeTitle: isNew ? nil : "Remove",
                         onRemove: { stopListening(); model.setRemoved(true, key: draft.id); dismiss() },
-                        saveID: "saveKey", onSave: save, onCancel: { stopListening(); dismiss() })
+                        saveID: "saveKey", picking: $picking, onSave: save, onCancel: { stopListening(); dismiss() })
                 .disabled(false)
         }
         .padding(14)
         .frame(width: 560)
+        .onChange(of: picking) { _, open in if open { stopListening() } }
         .onDisappear { stopListening() }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("stopRecording"))) { _ in stopListening() }
     }
 
-    private func chooser(_ items: [(id: String, name: String)], symbol: String, empty: String) -> some View {
-        Group {
-            if items.isEmpty {
-                Text(empty).font(.callout).foregroundStyle(.secondary)
-            } else {
-                List(selection: $choice) {
-                    ForEach(items, id: \.id) { item in
-                        Label(item.name, systemImage: symbol).tag(Optional(item.id))
-                    }
-                }
-                .listStyle(.bordered)
-                .frame(height: 200)
-            }
+    /// A link or an Apple Shortcut: both lists grow, so they are picked with search on top.
+    private func chooser(_ items: [(id: String, name: String)], what: String, symbol: String, empty: String, key: String) -> some View {
+        let kept = PickLines.keeping(choice, in: items.map(\.id))
+        return HStack(spacing: 8) {
+            SearchPickButton(items: kept.map { id in PickItem(id: id, name: items.first { $0.id == id }?.name ?? (draft.kind == .link ? "A removed link" : id), symbol: symbol) },
+                             chosen: choice.map { [$0] } ?? [], label: choice == nil ? "Choose a \(what)…" : nil, tint: Palette.keys,
+                             words: PickWords(empty: empty), key: key, isOpen: $picking) { choice = $0 }
         }
     }
 
@@ -2516,6 +2515,8 @@ private struct PlanEditor: View {
     @State private var soundChoice: String   // 0.42: "none", "spotify" or a sound id
     @State private var trying = false   // 0.42: Listen is playing the sound
     @State private var pickingStep = false   // 0.44: the ready-made steps pop-up
+    @State private var stepSearch = ""
+    @FocusState private var stepSearchFocused: Bool
     @State private var editingChoices = false   // 0.44: the sheet that changes the ready-made steps
     // 0.49
     @State private var noteOpen: Set<String>   // steps whose comment box shows (those with words, and those he opened)
@@ -2697,7 +2698,7 @@ private struct PlanEditor: View {
             SheetFooter(tint: Palette.plans, removeTitle: isNew ? nil : "Remove",
                         onRemove: { model.setRemoved(true, plan: draft.id); dismiss() },
                         secondTitle: isNew ? nil : "Save as new", secondSymbol: "plus.square.on.square", onSecond: saveAsNew,
-                        saveID: "savePlan", saveDisabled: TimerPlan.musicValue(draft.music) == nil, onSave: save, onCancel: { dismiss() })
+                        saveID: "savePlan", saveDisabled: TimerPlan.musicValue(draft.music) == nil, picking: $pickingStep, onSave: save, onCancel: { dismiss() })
         }
         .padding(14)
         .frame(width: 740)
@@ -2809,10 +2810,18 @@ private struct PlanEditor: View {
             } else {
                 Text("Click a step to add it").font(.caption.weight(.semibold)).foregroundStyle(Palette.plans)
             }
+            // More than ten: search on top, ready to type in; ↩ adds the first one found.
+            if model.library.activeStepChoices.count > 10 {
+                TextField("Search by name", text: $stepSearch).textFieldStyle(.roundedBorder)
+                    .focused($stepSearchFocused).onAppear { stepSearchFocused = true }
+                    .onSubmit { if let c = foundSteps.first, !stepSearch.isEmpty { addStep(c) } }
+                    .accessibilityIdentifier("planStepSearch")
+                if foundSteps.isEmpty { Text(PickWords.english.nothing(stepSearch)).font(.caption).foregroundStyle(.secondary) }
+            }
             ScrollView { VStack(alignment: .leading, spacing: 6) {
-            ForEach(model.library.activeStepChoices) { c in
+            ForEach(foundSteps) { c in
                 let tint = Palette.colour(named: c.colour)
-                Button { let step = c.step(); draft.steps.append(step); jumpTo = step.id } label: {
+                Button { addStep(c) } label: {
                     HStack(spacing: 8) {
                         Image(systemName: TimerPlan.stepSymbol(forName: c.name)).font(.system(size: 14)).foregroundStyle(tint)
                             .frame(width: 26, height: 22)
@@ -2839,6 +2848,17 @@ private struct PlanEditor: View {
             .buttonStyle(.borderless).accessibilityIdentifier("planEditChoices")
         }
         .padding(10)
+        .onDisappear { stepSearch = "" }
+    }
+
+    /// The ready-made steps that fit what is typed, in their own order until something is typed.
+    private var foundSteps: [StepChoice] {
+        let all = model.library.activeStepChoices
+        return PickSearch.hits(stepSearch, in: all.map { PickItem(id: $0.id, name: $0.name) }).compactMap { hit in all.first { $0.id == hit.id } }
+    }
+
+    private func addStep(_ c: StepChoice) {
+        let step = c.step(); draft.steps.append(step); jumpTo = step.id
     }
 
     @ViewBuilder private func stepRow(_ step: Binding<TimerPlan.Step>) -> some View {

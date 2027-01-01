@@ -34,8 +34,8 @@ targets:
         PRODUCT_NAME: AMS Launch Mate
         PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSLaunchMate
         SWIFT_VERSION: "5.0"
-        MARKETING_VERSION: "0.50"
-        CURRENT_PROJECT_VERSION: "82"
+        MARKETING_VERSION: "0.50.1"
+        CURRENT_PROJECT_VERSION: "83"
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: Apple Development
         DEVELOPMENT_TEAM: D24ENP83QQ
@@ -48,7 +48,45 @@ targets:
           PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSLaunchMate.check
     dependencies:
       - package: LaunchCore
+  # 0.50.1: two small test targets. Logic tests run without the app (no window); the screen test needs the Mac free.
+  AMSLaunchMatePickTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - App/Sources/SearchPick.swift
+      - Tests/Pick
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSLaunchMate.PickTests
+  AMSLaunchMateScreenTests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources: [Tests/Screen]
+    dependencies:
+      - target: AMSLaunchMate
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSLaunchMate.ScreenTests
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
 schemes:
+  AMS Launch Mate Tests:
+    build:
+      targets:
+        AMSLaunchMatePickTests: [test]
+    test:
+      targets: [AMSLaunchMatePickTests]
+  AMS Launch Mate Screens:
+    build:
+      targets:
+        AMSLaunchMate: all
+        AMSLaunchMateScreenTests: [test]
+    test:
+      targets: [AMSLaunchMateScreenTests]
   AMS Launch Mate:
     build:
       targets:

@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0C79B5D47590B83B91962FEA /* guide-plans-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 1C999154E8E21A0E5D170D66 /* guide-plans-day.png */; };
 		0EA00C57851581CF83C38BBE /* BarPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 409EB82EAB44049C33B6EE84 /* BarPanel.swift */; };
+		0F38572C0F95BE7CE3518A0E /* SearchPick.swift in Sources */ = {isa = PBXBuildFile; fileRef = E02BAA5160A96C3E26EF2B18 /* SearchPick.swift */; };
 		169FAD0440335B806E8A8CE0 /* guide-fillin-night.png in Resources */ = {isa = PBXBuildFile; fileRef = EE483DEB361F7FB27CEFCB29 /* guide-fillin-night.png */; };
 		1806FF49FB66F564CCBDDF11 /* guide-translate-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 9B9FC507A549D2D68BFFE014 /* guide-translate-day.png */; };
 		1C506C6311ED1C8FB19E9FF3 /* Speaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF251E8AB6924A0D24B4C6E /* Speaker.swift */; };
@@ -17,6 +18,7 @@
 		25F723ABAD992A8ECCC9F6A7 /* guide-picker-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 3625AD5296272D2585F789DD /* guide-picker-night.png */; };
 		292CF83DE727C46C8CEC4978 /* guide-shortcuts-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 576B3407157EE4726448C17B /* guide-shortcuts-day.png */; };
 		2A13FC91B3E300217B64F457 /* guide-snippet-editor-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 6BF64F85FECB1D4D69485023 /* guide-snippet-editor-day.png */; };
+		2DBB3BD5CCD7B3202CA88DF8 /* SearchPick.swift in Sources */ = {isa = PBXBuildFile; fileRef = E02BAA5160A96C3E26EF2B18 /* SearchPick.swift */; };
 		2DDDEAE3D51AB1AF9F688D2E /* guide-actions-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 2DC24AA38FEB44088CD646DC /* guide-actions-day.png */; };
 		37A8196992BF70C9202175B1 /* guide-links-day.png in Resources */ = {isa = PBXBuildFile; fileRef = BEC3E35EF79424FCA2595A14 /* guide-links-day.png */; };
 		3A17B90AA39A65B6B088068D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C171DB55E757A788FD0DA2DB /* SettingsView.swift */; };
@@ -42,6 +44,7 @@
 		7035EE4C7EC03450FE05CD1C /* guide-keys-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 1CBD640D3E299429C8E7804C /* guide-keys-night.png */; };
 		72F43F30865F5B4559C34DC1 /* guide-fillin-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 0B6176B8D4C6F0E6F74C48FD /* guide-fillin-day.png */; };
 		72F8495797BEC0963818A05A /* guide-snippet-editor-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 710FB92673DD355C933C2BA3 /* guide-snippet-editor-night.png */; };
+		7360F6DDC3B866A590DCE0EB /* PickScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B81B07E55213F7A910635792 /* PickScreenTests.swift */; };
 		7517662C9AB90CF6A7505FDE /* guide-collect-night.png in Resources */ = {isa = PBXBuildFile; fileRef = BAB4E6A14E9646EEBA343188 /* guide-collect-night.png */; };
 		75243E8FE6741EAC0D23818E /* guide-paragon-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 267DE4ED63D96450D37EAD9E /* guide-paragon-night.png */; };
 		790C437E882D28A7D00EBF2E /* Keys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 959DD452990E4F7964C01A78 /* Keys.swift */; };
@@ -50,6 +53,7 @@
 		85C4645E51E18C58EB819106 /* guide-sums-night.png in Resources */ = {isa = PBXBuildFile; fileRef = FEC3F044241A137D182CDBCF /* guide-sums-night.png */; };
 		86ED7254EAFFFC7337AD1BF0 /* guide-alfred-day.png in Resources */ = {isa = PBXBuildFile; fileRef = AB7049E7F048F907112A8CD7 /* guide-alfred-day.png */; };
 		87DB09D1B239E294FD3C4CE5 /* guide-web-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 93B790F1C0545C7867518B23 /* guide-web-night.png */; };
+		882E51FC942C267FBB083B4B /* SearchPickTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 288DEF935E61465F57C11A20 /* SearchPickTests.swift */; };
 		89DD8592A67CFF72C9C2D034 /* guide-bar-night.png in Resources */ = {isa = PBXBuildFile; fileRef = D5FC6761D279D1FF5D0F8345 /* guide-bar-night.png */; };
 		8CFCFFDBFE3D0F750E0744C0 /* guide-handover-day.png in Resources */ = {isa = PBXBuildFile; fileRef = BB0AFAEA4BBC17C2B0F98241 /* guide-handover-day.png */; };
 		8E917858AA1D27190DA71F3B /* LaunchCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9B5DAF54D99D366EC5712AD5 /* LaunchCore */; };
@@ -84,6 +88,16 @@
 		FBD8942618ED9D58CE263936 /* guide-looks-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 3CCB02A5D20944EF1B1527DD /* guide-looks-night.png */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		5BC5EFC2E7F633B5CA94DE55 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2D4DDB702DD7736850C48EE3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 54FF02B06C0177F1EE41DC99;
+			remoteInfo = AMSLaunchMate;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		00F7F02BF054FB9580469F05 /* guide-icloud-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-icloud-day.png"; sourceTree = "<group>"; };
 		02028A136C6342D93F68ABC4 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
@@ -99,11 +113,13 @@
 		0EC5EB30976379AA9E8E1D4B /* guide-macactions-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-macactions-day.png"; sourceTree = "<group>"; };
 		148D5BAF370FCFCEA61A753D /* guide-snippets-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-snippets-night.png"; sourceTree = "<group>"; };
 		153C58895FE8540D90F97CD3 /* guide-sums-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-sums-day.png"; sourceTree = "<group>"; };
+		1BB991EB970E16E840A21A45 /* AMSLaunchMatePickTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AMSLaunchMatePickTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1C999154E8E21A0E5D170D66 /* guide-plans-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-plans-day.png"; sourceTree = "<group>"; };
 		1CBD640D3E299429C8E7804C /* guide-keys-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-keys-night.png"; sourceTree = "<group>"; };
 		1D3109DC48E6DC3A2EF7912E /* Guide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Guide.swift; sourceTree = "<group>"; };
 		267DE4ED63D96450D37EAD9E /* guide-paragon-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-paragon-night.png"; sourceTree = "<group>"; };
 		26ADA05ADCCF1E9E5BB527F6 /* HandOverTies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandOverTies.swift; sourceTree = "<group>"; };
+		288DEF935E61465F57C11A20 /* SearchPickTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchPickTests.swift; sourceTree = "<group>"; };
 		291E10D49D83419DD6EAD8C0 /* guide-looks-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-looks-day.png"; sourceTree = "<group>"; };
 		2B8A994C0E29D47F546B5553 /* guide-translate-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-translate-night.png"; sourceTree = "<group>"; };
 		2DC24AA38FEB44088CD646DC /* guide-actions-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-actions-day.png"; sourceTree = "<group>"; };
@@ -121,6 +137,7 @@
 		683CF891ECA8136E7C0CE142 /* FileSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSearch.swift; sourceTree = "<group>"; };
 		6B9B1478FC6A3C772AE694FE /* SpeedLogging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedLogging.swift; sourceTree = "<group>"; };
 		6BF64F85FECB1D4D69485023 /* guide-snippet-editor-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-snippet-editor-day.png"; sourceTree = "<group>"; };
+		6C3947AE03162E7CCAE9FC0E /* AMSLaunchMateScreenTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AMSLaunchMateScreenTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6EBBFC7B3DA4EE560C7A2BA4 /* guide-bar-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-bar-day.png"; sourceTree = "<group>"; };
 		710FB92673DD355C933C2BA3 /* guide-snippet-editor-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-snippet-editor-night.png"; sourceTree = "<group>"; };
 		7168FB922D5769673B726F4C /* guide-alfred-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-alfred-night.png"; sourceTree = "<group>"; };
@@ -145,6 +162,7 @@
 		B730ADA29D0A127D5F02409B /* guide-permissions-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-permissions-night.png"; sourceTree = "<group>"; };
 		B758377BB452D0F81BE91C17 /* KeyTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyTap.swift; sourceTree = "<group>"; };
 		B7E9C7490847C31C37F2EEB1 /* Keeper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keeper.swift; sourceTree = "<group>"; };
+		B81B07E55213F7A910635792 /* PickScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickScreenTests.swift; sourceTree = "<group>"; };
 		BAB4E6A14E9646EEBA343188 /* guide-collect-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-collect-night.png"; sourceTree = "<group>"; };
 		BB0AFAEA4BBC17C2B0F98241 /* guide-handover-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-handover-day.png"; sourceTree = "<group>"; };
 		BB8460C6A42B19F9D8545C51 /* SpeedWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedWindow.swift; sourceTree = "<group>"; };
@@ -156,6 +174,7 @@
 		D5FC6761D279D1FF5D0F8345 /* guide-bar-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-bar-night.png"; sourceTree = "<group>"; };
 		D61E3EAF5C36DA450401FB73 /* guide-icloud-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-icloud-night.png"; sourceTree = "<group>"; };
 		DF8719E022438A4499A8D279 /* guide-shortcuts-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-shortcuts-night.png"; sourceTree = "<group>"; };
+		E02BAA5160A96C3E26EF2B18 /* SearchPick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchPick.swift; sourceTree = "<group>"; };
 		E25A437A3907536E48DC1E9F /* guide-macactions-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-macactions-night.png"; sourceTree = "<group>"; };
 		E3F193E21C9CD6B62EF93535 /* CloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSync.swift; sourceTree = "<group>"; };
 		EE483DEB361F7FB27CEFCB29 /* guide-fillin-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-fillin-night.png"; sourceTree = "<group>"; };
@@ -179,6 +198,8 @@
 			isa = PBXGroup;
 			children = (
 				03BD53636A819F909FD0C259 /* AMSLaunchMate.app */,
+				1BB991EB970E16E840A21A45 /* AMSLaunchMatePickTests.xctest */,
+				6C3947AE03162E7CCAE9FC0E /* AMSLaunchMateScreenTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -190,6 +211,14 @@
 				3098A589D1F0780FA79B6458 /* Sources */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		1E55B03E8E74FA4A0A00E87F /* Pick */ = {
+			isa = PBXGroup;
+			children = (
+				288DEF935E61465F57C11A20 /* SearchPickTests.swift */,
+			);
+			path = Pick;
 			sourceTree = "<group>";
 		};
 		2B16CE195EA717CCC719C657 /* Packages */ = {
@@ -220,6 +249,7 @@
 				41D3B378187A767088E496D8 /* MacExtras.swift */,
 				A209E70BE3946FA015242FB4 /* Palette.swift */,
 				0D5EBC20862A2F582B19D5CF /* RocketIcon.swift */,
+				E02BAA5160A96C3E26EF2B18 /* SearchPick.swift */,
 				C171DB55E757A788FD0DA2DB /* SettingsView.swift */,
 				92E917A06BDCAF2C2C8402EF /* Sidecar.swift */,
 				4AF251E8AB6924A0D24B4C6E /* Speaker.swift */,
@@ -237,6 +267,7 @@
 			children = (
 				0A7F63C3075C8E1CE2282C50 /* App */,
 				2B16CE195EA717CCC719C657 /* Packages */,
+				F9372764F3F9D23DB02387CF /* Tests */,
 				0A49479692787492A152BC72 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -296,6 +327,14 @@
 			path = Guide;
 			sourceTree = "<group>";
 		};
+		961C2EBC8FAD47115B84128A /* Screen */ = {
+			isa = PBXGroup;
+			children = (
+				B81B07E55213F7A910635792 /* PickScreenTests.swift */,
+			);
+			path = Screen;
+			sourceTree = "<group>";
+		};
 		9DB7AAD78DD5F0E375CDF664 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
@@ -303,6 +342,15 @@
 				94FFCD752327ECDB96480ABB /* Guide */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		F9372764F3F9D23DB02387CF /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				1E55B03E8E74FA4A0A00E87F /* Pick */,
+				961C2EBC8FAD47115B84128A /* Screen */,
+			);
+			path = Tests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -328,6 +376,41 @@
 			productReference = 03BD53636A819F909FD0C259 /* AMSLaunchMate.app */;
 			productType = "com.apple.product-type.application";
 		};
+		AAC1C1BC724CB6A84F379EEB /* AMSLaunchMatePickTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 161D827E15A4067B06517B38 /* Build configuration list for PBXNativeTarget "AMSLaunchMatePickTests" */;
+			buildPhases = (
+				1D3DE3E8636240DE725BBCFB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AMSLaunchMatePickTests;
+			packageProductDependencies = (
+			);
+			productName = AMSLaunchMatePickTests;
+			productReference = 1BB991EB970E16E840A21A45 /* AMSLaunchMatePickTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		D6384E16EDBDACE0DCBAF558 /* AMSLaunchMateScreenTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E10FFC587FDFF1CAA89C13CF /* Build configuration list for PBXNativeTarget "AMSLaunchMateScreenTests" */;
+			buildPhases = (
+				623641CAC69FE9959A3E47E4 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9D54F8BA6C75F9F969BA138C /* PBXTargetDependency */,
+			);
+			name = AMSLaunchMateScreenTests;
+			packageProductDependencies = (
+			);
+			productName = AMSLaunchMateScreenTests;
+			productReference = 6C3947AE03162E7CCAE9FC0E /* AMSLaunchMateScreenTests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -340,6 +423,10 @@
 					54FF02B06C0177F1EE41DC99 = {
 						DevelopmentTeam = D24ENP83QQ;
 						ProvisioningStyle = Manual;
+					};
+					D6384E16EDBDACE0DCBAF558 = {
+						ProvisioningStyle = Manual;
+						TestTargetID = 54FF02B06C0177F1EE41DC99;
 					};
 				};
 			};
@@ -361,6 +448,8 @@
 			projectRoot = "";
 			targets = (
 				54FF02B06C0177F1EE41DC99 /* AMSLaunchMate */,
+				AAC1C1BC724CB6A84F379EEB /* AMSLaunchMatePickTests */,
+				D6384E16EDBDACE0DCBAF558 /* AMSLaunchMateScreenTests */,
 			);
 		};
 /* End PBXProject section */
@@ -425,6 +514,15 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		1D3DE3E8636240DE725BBCFB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2DBB3BD5CCD7B3202CA88DF8 /* SearchPick.swift in Sources */,
+				882E51FC942C267FBB083B4B /* SearchPickTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		5D4672DDBA684091B8906454 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -446,6 +544,7 @@
 				6E5329BFB5B12E7AFDC413BB /* MacExtras.swift in Sources */,
 				BD50B19DC5417E77D5EEDF55 /* Palette.swift in Sources */,
 				A3AABB6E8ACFF4E96C9189C8 /* RocketIcon.swift in Sources */,
+				0F38572C0F95BE7CE3518A0E /* SearchPick.swift in Sources */,
 				3A17B90AA39A65B6B088068D /* SettingsView.swift in Sources */,
 				9798AEF5B9DB097F7930D356 /* Sidecar.swift in Sources */,
 				1C506C6311ED1C8FB19E9FF3 /* Speaker.swift in Sources */,
@@ -457,7 +556,23 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		623641CAC69FE9959A3E47E4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7360F6DDC3B866A590DCE0EB /* PickScreenTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		9D54F8BA6C75F9F969BA138C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 54FF02B06C0177F1EE41DC99 /* AMSLaunchMate */;
+			targetProxy = 5BC5EFC2E7F633B5CA94DE55 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		06F1F207B818CD4EE3F24B39 /* Debug */ = {
@@ -579,6 +694,23 @@
 			};
 			name = Release;
 		};
+		6599456D1B476883B251D313 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate.PickTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
 		839DD1A2F2FF7DBBDC49E6E4 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -586,7 +718,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 82;
+				CURRENT_PROJECT_VERSION = 83;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -594,11 +726,68 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.50;
+				MARKETING_VERSION = 0.50.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate;
 				PRODUCT_NAME = "AMS Launch Mate";
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		AED7BB1AC8BD95218B091289 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate.ScreenTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = AMSLaunchMate;
+			};
+			name = Debug;
+		};
+		E31CEA77367AE662E1B2C8D9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate.PickTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		E9E4B758331022738AE30842 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate.ScreenTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = AMSLaunchMate;
 			};
 			name = Release;
 		};
@@ -609,7 +798,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 82;
+				CURRENT_PROJECT_VERSION = 83;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -617,7 +806,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.50;
+				MARKETING_VERSION = 0.50.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSLaunchMate.check;
 				PRODUCT_NAME = "AMS Launch Mate";
 				SDKROOT = macosx;
@@ -628,11 +817,29 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		161D827E15A4067B06517B38 /* Build configuration list for PBXNativeTarget "AMSLaunchMatePickTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6599456D1B476883B251D313 /* Debug */,
+				E31CEA77367AE662E1B2C8D9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		2F91E80E35E16BAB14AAA770 /* Build configuration list for PBXNativeTarget "AMSLaunchMate" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				FD36C2D6201E4A685376C76F /* Debug */,
 				839DD1A2F2FF7DBBDC49E6E4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E10FFC587FDFF1CAA89C13CF /* Build configuration list for PBXNativeTarget "AMSLaunchMateScreenTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AED7BB1AC8BD95218B091289 /* Debug */,
+				E9E4B758331022738AE30842 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

@@ -354,6 +354,14 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.50.1", date: "2027-01-01", sections: [
+            (heading: "New: search in every long list", items: [
+                "Settings › Keys › a key that opens a link or runs an Apple Shortcut: a button opens the list with search on top, ready to type in. Before: a plain list without search.",
+                "Settings › Snippets › a snippet's Group, and the speed test comment › Pick (a place): the same searched list. Arrows and ↩ work; esc closes the list.",
+                "Settings › Focus timer › Add step: with more than 10 ready-made steps a search box stands on top; ↩ adds the first one found.",
+            ]),
+            (heading: "Unchanged", items: ["What you choose and what is saved. The rocket menu's Focus timer submenu stays a menu."]),
+        ]),
         Release(version: "0.50", date: "2026-12-29", sections: [
             ("New", [
                 "Pause the plan: a new line in the rocket's menu while a plan runs. The clock stops, the plan's sound and its Spotify music go quiet, and the digits in the menu bar stand still with a pause mark beside them. The line then reads \"Go on\": the step runs again with exactly what was left of it. A paused plan stays paused over a quit or a restart. Before: only Skip and Stop.",
